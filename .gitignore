@@ -1,0 +1,14 @@
+.DS_Store
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# 内部飞书派生数据与报告：本地私有，不进入版本历史。
+data/private/
+reports/private/
+
+# 凭据和本地环境文件。
+.env
+.env.*
+*.pem
+*.key
