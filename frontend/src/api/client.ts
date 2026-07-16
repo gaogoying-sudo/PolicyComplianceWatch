@@ -17,6 +17,8 @@ export type CertificationProjectListResponse =
   paths["/api/v1/certification-projects"]["get"]["responses"]["200"]["content"]["application/json"];
 export type CertificationProjectDetailResponse =
   paths["/api/v1/certification-projects/{project_id}"]["get"]["responses"]["200"]["content"]["application/json"];
+export type CertificationProjectChecklistDetailResponse =
+  paths["/api/v1/certification-projects/{project_id}/checklists/{project_checklist_id}"]["get"]["responses"]["200"]["content"]["application/json"];
 export type CertificationProjectRecordDuplicateListResponse =
   paths["/api/v1/certification-projects/{project_id}/record-evidence/duplicate-candidates"]["get"]["responses"]["200"]["content"]["application/json"];
 export type CandidateListResponse =
@@ -91,6 +93,7 @@ export type CertificationProjectEvidenceLinkBody = components["schemas"]["Certif
 export type CertificationProjectRecordEvidenceReviewBody = components["schemas"]["CertificationProjectRecordEvidenceReviewAction"];
 export type CertificationProjectRecordDuplicateResolutionBody = components["schemas"]["CertificationProjectRecordDuplicateResolutionAction"];
 export type CertificationProjectChecklistCreateBody = components["schemas"]["CertificationProjectChecklistCreateAction"];
+export type CertificationProjectChecklistExecutionUpsertBody = components["schemas"]["CertificationProjectChecklistExecutionUpsertAction"];
 export type CertificationProjectConfigurationBaselineCreateBody = components["schemas"]["CertificationProjectConfigurationBaselineCreateAction"];
 export type CertificationProjectConfigurationBaselineUpdateBody = components["schemas"]["CertificationProjectConfigurationBaselineUpdateAction"];
 export type CertificationProjectConfigurationBaselineTechnicalReviewBody = components["schemas"]["CertificationProjectConfigurationBaselineTechnicalReviewAction"];
@@ -192,6 +195,20 @@ export const api = {
     request<CertificationProjectDetailResponse>(
       `/api/v1/certification-projects/${encodeURIComponent(id)}/checklists`,
       { method: "POST", body: JSON.stringify(body) },
+    ),
+  certificationProjectChecklist: (id: string, projectChecklistId: string) =>
+    request<CertificationProjectChecklistDetailResponse>(
+      `/api/v1/certification-projects/${encodeURIComponent(id)}/checklists/${encodeURIComponent(projectChecklistId)}`,
+    ),
+  saveCertificationProjectChecklistExecution: (
+    id: string,
+    projectChecklistId: string,
+    sourceItemId: string,
+    body: CertificationProjectChecklistExecutionUpsertBody,
+  ) =>
+    request<CertificationProjectChecklistDetailResponse>(
+      `/api/v1/certification-projects/${encodeURIComponent(id)}/checklists/${encodeURIComponent(projectChecklistId)}/items/${encodeURIComponent(sourceItemId)}/execution`,
+      { method: "PUT", body: JSON.stringify(body) },
     ),
   createCertificationProjectWorkItem: (
     id: string,

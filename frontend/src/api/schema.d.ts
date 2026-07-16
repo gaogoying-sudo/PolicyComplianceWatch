@@ -175,6 +175,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/certification-projects/{project_id}/checklists/{project_checklist_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Certification Project Checklist Detail */
+        get: operations["certification_project_checklist_detail_api_v1_certification_projects__project_id__checklists__project_checklist_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/certification-projects/{project_id}/checklists/{project_checklist_id}/items/{source_item_id}/execution": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Upsert Certification Project Checklist Execution */
+        put: operations["upsert_certification_project_checklist_execution_api_v1_certification_projects__project_id__checklists__project_checklist_id__items__source_item_id__execution_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/certification-projects/{project_id}/evidence-links": {
         parameters: {
             query?: never;
@@ -2193,7 +2227,11 @@ export interface components {
             /** Project Checklist Version Locked */
             project_checklist_version_locked?: true | null;
             /** Project Checklist Execution Enabled */
-            project_checklist_execution_enabled?: false | null;
+            project_checklist_execution_enabled?: true | null;
+            /** Project Checklist Execution Manual Only */
+            project_checklist_execution_manual_only?: true | null;
+            /** Project Checklist Execution Completion Approves Gate */
+            project_checklist_execution_completion_approves_gate?: false | null;
             /** Project Checklist Creates Risk */
             project_checklist_creates_risk?: false | null;
             /** Project Checklist Creates Nonconformity */
@@ -2223,6 +2261,239 @@ export interface components {
              * @constant
              */
             acknowledge_copy_has_no_execution_or_approval: true;
+        };
+        /** CertificationProjectChecklistDetailResponse */
+        CertificationProjectChecklistDetailResponse: {
+            project_checklist: components["schemas"]["CertificationProjectChecklistResponse"];
+            /**
+             * Project Status
+             * @enum {string}
+             */
+            project_status: "active" | "paused" | "archived";
+            /** Project Updated At */
+            project_updated_at: string;
+            /** Executions */
+            executions: components["schemas"]["CertificationProjectChecklistExecutionResponse"][];
+            execution_summary: components["schemas"]["CertificationProjectChecklistExecutionSummaryResponse"];
+            boundary: components["schemas"]["CertificationProjectChecklistExecutionBoundaryResponse"];
+        };
+        /** CertificationProjectChecklistExecutionBoundaryResponse */
+        CertificationProjectChecklistExecutionBoundaryResponse: {
+            /**
+             * Copy Snapshot Immutable
+             * @constant
+             */
+            copy_snapshot_immutable: true;
+            /**
+             * Execution Manual Only
+             * @constant
+             */
+            execution_manual_only: true;
+            /**
+             * Object Evidence Https Only
+             * @constant
+             */
+            object_evidence_https_only: true;
+            /**
+             * Automatic Risk Creation
+             * @constant
+             */
+            automatic_risk_creation: false;
+            /**
+             * Automatic Nonconformity Creation
+             * @constant
+             */
+            automatic_nonconformity_creation: false;
+            /**
+             * Automatic Signoff Completion
+             * @constant
+             */
+            automatic_signoff_completion: false;
+            /**
+             * Automatic Gate Approval
+             * @constant
+             */
+            automatic_gate_approval: false;
+            /**
+             * Upstream Write
+             * @constant
+             */
+            upstream_write: false;
+            /**
+             * External Write
+             * @constant
+             */
+            external_write: false;
+        };
+        /** CertificationProjectChecklistExecutionResponse */
+        CertificationProjectChecklistExecutionResponse: {
+            /** Execution Version Id */
+            execution_version_id: string;
+            /** Execution Id */
+            execution_id: string;
+            /** Project Checklist Id */
+            project_checklist_id: string;
+            /** Project Id */
+            project_id: string;
+            /** Source Item Id */
+            source_item_id: string;
+            /** Source Position */
+            source_position: number;
+            /** Version No */
+            version_no: number;
+            /** Owner */
+            owner: string;
+            /** Planned Date */
+            planned_date: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "not_started" | "in_progress" | "blocked" | "completed" | "not_applicable";
+            /** Execution Note */
+            execution_note: string;
+            /**
+             * Deviation Status
+             * @enum {string}
+             */
+            deviation_status: "none" | "open" | "addressed";
+            /** Deviation Summary */
+            deviation_summary: string;
+            /** Evidence Refs */
+            evidence_refs: components["schemas"]["CertificationEvidenceSnapshotResponse"][];
+            /** Content Hash */
+            content_hash: string;
+            /** Changed By */
+            changed_by: string;
+            /** Reason */
+            reason: string;
+            /** Created At */
+            created_at: string;
+            /** Current Version */
+            current_version: number;
+            /** Updated At */
+            updated_at: string;
+            /** Versions */
+            versions: components["schemas"]["CertificationProjectChecklistExecutionVersionResponse"][];
+            /** Version History Truncated */
+            version_history_truncated: boolean;
+        };
+        /** CertificationProjectChecklistExecutionSummaryResponse */
+        CertificationProjectChecklistExecutionSummaryResponse: {
+            /** Total Items */
+            total_items: number;
+            /** Recorded */
+            recorded: number;
+            /** Not Started */
+            not_started: number;
+            /** In Progress */
+            in_progress: number;
+            /** Blocked */
+            blocked: number;
+            /** Completed */
+            completed: number;
+            /** Not Applicable */
+            not_applicable: number;
+            /** Unrecorded */
+            unrecorded: number;
+            /** Open Deviations */
+            open_deviations: number;
+        };
+        /** CertificationProjectChecklistExecutionUpsertAction */
+        CertificationProjectChecklistExecutionUpsertAction: {
+            /** Owner */
+            owner: string;
+            /**
+             * Planned Date
+             * @default
+             */
+            planned_date: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "not_started" | "in_progress" | "blocked" | "completed" | "not_applicable";
+            /**
+             * Execution Note
+             * @default
+             */
+            execution_note: string;
+            /**
+             * Deviation Status
+             * @default none
+             * @enum {string}
+             */
+            deviation_status: "none" | "open" | "addressed";
+            /**
+             * Deviation Summary
+             * @default
+             */
+            deviation_summary: string;
+            /** Evidence Refs */
+            evidence_refs?: components["schemas"]["CertificationControlEvidenceRefInput"][];
+            /** Expected Project Updated At */
+            expected_project_updated_at: string;
+            /** Expected Execution Version */
+            expected_execution_version: number;
+            /** Actor */
+            actor: string;
+            /** Reason */
+            reason: string;
+            /**
+             * Confirm Item Scope And Evidence Reviewed
+             * @constant
+             */
+            confirm_item_scope_and_evidence_reviewed: true;
+            /**
+             * Acknowledge Execution Not Ncr Signoff Or Gate
+             * @constant
+             */
+            acknowledge_execution_not_ncr_signoff_or_gate: true;
+        };
+        /** CertificationProjectChecklistExecutionVersionResponse */
+        CertificationProjectChecklistExecutionVersionResponse: {
+            /** Execution Version Id */
+            execution_version_id: string;
+            /** Execution Id */
+            execution_id: string;
+            /** Project Checklist Id */
+            project_checklist_id: string;
+            /** Project Id */
+            project_id: string;
+            /** Source Item Id */
+            source_item_id: string;
+            /** Source Position */
+            source_position: number;
+            /** Version No */
+            version_no: number;
+            /** Owner */
+            owner: string;
+            /** Planned Date */
+            planned_date: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "not_started" | "in_progress" | "blocked" | "completed" | "not_applicable";
+            /** Execution Note */
+            execution_note: string;
+            /**
+             * Deviation Status
+             * @enum {string}
+             */
+            deviation_status: "none" | "open" | "addressed";
+            /** Deviation Summary */
+            deviation_summary: string;
+            /** Evidence Refs */
+            evidence_refs: components["schemas"]["CertificationEvidenceSnapshotResponse"][];
+            /** Content Hash */
+            content_hash: string;
+            /** Changed By */
+            changed_by: string;
+            /** Reason */
+            reason: string;
+            /** Created At */
+            created_at: string;
         };
         /** CertificationProjectChecklistItemResponse */
         CertificationProjectChecklistItemResponse: {
@@ -8489,6 +8760,75 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CertificationProjectDetailResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    certification_project_checklist_detail_api_v1_certification_projects__project_id__checklists__project_checklist_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                project_checklist_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CertificationProjectChecklistDetailResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upsert_certification_project_checklist_execution_api_v1_certification_projects__project_id__checklists__project_checklist_id__items__source_item_id__execution_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                project_checklist_id: string;
+                source_item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CertificationProjectChecklistExecutionUpsertAction"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CertificationProjectChecklistDetailResponse"];
                 };
             };
             /** @description Validation Error */

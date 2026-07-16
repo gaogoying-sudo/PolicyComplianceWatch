@@ -30,6 +30,8 @@ from src.compliance_watch.api import (
     CertificationProjectConfigurationBaselineTechnicalReviewAction,
     CertificationProjectConfigurationBaselineUpdateAction,
     CertificationProjectChecklistCreateAction,
+    CertificationProjectChecklistDetailResponse,
+    CertificationProjectChecklistExecutionUpsertAction,
     CertificationProjectRecordDuplicateListResponse,
     CertificationProjectRecordDuplicateResolutionAction,
     CertificationProjectRecordEvidenceReviewAction,
@@ -104,7 +106,7 @@ class ComplianceWatchTests(unittest.TestCase):
     def test_private_database_migrates_owner_only(self) -> None:
         database = Database(self.paths)
         database.initialize()
-        self.assertEqual(database.scalar("SELECT MAX(version) FROM schema_migrations"), 34)
+        self.assertEqual(database.scalar("SELECT MAX(version) FROM schema_migrations"), 36)
         indexes = {
             row["name"] for row in database.query("PRAGMA index_list('fetch_runs')")
         }
@@ -7084,7 +7086,13 @@ class ComplianceWatchTests(unittest.TestCase):
             },
         )
         self.assertTrue(created["boundary"]["project_checklist_version_locked"])
-        self.assertFalse(created["boundary"]["project_checklist_execution_enabled"])
+        self.assertTrue(created["boundary"]["project_checklist_execution_enabled"])
+        self.assertTrue(created["boundary"]["project_checklist_execution_manual_only"])
+        self.assertFalse(
+            created["boundary"][
+                "project_checklist_execution_completion_approves_gate"
+            ]
+        )
         self.assertFalse(created["boundary"]["project_checklist_creates_risk"])
         self.assertFalse(created["boundary"]["project_checklist_creates_nonconformity"])
         self.assertFalse(created["boundary"]["project_checklist_completes_signoff"])
@@ -7145,6 +7153,401 @@ class ComplianceWatchTests(unittest.TestCase):
                     "DELETE FROM certification_project_checklists WHERE project_checklist_id=?",
                     (checklist_id,),
                 )
+
+    def test_project_checklist_execution_is_manual_versioned_and_zero_linked(
+        self,
+    ) -> None:
+        service, established = self._seed_certification_project()
+        published = self._seed_published_checklist_template(service)
+        project_id = established["project"]["project_id"]
+        created = service.create_certification_project_checklist(
+            project_id,
+            template_version_id=published["template"]["template_version_id"],
+            expected_project_updated_at=established["project"]["updated_at"],
+            actor="project coordinator",
+            reason="create the reviewed checklist copy before manual execution",
+            confirm_template_version_and_scope_reviewed=True,
+            acknowledge_copy_has_no_execution_or_approval=True,
+        )
+        checklist = created["project_checklists"][0]
+        project_checklist_id = checklist["project_checklist_id"]
+        source_item_id = checklist["items"][0]["source_item_id"]
+        initial = service.certification_project_checklist_detail(
+            project_id,
+            project_checklist_id,
+        )
+        self.assertEqual(initial["execution_summary"]["unrecorded"], 2)
+        self.assertTrue(initial["boundary"]["copy_snapshot_immutable"])
+        self.assertFalse(initial["boundary"]["automatic_nonconformity_creation"])
+        CertificationProjectChecklistDetailResponse.model_validate(initial)
+
+        with self.assertRaises(ValueError):
+            CertificationProjectChecklistExecutionUpsertAction.model_validate(
+                {
+                    "owner": "EMC owner",
+                    "status": "completed",
+                    "execution_note": "checked on the project sample",
+                    "evidence_refs": [],
+                    "expected_project_updated_at": initial["project_updated_at"],
+                    "expected_execution_version": 0,
+                    "actor": "project coordinator",
+                    "reason": "reject unsupported completion",
+                    "confirm_item_scope_and_evidence_reviewed": True,
+                    "acknowledge_execution_not_ncr_signoff_or_gate": True,
+                }
+            )
+
+        common = {
+            "owner": "EMC owner",
+            "planned_date": "2026-08-08",
+            "deviation_status": "none",
+            "deviation_summary": "",
+            "evidence_refs": [],
+            "actor": "project coordinator",
+            "reason": "record the manually assigned project checklist item",
+            "confirm_item_scope_and_evidence_reviewed": True,
+            "acknowledge_execution_not_ncr_signoff_or_gate": True,
+        }
+        assigned = service.upsert_certification_project_checklist_execution(
+            project_id,
+            project_checklist_id,
+            source_item_id,
+            **common,
+            status="not_started",
+            execution_note="",
+            expected_project_updated_at=initial["project_updated_at"],
+            expected_execution_version=0,
+        )
+        execution = assigned["executions"][0]
+        self.assertEqual(execution["current_version"], 1)
+        self.assertEqual(assigned["execution_summary"]["not_started"], 1)
+        self.assertEqual(assigned["execution_summary"]["unrecorded"], 1)
+
+        second_source_item_id = checklist["items"][1]["source_item_id"]
+        with self.assertRaisesRegex(sqlite3.IntegrityError, "id_shape_invalid"):
+            with service.database.transaction() as connection:
+                connection.execute(
+                    """
+                    INSERT INTO certification_project_checklist_executions(
+                        execution_id,project_checklist_id,project_id,source_item_id,
+                        source_position,owner,planned_date,status,execution_note,
+                        deviation_status,deviation_summary,evidence_refs_json,
+                        content_hash,created_by,reason,current_version,created_at,updated_at
+                    ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                    """,
+                    (
+                        "cwcheckexec_" + "a" * 19 + "g",
+                        project_checklist_id,
+                        project_id,
+                        second_source_item_id,
+                        2,
+                        "EMC owner",
+                        "",
+                        "not_started",
+                        "",
+                        "none",
+                        "",
+                        "[]",
+                        "0" * 64,
+                        "project coordinator",
+                        "reject malformed execution id suffix",
+                        1,
+                        "2026-08-01T00:00:00+08:00",
+                        "2026-08-01T00:00:00+08:00",
+                    ),
+                )
+        with self.assertRaisesRegex(sqlite3.IntegrityError, "identity_mismatch"):
+            with service.database.transaction() as connection:
+                connection.execute(
+                    """
+                    INSERT INTO certification_project_checklist_execution_versions(
+                        execution_version_id,execution_id,project_checklist_id,project_id,
+                        source_item_id,source_position,version_no,owner,planned_date,status,
+                        execution_note,deviation_status,deviation_summary,evidence_refs_json,
+                        content_hash,changed_by,reason,created_at
+                    ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                    """,
+                    (
+                        "cwcheckexecv_" + "b" * 20,
+                        execution["execution_id"],
+                        project_checklist_id,
+                        project_id,
+                        second_source_item_id,
+                        2,
+                        2,
+                        "EMC owner",
+                        "",
+                        "not_started",
+                        "",
+                        "none",
+                        "",
+                        "[]",
+                        "1" * 64,
+                        "project coordinator",
+                        "reject a mismatched execution version identity",
+                        "2026-08-01T00:00:01+08:00",
+                    ),
+                )
+        with self.assertRaisesRegex(sqlite3.IntegrityError, "identity_mismatch"):
+            with service.database.transaction() as connection:
+                connection.execute(
+                    """
+                    INSERT INTO certification_project_checklist_execution_versions(
+                        execution_version_id,execution_id,project_checklist_id,project_id,
+                        source_item_id,source_position,version_no,owner,planned_date,status,
+                        execution_note,deviation_status,deviation_summary,evidence_refs_json,
+                        content_hash,changed_by,reason,created_at
+                    ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                    """,
+                    (
+                        "cwcheckexecv_" + "a" * 19 + "g",
+                        execution["execution_id"],
+                        project_checklist_id,
+                        project_id,
+                        source_item_id,
+                        1,
+                        2,
+                        "EMC owner",
+                        "",
+                        "not_started",
+                        "",
+                        "none",
+                        "",
+                        "[]",
+                        "2" * 64,
+                        "project coordinator",
+                        "reject malformed execution version id suffix",
+                        "2026-08-01T00:00:02+08:00",
+                    ),
+                )
+
+        replayed = service.upsert_certification_project_checklist_execution(
+            project_id,
+            project_checklist_id,
+            source_item_id,
+            **common,
+            status="not_started",
+            execution_note="",
+            expected_project_updated_at=initial["project_updated_at"],
+            expected_execution_version=0,
+        )
+        self.assertEqual(replayed, assigned)
+
+        in_progress = service.upsert_certification_project_checklist_execution(
+            project_id,
+            project_checklist_id,
+            source_item_id,
+            **common,
+            status="in_progress",
+            execution_note="Sample and method are being checked manually.",
+            expected_project_updated_at=assigned["project_updated_at"],
+            expected_execution_version=1,
+        )
+        candidate_evidence_json = json.dumps(
+            [
+                {
+                    "source_kind": "https",
+                    "source_ref": "",
+                    "source_url": "https://example.com/project-checklist/candidate",
+                    "source_version": "",
+                    "label": "Candidate evidence only",
+                    "evidence_status": "candidate",
+                    "note": "Not confirmed.",
+                }
+            ],
+            ensure_ascii=False,
+            separators=(",", ":"),
+            sort_keys=True,
+        )
+        with self.assertRaisesRegex(
+            sqlite3.IntegrityError,
+            "confirmed_https_evidence_required",
+        ):
+            with service.database.transaction() as connection:
+                connection.execute(
+                    """
+                    UPDATE certification_project_checklist_executions
+                    SET status='completed',execution_note=?,evidence_refs_json=?
+                    WHERE execution_id=?
+                    """,
+                    (
+                        "Direct completion must not bypass confirmed evidence.",
+                        candidate_evidence_json,
+                        execution["execution_id"],
+                    ),
+                )
+        with self.assertRaisesRegex(
+            sqlite3.IntegrityError,
+            "confirmed_https_evidence_required",
+        ):
+            with service.database.transaction() as connection:
+                connection.execute(
+                    """
+                    INSERT INTO certification_project_checklist_execution_versions(
+                        execution_version_id,execution_id,project_checklist_id,project_id,
+                        source_item_id,source_position,version_no,owner,planned_date,status,
+                        execution_note,deviation_status,deviation_summary,evidence_refs_json,
+                        content_hash,changed_by,reason,created_at
+                    ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                    """,
+                    (
+                        "cwcheckexecv_" + "c" * 20,
+                        execution["execution_id"],
+                        project_checklist_id,
+                        project_id,
+                        source_item_id,
+                        1,
+                        3,
+                        "EMC owner",
+                        "2026-08-08",
+                        "in_progress",
+                        "Sample and method are being checked manually.",
+                        "addressed",
+                        "A claimed resolution still needs confirmed evidence.",
+                        candidate_evidence_json,
+                        "3" * 64,
+                        "project coordinator",
+                        "reject a direct addressed deviation without confirmed evidence",
+                        "2026-08-01T00:00:03+08:00",
+                    ),
+                )
+        evidence = {
+            "source_kind": "https",
+            "source_ref": "",
+            "source_url": "https://example.com/project-checklist/evidence-1",
+            "source_version": "",
+            "label": "Project checklist execution evidence",
+            "evidence_status": "confirmed",
+            "note": "Reviewed for this project item.",
+        }
+        completed = service.upsert_certification_project_checklist_execution(
+            project_id,
+            project_checklist_id,
+            source_item_id,
+            **{
+                **common,
+                "evidence_refs": [evidence],
+                "reason": "record the completed item with reviewed evidence",
+            },
+            status="completed",
+            execution_note="The item was checked on the identified project sample.",
+            expected_project_updated_at=in_progress["project_updated_at"],
+            expected_execution_version=2,
+        )
+        completed_execution = completed["executions"][0]
+        self.assertEqual(completed_execution["current_version"], 3)
+        self.assertEqual(len(completed_execution["versions"]), 3)
+        self.assertFalse(completed_execution["version_history_truncated"])
+        self.assertEqual(completed["execution_summary"]["completed"], 1)
+        self.assertEqual(completed["execution_summary"]["open_deviations"], 0)
+        CertificationProjectChecklistDetailResponse.model_validate(completed)
+
+        with self.assertRaisesRegex(ValueError, "不可直接覆盖"):
+            service.upsert_certification_project_checklist_execution(
+                project_id,
+                project_checklist_id,
+                source_item_id,
+                **{
+                    **common,
+                    "evidence_refs": [evidence],
+                    "reason": "reject a terminal record rewrite",
+                },
+                status="completed",
+                execution_note="Attempt to rewrite a completed execution item.",
+                expected_project_updated_at=completed["project_updated_at"],
+                expected_execution_version=3,
+            )
+
+        blocked = service.upsert_certification_project_checklist_execution(
+            project_id,
+            project_checklist_id,
+            second_source_item_id,
+            **{
+                **common,
+                "reason": "record an observed deviation without creating an NCR",
+                "deviation_status": "open",
+                "deviation_summary": (
+                    "Sample configuration differs from the reviewed project scope."
+                ),
+            },
+            status="blocked",
+            execution_note="The reviewed sample does not match the planned scope.",
+            expected_project_updated_at=completed["project_updated_at"],
+            expected_execution_version=0,
+        )
+        self.assertEqual(blocked["execution_summary"]["blocked"], 1)
+        self.assertEqual(blocked["execution_summary"]["open_deviations"], 1)
+        self.assertEqual(
+            service.database.scalar(
+                "SELECT COUNT(*) FROM certification_project_nonconformities WHERE project_id=?",
+                (project_id,),
+            ),
+            0,
+        )
+        self.assertEqual(
+            service.database.scalar(
+                "SELECT COUNT(*) FROM certification_project_risks WHERE project_id=?",
+                (project_id,),
+            ),
+            0,
+        )
+        self.assertEqual(
+            service.database.scalar(
+                "SELECT COUNT(*) FROM certification_project_gate_decisions WHERE project_id=?",
+                (project_id,),
+            ),
+            0,
+        )
+        self.assertEqual(
+            service.database.scalar(
+                "SELECT COUNT(*) FROM certification_project_checklist_execution_versions"
+            ),
+            4,
+        )
+        audit_payload = service.database.scalar(
+            """
+            SELECT group_concat(before_json || after_json || metadata_json, '')
+            FROM audit_log
+            WHERE target_type='certification_project_checklist_execution'
+            """
+        )
+        self.assertNotIn("EMC owner", audit_payload)
+        self.assertNotIn("Sample configuration differs", audit_payload)
+        self.assertNotIn(evidence["source_url"], audit_payload)
+        with self.assertRaisesRegex(sqlite3.IntegrityError, "immutable"):
+            with service.database.transaction() as connection:
+                connection.execute(
+                    """
+                    UPDATE certification_project_checklist_execution_versions
+                    SET reason='tampered' WHERE execution_id=?
+                    """,
+                    (completed_execution["execution_id"],),
+                )
+        with self.assertRaisesRegex(sqlite3.IntegrityError, "identity"):
+            with service.database.transaction() as connection:
+                connection.execute(
+                    """
+                    UPDATE certification_project_checklist_executions
+                    SET source_position=2 WHERE execution_id=?
+                    """,
+                    (completed_execution["execution_id"],),
+                )
+        with service.database.transaction() as connection:
+            connection.execute(
+                "DROP TRIGGER project_checklist_execution_versions_no_delete"
+            )
+            connection.execute(
+                """
+                DELETE FROM certification_project_checklist_execution_versions
+                WHERE execution_id=? AND version_no=2
+                """,
+                (completed_execution["execution_id"],),
+            )
+        with self.assertRaisesRegex(ValueError, "版本链不完整"):
+            service.certification_project_checklist_detail(
+                project_id,
+                project_checklist_id,
+            )
 
     def test_project_work_plan_tracks_manual_next_actions_with_immutable_history(self) -> None:
         service, established = self._seed_certification_project()
@@ -9162,6 +9565,8 @@ class ComplianceWatchTests(unittest.TestCase):
             "/api/v1/certification-projects",
             "/api/v1/certification-projects/{project_id}",
             "/api/v1/certification-projects/{project_id}/checklists",
+            "/api/v1/certification-projects/{project_id}/checklists/{project_checklist_id}",
+            "/api/v1/certification-projects/{project_id}/checklists/{project_checklist_id}/items/{source_item_id}/execution",
             "/api/v1/certification-projects/{project_id}/evidence-links",
             "/api/v1/certification-projects/{project_id}/record-evidence/{snapshot_id}/review",
             "/api/v1/certification-projects/{project_id}/record-evidence/duplicate-candidates",
@@ -9254,6 +9659,11 @@ class ComplianceWatchTests(unittest.TestCase):
             intake_parameters["document_coverage"]["schema"]["anyOf"][0]["enum"],
             ["specific_documents", "message_only"],
         )
+        execution_versions = openapi["components"]["schemas"][
+            "CertificationProjectChecklistExecutionResponse"
+        ]["properties"]["versions"]
+        self.assertEqual(execution_versions["minItems"], 1)
+        self.assertEqual(execution_versions["maxItems"], 20)
         intake_coverage = openapi["components"]["schemas"][
             "CertificationIntakeCoverageResponse"
         ]["properties"]

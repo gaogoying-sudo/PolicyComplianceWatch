@@ -19,6 +19,7 @@ import {
 import { EmptyState, ErrorState, LoadingState, LocalActorHelp } from "../../components/ui";
 import { useResource } from "../../hooks/useResource";
 import { MutationReceipt } from "./shared";
+import { ProjectChecklistExecution } from "./project-checklist-execution";
 
 type ProjectChecklist = CertificationProjectDetailResponse["project_checklists"][number];
 type ProjectChecklistSummary = CertificationProjectDetailResponse["project_checklist_summary"];
@@ -30,6 +31,7 @@ export function ProjectChecklists({
   items,
   summary,
   onChanged,
+  onProjectUpdatedAt,
 }: {
   projectId: string;
   projectUpdatedAt: string;
@@ -37,6 +39,7 @@ export function ProjectChecklists({
   items: ProjectChecklist[];
   summary: ProjectChecklistSummary;
   onChanged: (value: CertificationProjectDetailResponse) => void;
+  onProjectUpdatedAt: (updatedAt: string) => void;
 }) {
   const templatePageSize = 50;
   const canCreate = projectStatus === "active" && summary.total < 50;
@@ -411,14 +414,13 @@ export function ProjectChecklists({
                 <summary>查看适用范围与 {item.item_count} 项内容</summary>
                 <p>{item.scope_note}</p>
                 {expandedChecklistIds.has(item.project_checklist_id) ? (
-                  <ol>
-                    {item.items.map((checkItem) => (
-                      <li key={checkItem.source_item_id}>
-                        <small>{checkItem.domain || "未填写领域"} · {checkItem.module || "未填写模块"}</small>
-                        <strong>{checkItem.check_item || "未填写检查项"}</strong>
-                      </li>
-                    ))}
-                  </ol>
+                  <ProjectChecklistExecution
+                    projectId={projectId}
+                    projectChecklistId={item.project_checklist_id}
+                    projectUpdatedAt={projectUpdatedAt}
+                    enabled
+                    onProjectUpdatedAt={onProjectUpdatedAt}
+                  />
                 ) : null}
               </details>
               <footer>

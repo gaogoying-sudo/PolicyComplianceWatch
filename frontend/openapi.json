@@ -612,6 +612,142 @@
         }
       }
     },
+    "/api/v1/certification-projects/{project_id}/checklists/{project_checklist_id}": {
+      "get": {
+        "tags": [
+          "certification-projects"
+        ],
+        "summary": "Certification Project Checklist Detail",
+        "operationId": "certification_project_checklist_detail_api_v1_certification_projects__project_id__checklists__project_checklist_id__get",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 30,
+              "maxLength": 30,
+              "pattern": "^cwproject_[0-9a-f]{20}$",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "project_checklist_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 32,
+              "maxLength": 32,
+              "pattern": "^cwprojcheck_[0-9a-f]{20}$",
+              "title": "Project Checklist Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CertificationProjectChecklistDetailResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/certification-projects/{project_id}/checklists/{project_checklist_id}/items/{source_item_id}/execution": {
+      "put": {
+        "tags": [
+          "certification-projects"
+        ],
+        "summary": "Upsert Certification Project Checklist Execution",
+        "operationId": "upsert_certification_project_checklist_execution_api_v1_certification_projects__project_id__checklists__project_checklist_id__items__source_item_id__execution_put",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 30,
+              "maxLength": 30,
+              "pattern": "^cwproject_[0-9a-f]{20}$",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "project_checklist_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 32,
+              "maxLength": 32,
+              "pattern": "^cwprojcheck_[0-9a-f]{20}$",
+              "title": "Project Checklist Id"
+            }
+          },
+          {
+            "name": "source_item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 32,
+              "maxLength": 32,
+              "pattern": "^cwcheckitem_[0-9a-f]{20}$",
+              "title": "Source Item Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CertificationProjectChecklistExecutionUpsertAction"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CertificationProjectChecklistDetailResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/certification-projects/{project_id}/evidence-links": {
       "post": {
         "tags": [
@@ -7144,13 +7280,37 @@
             "anyOf": [
               {
                 "type": "boolean",
-                "const": false
+                "const": true
               },
               {
                 "type": "null"
               }
             ],
             "title": "Project Checklist Execution Enabled"
+          },
+          "project_checklist_execution_manual_only": {
+            "anyOf": [
+              {
+                "type": "boolean",
+                "const": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Checklist Execution Manual Only"
+          },
+          "project_checklist_execution_completion_approves_gate": {
+            "anyOf": [
+              {
+                "type": "boolean",
+                "const": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Checklist Execution Completion Approves Gate"
           },
           "project_checklist_creates_risk": {
             "anyOf": [
@@ -7256,6 +7416,567 @@
           "acknowledge_copy_has_no_execution_or_approval"
         ],
         "title": "CertificationProjectChecklistCreateAction"
+      },
+      "CertificationProjectChecklistDetailResponse": {
+        "properties": {
+          "project_checklist": {
+            "$ref": "#/components/schemas/CertificationProjectChecklistResponse"
+          },
+          "project_status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "paused",
+              "archived"
+            ],
+            "title": "Project Status"
+          },
+          "project_updated_at": {
+            "type": "string",
+            "title": "Project Updated At"
+          },
+          "executions": {
+            "items": {
+              "$ref": "#/components/schemas/CertificationProjectChecklistExecutionResponse"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Executions"
+          },
+          "execution_summary": {
+            "$ref": "#/components/schemas/CertificationProjectChecklistExecutionSummaryResponse"
+          },
+          "boundary": {
+            "$ref": "#/components/schemas/CertificationProjectChecklistExecutionBoundaryResponse"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "project_checklist",
+          "project_status",
+          "project_updated_at",
+          "executions",
+          "execution_summary",
+          "boundary"
+        ],
+        "title": "CertificationProjectChecklistDetailResponse"
+      },
+      "CertificationProjectChecklistExecutionBoundaryResponse": {
+        "properties": {
+          "copy_snapshot_immutable": {
+            "type": "boolean",
+            "const": true,
+            "title": "Copy Snapshot Immutable"
+          },
+          "execution_manual_only": {
+            "type": "boolean",
+            "const": true,
+            "title": "Execution Manual Only"
+          },
+          "object_evidence_https_only": {
+            "type": "boolean",
+            "const": true,
+            "title": "Object Evidence Https Only"
+          },
+          "automatic_risk_creation": {
+            "type": "boolean",
+            "const": false,
+            "title": "Automatic Risk Creation"
+          },
+          "automatic_nonconformity_creation": {
+            "type": "boolean",
+            "const": false,
+            "title": "Automatic Nonconformity Creation"
+          },
+          "automatic_signoff_completion": {
+            "type": "boolean",
+            "const": false,
+            "title": "Automatic Signoff Completion"
+          },
+          "automatic_gate_approval": {
+            "type": "boolean",
+            "const": false,
+            "title": "Automatic Gate Approval"
+          },
+          "upstream_write": {
+            "type": "boolean",
+            "const": false,
+            "title": "Upstream Write"
+          },
+          "external_write": {
+            "type": "boolean",
+            "const": false,
+            "title": "External Write"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "copy_snapshot_immutable",
+          "execution_manual_only",
+          "object_evidence_https_only",
+          "automatic_risk_creation",
+          "automatic_nonconformity_creation",
+          "automatic_signoff_completion",
+          "automatic_gate_approval",
+          "upstream_write",
+          "external_write"
+        ],
+        "title": "CertificationProjectChecklistExecutionBoundaryResponse"
+      },
+      "CertificationProjectChecklistExecutionResponse": {
+        "properties": {
+          "execution_version_id": {
+            "type": "string",
+            "pattern": "^cwcheckexecv_[0-9a-f]{20}$",
+            "title": "Execution Version Id"
+          },
+          "execution_id": {
+            "type": "string",
+            "pattern": "^cwcheckexec_[0-9a-f]{20}$",
+            "title": "Execution Id"
+          },
+          "project_checklist_id": {
+            "type": "string",
+            "pattern": "^cwprojcheck_[0-9a-f]{20}$",
+            "title": "Project Checklist Id"
+          },
+          "project_id": {
+            "type": "string",
+            "pattern": "^cwproject_[0-9a-f]{20}$",
+            "title": "Project Id"
+          },
+          "source_item_id": {
+            "type": "string",
+            "pattern": "^cwcheckitem_[0-9a-f]{20}$",
+            "title": "Source Item Id"
+          },
+          "source_position": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Source Position"
+          },
+          "version_no": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version No"
+          },
+          "owner": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 2,
+            "title": "Owner"
+          },
+          "planned_date": {
+            "type": "string",
+            "title": "Planned Date"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "not_started",
+              "in_progress",
+              "blocked",
+              "completed",
+              "not_applicable"
+            ],
+            "title": "Status"
+          },
+          "execution_note": {
+            "type": "string",
+            "title": "Execution Note"
+          },
+          "deviation_status": {
+            "type": "string",
+            "enum": [
+              "none",
+              "open",
+              "addressed"
+            ],
+            "title": "Deviation Status"
+          },
+          "deviation_summary": {
+            "type": "string",
+            "title": "Deviation Summary"
+          },
+          "evidence_refs": {
+            "items": {
+              "$ref": "#/components/schemas/CertificationEvidenceSnapshotResponse"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Evidence Refs"
+          },
+          "content_hash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Content Hash"
+          },
+          "changed_by": {
+            "type": "string",
+            "title": "Changed By"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "current_version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Current Version"
+          },
+          "updated_at": {
+            "type": "string",
+            "title": "Updated At"
+          },
+          "versions": {
+            "items": {
+              "$ref": "#/components/schemas/CertificationProjectChecklistExecutionVersionResponse"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Versions"
+          },
+          "version_history_truncated": {
+            "type": "boolean",
+            "title": "Version History Truncated"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "execution_version_id",
+          "execution_id",
+          "project_checklist_id",
+          "project_id",
+          "source_item_id",
+          "source_position",
+          "version_no",
+          "owner",
+          "planned_date",
+          "status",
+          "execution_note",
+          "deviation_status",
+          "deviation_summary",
+          "evidence_refs",
+          "content_hash",
+          "changed_by",
+          "reason",
+          "created_at",
+          "current_version",
+          "updated_at",
+          "versions",
+          "version_history_truncated"
+        ],
+        "title": "CertificationProjectChecklistExecutionResponse"
+      },
+      "CertificationProjectChecklistExecutionSummaryResponse": {
+        "properties": {
+          "total_items": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Total Items"
+          },
+          "recorded": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Recorded"
+          },
+          "not_started": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Not Started"
+          },
+          "in_progress": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "In Progress"
+          },
+          "blocked": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Blocked"
+          },
+          "completed": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Completed"
+          },
+          "not_applicable": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Not Applicable"
+          },
+          "unrecorded": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Unrecorded"
+          },
+          "open_deviations": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Open Deviations"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "total_items",
+          "recorded",
+          "not_started",
+          "in_progress",
+          "blocked",
+          "completed",
+          "not_applicable",
+          "unrecorded",
+          "open_deviations"
+        ],
+        "title": "CertificationProjectChecklistExecutionSummaryResponse"
+      },
+      "CertificationProjectChecklistExecutionUpsertAction": {
+        "properties": {
+          "owner": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 2,
+            "title": "Owner"
+          },
+          "planned_date": {
+            "type": "string",
+            "pattern": "^(?:|\\d{4}-\\d{2}-\\d{2})$",
+            "title": "Planned Date",
+            "default": ""
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "not_started",
+              "in_progress",
+              "blocked",
+              "completed",
+              "not_applicable"
+            ],
+            "title": "Status"
+          },
+          "execution_note": {
+            "type": "string",
+            "maxLength": 3000,
+            "title": "Execution Note",
+            "default": ""
+          },
+          "deviation_status": {
+            "type": "string",
+            "enum": [
+              "none",
+              "open",
+              "addressed"
+            ],
+            "title": "Deviation Status",
+            "default": "none"
+          },
+          "deviation_summary": {
+            "type": "string",
+            "maxLength": 3000,
+            "title": "Deviation Summary",
+            "default": ""
+          },
+          "evidence_refs": {
+            "items": {
+              "$ref": "#/components/schemas/CertificationControlEvidenceRefInput"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Evidence Refs"
+          },
+          "expected_project_updated_at": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Expected Project Updated At"
+          },
+          "expected_execution_version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Expected Execution Version"
+          },
+          "actor": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Actor"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 4,
+            "title": "Reason"
+          },
+          "confirm_item_scope_and_evidence_reviewed": {
+            "type": "boolean",
+            "const": true,
+            "title": "Confirm Item Scope And Evidence Reviewed"
+          },
+          "acknowledge_execution_not_ncr_signoff_or_gate": {
+            "type": "boolean",
+            "const": true,
+            "title": "Acknowledge Execution Not Ncr Signoff Or Gate"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "owner",
+          "status",
+          "expected_project_updated_at",
+          "expected_execution_version",
+          "actor",
+          "reason",
+          "confirm_item_scope_and_evidence_reviewed",
+          "acknowledge_execution_not_ncr_signoff_or_gate"
+        ],
+        "title": "CertificationProjectChecklistExecutionUpsertAction"
+      },
+      "CertificationProjectChecklistExecutionVersionResponse": {
+        "properties": {
+          "execution_version_id": {
+            "type": "string",
+            "pattern": "^cwcheckexecv_[0-9a-f]{20}$",
+            "title": "Execution Version Id"
+          },
+          "execution_id": {
+            "type": "string",
+            "pattern": "^cwcheckexec_[0-9a-f]{20}$",
+            "title": "Execution Id"
+          },
+          "project_checklist_id": {
+            "type": "string",
+            "pattern": "^cwprojcheck_[0-9a-f]{20}$",
+            "title": "Project Checklist Id"
+          },
+          "project_id": {
+            "type": "string",
+            "pattern": "^cwproject_[0-9a-f]{20}$",
+            "title": "Project Id"
+          },
+          "source_item_id": {
+            "type": "string",
+            "pattern": "^cwcheckitem_[0-9a-f]{20}$",
+            "title": "Source Item Id"
+          },
+          "source_position": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Source Position"
+          },
+          "version_no": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version No"
+          },
+          "owner": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 2,
+            "title": "Owner"
+          },
+          "planned_date": {
+            "type": "string",
+            "title": "Planned Date"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "not_started",
+              "in_progress",
+              "blocked",
+              "completed",
+              "not_applicable"
+            ],
+            "title": "Status"
+          },
+          "execution_note": {
+            "type": "string",
+            "title": "Execution Note"
+          },
+          "deviation_status": {
+            "type": "string",
+            "enum": [
+              "none",
+              "open",
+              "addressed"
+            ],
+            "title": "Deviation Status"
+          },
+          "deviation_summary": {
+            "type": "string",
+            "title": "Deviation Summary"
+          },
+          "evidence_refs": {
+            "items": {
+              "$ref": "#/components/schemas/CertificationEvidenceSnapshotResponse"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Evidence Refs"
+          },
+          "content_hash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Content Hash"
+          },
+          "changed_by": {
+            "type": "string",
+            "title": "Changed By"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "execution_version_id",
+          "execution_id",
+          "project_checklist_id",
+          "project_id",
+          "source_item_id",
+          "source_position",
+          "version_no",
+          "owner",
+          "planned_date",
+          "status",
+          "execution_note",
+          "deviation_status",
+          "deviation_summary",
+          "evidence_refs",
+          "content_hash",
+          "changed_by",
+          "reason",
+          "created_at"
+        ],
+        "title": "CertificationProjectChecklistExecutionVersionResponse"
       },
       "CertificationProjectChecklistItemResponse": {
         "properties": {

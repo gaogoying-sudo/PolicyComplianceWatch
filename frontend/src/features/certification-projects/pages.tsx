@@ -244,6 +244,10 @@ export function CertificationProjectDetailPage() {
         items={projectChecklists}
         summary={projectChecklistSummary}
         onChanged={resource.replace}
+        onProjectUpdatedAt={(updatedAt) => resource.replace({
+          ...data,
+          project: { ...data.project, updated_at: updatedAt },
+        })}
       />
 
       <ProjectWorkPlan

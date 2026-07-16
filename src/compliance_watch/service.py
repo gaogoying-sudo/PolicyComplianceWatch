@@ -466,6 +466,14 @@ def decode_certification_project_work_item_version(
     return result
 
 
+def decode_certification_project_checklist_execution_version(
+    row: dict[str, Any],
+) -> dict[str, Any]:
+    result = dict(row)
+    result["evidence_refs"] = json_load(result.pop("evidence_refs_json"), [])
+    return result
+
+
 def decode_certification_project_nonconformity_version(
     row: dict[str, Any],
 ) -> dict[str, Any]:
@@ -528,6 +536,21 @@ PROJECT_WORK_ITEM_TRANSITIONS = {
     },
     "completed": {"completed"},
     "cancelled": {"cancelled"},
+}
+
+PROJECT_CHECKLIST_EXECUTION_STATUSES = {
+    "not_started",
+    "in_progress",
+    "blocked",
+    "completed",
+    "not_applicable",
+}
+PROJECT_CHECKLIST_EXECUTION_TRANSITIONS = {
+    "not_started": PROJECT_CHECKLIST_EXECUTION_STATUSES,
+    "in_progress": {"in_progress", "blocked", "completed", "not_applicable"},
+    "blocked": {"blocked", "in_progress", "completed", "not_applicable"},
+    "completed": {"completed"},
+    "not_applicable": {"not_applicable"},
 }
 
 PROJECT_NONCONFORMITY_ORIGINS = {
@@ -4637,9 +4660,18 @@ class ComplianceWatchService:
     def _project_checklists(
         self,
         project_id: str,
+        *,
+        project_checklist_id: str | None = None,
     ) -> tuple[list[dict[str, Any]], dict[str, int]]:
+        scope_filter = "WHERE pc.project_id=?"
+        parameters: tuple[Any, ...] = (project_id,)
+        row_limit = 51
+        if project_checklist_id is not None:
+            scope_filter += " AND pc.project_checklist_id=?"
+            parameters = (project_id, project_checklist_id)
+            row_limit = 1
         rows = self.database.query(
-            """
+            f"""
             SELECT pc.*,
                    t.template_id AS chain_template_record_id,
                    v.template_version_id AS chain_template_version_id,
@@ -4681,11 +4713,11 @@ class ComplianceWatchService:
             LEFT JOIN checklist_templates t ON t.template_id=v.template_id
             LEFT JOIN checklist_template_review_decisions r
               ON r.review_id=v.review_id
-            WHERE pc.project_id=?
+            {scope_filter}
             ORDER BY pc.created_at,pc.project_checklist_id
-            LIMIT 51
+            LIMIT {row_limit}
             """,
-            (project_id,),
+            parameters,
         )
         if len(rows) > 50:
             raise ValueError("项目 Checklist 数量超过当前回放上限，请停止新增并整理范围")
@@ -5058,7 +5090,9 @@ class ComplianceWatchService:
                 "test_result_completes_signoff": False,
                 "test_execution_external_write": False,
                 "project_checklist_version_locked": True,
-                "project_checklist_execution_enabled": False,
+                "project_checklist_execution_enabled": True,
+                "project_checklist_execution_manual_only": True,
+                "project_checklist_execution_completion_approves_gate": False,
                 "project_checklist_creates_risk": False,
                 "project_checklist_creates_nonconformity": False,
                 "project_checklist_completes_signoff": False,
@@ -5237,6 +5271,436 @@ class ComplianceWatchService:
                     connection=connection,
                 )
         return self.certification_project_detail(project_id)
+
+    def _clean_project_checklist_execution_fields(
+        self,
+        *,
+        owner: str,
+        planned_date: str,
+        status: str,
+        execution_note: str,
+        deviation_status: str,
+        deviation_summary: str,
+        evidence_refs: list[Any],
+    ) -> dict[str, Any]:
+        owner = safe_excerpt(owner, 160)
+        if len(owner) < 2:
+            raise ValueError("Checklist 执行责任人至少需要 2 个字符")
+        planned_date = safe_excerpt(planned_date, 10)
+        if planned_date:
+            try:
+                date.fromisoformat(planned_date)
+            except ValueError as error:
+                raise ValueError("Checklist 计划日期必须为有效的 YYYY-MM-DD") from error
+        if status not in PROJECT_CHECKLIST_EXECUTION_STATUSES:
+            raise ValueError("Checklist 执行状态无效")
+        execution_note = safe_excerpt(execution_note, 3000)
+        if status in {"blocked", "not_applicable"} and len(execution_note) < 4:
+            raise ValueError("阻断或不适用状态必须说明至少 4 个字符的原因")
+        deviation_status = safe_excerpt(deviation_status, 20)
+        if deviation_status not in {"none", "open", "addressed"}:
+            raise ValueError("Checklist 偏差状态无效")
+        deviation_summary = safe_excerpt(deviation_summary, 3000)
+        if deviation_status == "none" and deviation_summary:
+            raise ValueError("无偏差状态不能填写偏差说明")
+        if deviation_status != "none" and len(deviation_summary) < 4:
+            raise ValueError("偏差状态需要至少 4 个字符的偏差说明")
+        resolved_evidence = self._resolve_project_evidence_refs(evidence_refs)
+        confirmed_evidence = any(
+            item["evidence_status"] == "confirmed" for item in resolved_evidence
+        )
+        if status == "completed" and (
+            len(execution_note) < 4 or not confirmed_evidence
+        ):
+            raise ValueError("完成检查项需要人工说明和至少一条 confirmed 证据")
+        if deviation_status == "addressed" and not confirmed_evidence:
+            raise ValueError("已处理偏差至少需要一条 confirmed 证据")
+        return {
+            "owner": owner,
+            "planned_date": planned_date,
+            "status": status,
+            "execution_note": execution_note,
+            "deviation_status": deviation_status,
+            "deviation_summary": deviation_summary,
+            "evidence_refs": resolved_evidence,
+        }
+
+    def certification_project_checklist_detail(
+        self,
+        project_id: str,
+        project_checklist_id: str,
+    ) -> dict[str, Any]:
+        project_row = self.database.one(
+            "SELECT status,updated_at FROM certification_projects WHERE project_id=?",
+            (project_id,),
+        )
+        if not project_row:
+            raise KeyError("certification_project_not_found")
+        project_checklists, _ = self._project_checklists(
+            project_id,
+            project_checklist_id=project_checklist_id,
+        )
+        project_checklist = project_checklists[0] if project_checklists else None
+        if not project_checklist:
+            raise KeyError("certification_project_checklist_not_found")
+        current_rows = self.database.query(
+            """
+            SELECT * FROM certification_project_checklist_executions
+            WHERE project_id=? AND project_checklist_id=?
+            ORDER BY source_position,execution_id
+            """,
+            (project_id, project_checklist_id),
+        )
+        version_rows = self.database.query(
+            """
+            SELECT version.*
+            FROM certification_project_checklist_execution_versions version
+            JOIN certification_project_checklist_executions current
+              ON current.execution_id=version.execution_id
+            WHERE version.project_id=? AND version.project_checklist_id=?
+              AND version.version_no > current.current_version - 20
+            ORDER BY version.execution_id,version.version_no
+            """,
+            (project_id, project_checklist_id),
+        )
+        versions_by_execution: dict[str, list[dict[str, Any]]] = {}
+        for row in version_rows:
+            decoded = decode_certification_project_checklist_execution_version(row)
+            versions_by_execution.setdefault(decoded["execution_id"], []).append(decoded)
+        executions: list[dict[str, Any]] = []
+        comparable_fields = (
+            "project_checklist_id",
+            "project_id",
+            "source_item_id",
+            "source_position",
+            "owner",
+            "planned_date",
+            "status",
+            "execution_note",
+            "deviation_status",
+            "deviation_summary",
+            "content_hash",
+        )
+        for row in current_rows:
+            current = dict(row)
+            versions = versions_by_execution.get(current["execution_id"], [])
+            current_version = int(current["current_version"])
+            expected_version_nos = list(
+                range(max(1, current_version - 19), current_version + 1)
+            )
+            actual_version_nos = [int(item["version_no"]) for item in versions]
+            if actual_version_nos != expected_version_nos:
+                raise ValueError("项目 Checklist 执行版本链不完整，请停止使用")
+            latest = versions[-1]
+            if any(latest[field] != current[field] for field in comparable_fields) or (
+                json_dump(latest["evidence_refs"]) != current["evidence_refs_json"]
+            ):
+                raise ValueError("项目 Checklist 当前执行记录与版本链不一致，请停止使用")
+            executions.append(
+                {
+                    **latest,
+                    "current_version": current_version,
+                    "updated_at": current["updated_at"],
+                    "versions": versions,
+                    "version_history_truncated": current_version > 20,
+                }
+            )
+        counts = {
+            status: sum(item["status"] == status for item in executions)
+            for status in PROJECT_CHECKLIST_EXECUTION_STATUSES
+        }
+        recorded = len(executions)
+        return {
+            "project_checklist": project_checklist,
+            "project_status": project_row["status"],
+            "project_updated_at": project_row["updated_at"],
+            "executions": executions,
+            "execution_summary": {
+                "total_items": project_checklist["item_count"],
+                "recorded": recorded,
+                "not_started": counts["not_started"],
+                "in_progress": counts["in_progress"],
+                "blocked": counts["blocked"],
+                "completed": counts["completed"],
+                "not_applicable": counts["not_applicable"],
+                "unrecorded": project_checklist["item_count"] - recorded,
+                "open_deviations": sum(
+                    item["deviation_status"] == "open" for item in executions
+                ),
+            },
+            "boundary": {
+                "copy_snapshot_immutable": True,
+                "execution_manual_only": True,
+                "object_evidence_https_only": True,
+                "automatic_risk_creation": False,
+                "automatic_nonconformity_creation": False,
+                "automatic_signoff_completion": False,
+                "automatic_gate_approval": False,
+                "upstream_write": False,
+                "external_write": False,
+            },
+        }
+
+    def upsert_certification_project_checklist_execution(
+        self,
+        project_id: str,
+        project_checklist_id: str,
+        source_item_id: str,
+        *,
+        owner: str,
+        planned_date: str,
+        status: str,
+        execution_note: str,
+        deviation_status: str,
+        deviation_summary: str,
+        evidence_refs: list[Any],
+        expected_project_updated_at: str,
+        expected_execution_version: int,
+        actor: str,
+        reason: str,
+        confirm_item_scope_and_evidence_reviewed: bool,
+        acknowledge_execution_not_ncr_signoff_or_gate: bool,
+    ) -> dict[str, Any]:
+        if confirm_item_scope_and_evidence_reviewed is not True:
+            raise ValueError("保存 Checklist 执行记录前必须核对检查项范围与证据")
+        if acknowledge_execution_not_ncr_signoff_or_gate is not True:
+            raise ValueError("必须确认执行记录不会自动创建 NCR、完成签字或批准 Gate")
+        if not re.fullmatch(r"cwprojcheck_[0-9a-f]{20}", project_checklist_id):
+            raise KeyError("certification_project_checklist_not_found")
+        if not re.fullmatch(r"cwcheckitem_[0-9a-f]{20}", source_item_id):
+            raise KeyError("certification_project_checklist_item_not_found")
+        actor, reason = clean_control_actor(actor, reason)
+        content = self._clean_project_checklist_execution_fields(
+            owner=owner,
+            planned_date=planned_date,
+            status=status,
+            execution_note=execution_note,
+            deviation_status=deviation_status,
+            deviation_summary=deviation_summary,
+            evidence_refs=evidence_refs,
+        )
+        content_hash = hashlib.sha256(json_dump(content).encode("utf-8")).hexdigest()
+        evidence_refs_json = json_dump(content["evidence_refs"])
+        execution_id = stable_id(
+            "cwcheckexec", project_checklist_id, source_item_id
+        )
+        with self.database.transaction() as connection:
+            project_row = connection.execute(
+                "SELECT * FROM certification_projects WHERE project_id=?",
+                (project_id,),
+            ).fetchone()
+            if not project_row:
+                raise KeyError("certification_project_not_found")
+            project = dict(project_row)
+            checklist_row = connection.execute(
+                """
+                SELECT * FROM certification_project_checklists
+                WHERE project_id=? AND project_checklist_id=?
+                """,
+                (project_id, project_checklist_id),
+            ).fetchone()
+            if not checklist_row:
+                raise KeyError("certification_project_checklist_not_found")
+            items = json_load(checklist_row["items_json"], [])
+            source_item = next(
+                (
+                    item
+                    for item in items
+                    if isinstance(item, dict)
+                    and item.get("source_item_id") == source_item_id
+                ),
+                None,
+            )
+            if not source_item:
+                raise KeyError("certification_project_checklist_item_not_found")
+            source_position = int(source_item["source_position"])
+            existing_row = connection.execute(
+                """
+                SELECT * FROM certification_project_checklist_executions
+                WHERE project_checklist_id=? AND source_item_id=?
+                """,
+                (project_checklist_id, source_item_id),
+            ).fetchone()
+            existing = dict(existing_row) if existing_row else None
+            replay = False
+            if existing:
+                existing_content = {
+                    "owner": existing["owner"],
+                    "planned_date": existing["planned_date"],
+                    "status": existing["status"],
+                    "execution_note": existing["execution_note"],
+                    "deviation_status": existing["deviation_status"],
+                    "deviation_summary": existing["deviation_summary"],
+                    "evidence_refs": json_load(existing["evidence_refs_json"], []),
+                }
+                if existing_content == content and int(existing["current_version"]) in {
+                    expected_execution_version,
+                    expected_execution_version + 1,
+                }:
+                    replay = True
+            if not replay:
+                if project["status"] != "active":
+                    raise ValueError("只有 active 项目可以更新 Checklist 执行记录")
+                self._assert_expected_updated_at(project, expected_project_updated_at)
+                current_version = int(existing["current_version"]) if existing else 0
+                if current_version != expected_execution_version:
+                    raise ValueError("Checklist 执行记录版本已变化，请刷新后重新核对")
+                if existing:
+                    if content[
+                        "status"
+                    ] not in PROJECT_CHECKLIST_EXECUTION_TRANSITIONS[
+                        existing["status"]
+                    ]:
+                        raise ValueError("Checklist 执行状态转换无效")
+                    if existing["status"] in {"completed", "not_applicable"}:
+                        raise ValueError("已完成或不适用的检查项不可直接覆盖")
+                next_version = current_version + 1
+                timestamp = control_now_iso()
+                if existing:
+                    connection.execute(
+                        """
+                        UPDATE certification_project_checklist_executions SET
+                            owner=?,planned_date=?,status=?,execution_note=?,
+                            deviation_status=?,deviation_summary=?,evidence_refs_json=?,
+                            content_hash=?,reason=?,current_version=?,updated_at=?
+                        WHERE execution_id=? AND current_version=?
+                        """,
+                        (
+                            content["owner"],
+                            content["planned_date"],
+                            content["status"],
+                            content["execution_note"],
+                            content["deviation_status"],
+                            content["deviation_summary"],
+                            evidence_refs_json,
+                            content_hash,
+                            reason,
+                            next_version,
+                            timestamp,
+                            execution_id,
+                            current_version,
+                        ),
+                    )
+                else:
+                    connection.execute(
+                        """
+                        INSERT INTO certification_project_checklist_executions(
+                            execution_id,project_checklist_id,project_id,source_item_id,
+                            source_position,owner,planned_date,status,execution_note,
+                            deviation_status,deviation_summary,evidence_refs_json,
+                            content_hash,created_by,reason,current_version,created_at,updated_at
+                        ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,?,?)
+                        """,
+                        (
+                            execution_id,
+                            project_checklist_id,
+                            project_id,
+                            source_item_id,
+                            source_position,
+                            content["owner"],
+                            content["planned_date"],
+                            content["status"],
+                            content["execution_note"],
+                            content["deviation_status"],
+                            content["deviation_summary"],
+                            evidence_refs_json,
+                            content_hash,
+                            actor,
+                            reason,
+                            timestamp,
+                            timestamp,
+                        ),
+                    )
+                execution_version_id = stable_id(
+                    "cwcheckexecv", execution_id, next_version, content_hash
+                )
+                connection.execute(
+                    """
+                    INSERT INTO certification_project_checklist_execution_versions(
+                        execution_version_id,execution_id,project_checklist_id,project_id,
+                        source_item_id,source_position,version_no,owner,planned_date,status,
+                        execution_note,deviation_status,deviation_summary,evidence_refs_json,
+                        content_hash,changed_by,reason,created_at
+                    ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                    """,
+                    (
+                        execution_version_id,
+                        execution_id,
+                        project_checklist_id,
+                        project_id,
+                        source_item_id,
+                        source_position,
+                        next_version,
+                        content["owner"],
+                        content["planned_date"],
+                        content["status"],
+                        content["execution_note"],
+                        content["deviation_status"],
+                        content["deviation_summary"],
+                        evidence_refs_json,
+                        content_hash,
+                        actor,
+                        reason,
+                        timestamp,
+                    ),
+                )
+                connection.execute(
+                    "UPDATE certification_projects SET updated_at=? WHERE project_id=?",
+                    (timestamp, project_id),
+                )
+                self.database.audit(
+                    stable_id(
+                        "cwaudit",
+                        "project_checklist_execution_saved",
+                        execution_id,
+                        next_version,
+                    ),
+                    "certification_project_checklist_execution_saved",
+                    actor,
+                    "certification_project_checklist_execution",
+                    execution_id,
+                    (
+                        {
+                            "version": current_version,
+                            "status": existing["status"],
+                            "content_hash": existing["content_hash"],
+                        }
+                        if existing
+                        else {}
+                    ),
+                    {
+                        "project_id": project_id,
+                        "project_checklist_id": project_checklist_id,
+                        "source_item_id": source_item_id,
+                        "source_position": source_position,
+                        "version": next_version,
+                        "status": content["status"],
+                        "deviation_status": content["deviation_status"],
+                        "content_hash": content_hash,
+                    },
+                    {
+                        "reason_hash": hashlib.sha256(
+                            reason.encode("utf-8")
+                        ).hexdigest(),
+                        "owner_hash": hashlib.sha256(
+                            content["owner"].encode("utf-8")
+                        ).hexdigest(),
+                        "evidence_count": len(content["evidence_refs"]),
+                        "evidence_hash": hashlib.sha256(
+                            evidence_refs_json.encode("utf-8")
+                        ).hexdigest(),
+                        "risk_created": False,
+                        "nonconformity_created": False,
+                        "signoff_mutated": False,
+                        "gate_mutated": False,
+                        "upstream_write": False,
+                        "external_write": False,
+                    },
+                    connection=connection,
+                )
+        return self.certification_project_checklist_detail(
+            project_id, project_checklist_id
+        )
 
     def link_certification_project_evidence(
         self,

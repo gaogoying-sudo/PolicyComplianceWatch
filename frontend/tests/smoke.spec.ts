@@ -2240,7 +2240,9 @@ test("explicit pilot confirmation creates only a local fail-closed project skele
       test_result_completes_signoff: false,
       test_execution_external_write: false,
       project_checklist_version_locked: true,
-      project_checklist_execution_enabled: false,
+      project_checklist_execution_enabled: true,
+      project_checklist_execution_manual_only: true,
+      project_checklist_execution_completion_approves_gate: false,
       project_checklist_creates_risk: false,
       project_checklist_creates_nonconformity: false,
       project_checklist_completes_signoff: false,
@@ -2364,6 +2366,8 @@ test("explicit pilot confirmation creates only a local fail-closed project skele
   let checklistPostCount = 0;
   let checklistSubmission: Record<string, any> | null = null;
   let checklistExpectedProjectUpdatedAt = "";
+  let checklistExecutionSubmission: Record<string, any> | null = null;
+  let currentChecklistDetail: any = null;
   const duplicatePairId = "cwduppair_66666666666666666666";
   const duplicatePairFingerprint = "6".repeat(64);
   const duplicateRightSnapshotId = "cwrowsnap_77777777777777777777";
@@ -2699,7 +2703,88 @@ test("explicit pilot confirmation creates only a local fail-closed project skele
         project_checklists: [projectChecklist],
         project_checklist_summary: { total: 1, total_items: checklistItems.length },
       };
+      currentChecklistDetail = {
+        project_checklist: projectChecklist,
+        project_status: "active",
+        project_updated_at: createdAt,
+        executions: [],
+        execution_summary: {
+          total_items: checklistItems.length,
+          recorded: 0,
+          not_started: 0,
+          in_progress: 0,
+          blocked: 0,
+          completed: 0,
+          not_applicable: 0,
+          unrecorded: checklistItems.length,
+          open_deviations: 0,
+        },
+        boundary: {
+          copy_snapshot_immutable: true,
+          execution_manual_only: true,
+          object_evidence_https_only: true,
+          automatic_risk_creation: false,
+          automatic_nonconformity_creation: false,
+          automatic_signoff_completion: false,
+          automatic_gate_approval: false,
+          upstream_write: false,
+          external_write: false,
+        },
+      };
       await route.fulfill({ json: currentProjectDetail });
+    },
+  );
+  await page.route(
+    `**/api/v1/certification-projects/${projectId}/checklists/cwprojcheck_88888888888888888888`,
+    async (route) => route.fulfill({ json: currentChecklistDetail }),
+  );
+  await page.route(
+    `**/api/v1/certification-projects/${projectId}/checklists/cwprojcheck_88888888888888888888/items/${checklistItems[0].source_item_id}/execution`,
+    async (route) => {
+      const payload = route.request().postDataJSON() as Record<string, any>;
+      checklistExecutionSubmission = payload;
+      const updatedAt = "2026-07-16T10:16:00+08:00";
+      const version = {
+        execution_version_id: "cwcheckexecv_99999999999999999999",
+        execution_id: "cwcheckexec_99999999999999999999",
+        project_checklist_id: "cwprojcheck_88888888888888888888",
+        project_id: projectId,
+        source_item_id: checklistItems[0].source_item_id,
+        source_position: checklistItems[0].source_position,
+        version_no: 1,
+        owner: payload.owner,
+        planned_date: payload.planned_date,
+        status: payload.status,
+        execution_note: payload.execution_note,
+        deviation_status: payload.deviation_status,
+        deviation_summary: payload.deviation_summary,
+        evidence_refs: payload.evidence_refs,
+        content_hash: "9".repeat(64),
+        changed_by: payload.actor,
+        reason: payload.reason,
+        created_at: updatedAt,
+      };
+      currentChecklistDetail = {
+        ...currentChecklistDetail,
+        project_updated_at: updatedAt,
+        executions: [{
+          ...version,
+          current_version: 1,
+          updated_at: updatedAt,
+          versions: [version],
+        }],
+        execution_summary: {
+          ...currentChecklistDetail.execution_summary,
+          recorded: 1,
+          in_progress: 1,
+          unrecorded: checklistItems.length - 1,
+        },
+      };
+      currentProjectDetail = {
+        ...currentProjectDetail,
+        project: { ...currentProjectDetail.project, updated_at: updatedAt },
+      };
+      await route.fulfill({ json: currentChecklistDetail });
     },
   );
   await page.route(
@@ -4086,6 +4171,46 @@ test("explicit pilot confirmation creates only a local fail-closed project skele
   await expect(projectChecklists.getByText(checklistItems[0].check_item, { exact: true })).toHaveCount(0);
   await projectChecklists.getByText("查看适用范围与 2 项内容", { exact: true }).click();
   await expect(projectChecklists.getByText(checklistItems[0].check_item, { exact: true })).toBeVisible();
+  const checklistExecution = projectChecklists.locator(".project-checklist-execution");
+  await expect(checklistExecution.getByText("人工分配、记录结果与偏差", { exact: true })).toBeVisible();
+  await expect(checklistExecution.getByText("尚未分配责任或记录执行状态", { exact: true })).toHaveCount(2);
+  await checklistExecution.getByRole("button", { name: "记录" }).first().click();
+  const checklistExecutionForm = checklistExecution.locator(".project-checklist-execution-form");
+  await checklistExecutionForm.getByLabel("执行责任人 *").fill("EMC owner");
+  await checklistExecutionForm.getByLabel("计划日期").fill("2026-08-08");
+  await checklistExecutionForm.getByLabel("执行状态 *").selectOption("in_progress");
+  await checklistExecutionForm.getByLabel("执行事实或状态说明").fill("The project sample and method are being checked manually.");
+  await checklistExecutionForm.getByLabel("HTTPS 原始来源").fill("https://example.com/project-checklist/evidence-1");
+  await checklistExecutionForm.getByLabel("证据标签").fill("Project checklist execution evidence");
+  await checklistExecutionForm.getByLabel("证据状态").selectOption("confirmed");
+  await checklistExecutionForm.getByLabel("最小定位备注").fill("Reviewed for this project item.");
+  await checklistExecutionForm.getByLabel("本机操作人 *").fill("Project coordinator");
+  await checklistExecutionForm.getByLabel("本次更新原因 *").fill("Record the manually verified checklist execution state");
+  await checklistExecutionForm.getByRole("checkbox", { name: /我已核对本项目固定副本中的具体检查项/ }).check();
+  await checklistExecutionForm.getByRole("checkbox", { name: /我理解本记录不会自动创建风险或 NCR/ }).check();
+  const checklistExecutionRequest = page.waitForRequest((item) =>
+    item.method() === "PUT" && item.url().endsWith(`/items/${checklistItems[0].source_item_id}/execution`),
+  );
+  await checklistExecutionForm.getByRole("button", { name: "确认保存执行记录" }).click();
+  const checklistExecutionBody = (await checklistExecutionRequest).postDataJSON() as Record<string, any>;
+  expect(checklistExecutionBody.expected_project_updated_at).toBe("2026-07-16T10:15:00+08:00");
+  expect(checklistExecutionBody.expected_execution_version).toBe(0);
+  expect(checklistExecutionBody.status).toBe("in_progress");
+  expect(checklistExecutionBody.confirm_item_scope_and_evidence_reviewed).toBe(true);
+  expect(checklistExecutionBody.acknowledge_execution_not_ncr_signoff_or_gate).toBe(true);
+  expect(checklistExecutionSubmission).toEqual(checklistExecutionBody);
+  await expect(checklistExecution.getByText("执行记录已保存为新版本", { exact: true })).toBeVisible();
+  await expect(checklistExecution.locator(".badge").filter({ hasText: /^进行中$/ })).toBeVisible();
+  await expect(checklistExecution.getByText("EMC owner · 2026-08-08 · 第 1 版", { exact: true })).toBeVisible();
+  await expect(checklistExecutionForm.getByRole("link", { name: "Project checklist execution evidence" })).toHaveAttribute(
+    "href",
+    "https://example.com/project-checklist/evidence-1",
+  );
+  const retainedChecklistEvidence = checklistExecutionForm.locator(".control-evidence-fields__retained");
+  await expect(retainedChecklistEvidence.getByText("已人工确认", { exact: true })).toBeVisible();
+  await expect(retainedChecklistEvidence.getByText("Reviewed for this project item.", { exact: true })).toBeVisible();
+  await expect(checklistExecutionForm.getByText(/当前内容未变化/)).toBeVisible();
+  await expect(checklistExecutionForm.getByRole("button", { name: "确认保存执行记录" })).toBeDisabled();
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("button", { name: "评估能力覆盖 Technical signoff 1" }).click();

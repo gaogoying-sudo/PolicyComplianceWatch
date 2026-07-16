@@ -645,6 +645,57 @@ class CertificationControlEvidenceRefInput(BaseModel):
     note: str = Field(default="", max_length=500)
 
 
+class CertificationProjectChecklistExecutionUpsertAction(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    owner: str = Field(min_length=2, max_length=160)
+    planned_date: str = Field(default="", pattern=r"^(?:|\d{4}-\d{2}-\d{2})$")
+    status: Literal[
+        "not_started", "in_progress", "blocked", "completed", "not_applicable"
+    ]
+    execution_note: str = Field(default="", max_length=3000)
+    deviation_status: Literal["none", "open", "addressed"] = "none"
+    deviation_summary: str = Field(default="", max_length=3000)
+    evidence_refs: list[CertificationControlEvidenceRefInput] = Field(
+        default_factory=list,
+        max_length=20,
+    )
+    expected_project_updated_at: str = Field(min_length=1, max_length=64)
+    expected_execution_version: int = Field(ge=0)
+    actor: str = Field(min_length=2, max_length=120)
+    reason: str = Field(min_length=4, max_length=1000)
+    confirm_item_scope_and_evidence_reviewed: Literal[True]
+    acknowledge_execution_not_ncr_signoff_or_gate: Literal[True]
+
+    @model_validator(mode="after")
+    def validate_execution_state(self):
+        if self.planned_date:
+            try:
+                date.fromisoformat(self.planned_date)
+            except ValueError as error:
+                raise ValueError("Checklist 计划日期必须为有效的 YYYY-MM-DD") from error
+        note = self.execution_note.strip()
+        deviation = self.deviation_summary.strip()
+        if self.status in {"blocked", "not_applicable"} and len(note) < 4:
+            raise ValueError("阻断或不适用状态必须说明至少 4 个字符的原因")
+        if self.status == "completed" and (
+            len(note) < 4
+            or not any(
+                item.evidence_status == "confirmed" for item in self.evidence_refs
+            )
+        ):
+            raise ValueError("完成检查项需要人工说明和至少一条 confirmed 证据")
+        if self.deviation_status == "none" and deviation:
+            raise ValueError("无偏差状态不能填写偏差说明")
+        if self.deviation_status != "none" and len(deviation) < 4:
+            raise ValueError("偏差状态需要至少 4 个字符的偏差说明")
+        if self.deviation_status == "addressed" and not any(
+            item.evidence_status == "confirmed" for item in self.evidence_refs
+        ):
+            raise ValueError("已处理偏差至少需要一条 confirmed 证据")
+        return self
+
+
 class CertificationEvidenceSnapshotResponse(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -1542,6 +1593,84 @@ class CertificationProjectChecklistSummaryResponse(BaseModel):
     total_items: int = Field(ge=0, le=5000)
 
 
+class CertificationProjectChecklistExecutionVersionResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    execution_version_id: str = Field(pattern=r"^cwcheckexecv_[0-9a-f]{20}$")
+    execution_id: str = Field(pattern=r"^cwcheckexec_[0-9a-f]{20}$")
+    project_checklist_id: str = Field(pattern=r"^cwprojcheck_[0-9a-f]{20}$")
+    project_id: str = Field(pattern=r"^cwproject_[0-9a-f]{20}$")
+    source_item_id: str = Field(pattern=r"^cwcheckitem_[0-9a-f]{20}$")
+    source_position: int = Field(ge=1, le=100)
+    version_no: int = Field(ge=1)
+    owner: str = Field(min_length=2, max_length=160)
+    planned_date: str
+    status: Literal[
+        "not_started", "in_progress", "blocked", "completed", "not_applicable"
+    ]
+    execution_note: str
+    deviation_status: Literal["none", "open", "addressed"]
+    deviation_summary: str
+    evidence_refs: list[CertificationEvidenceSnapshotResponse] = Field(max_length=20)
+    content_hash: str = Field(pattern=r"^[0-9a-f]{64}$")
+    changed_by: str
+    reason: str
+    created_at: str
+
+
+class CertificationProjectChecklistExecutionResponse(
+    CertificationProjectChecklistExecutionVersionResponse
+):
+    current_version: int = Field(ge=1)
+    updated_at: str
+    versions: list[CertificationProjectChecklistExecutionVersionResponse] = Field(
+        min_length=1,
+        max_length=20,
+    )
+    version_history_truncated: bool
+
+
+class CertificationProjectChecklistExecutionSummaryResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    total_items: int = Field(ge=1, le=100)
+    recorded: int = Field(ge=0, le=100)
+    not_started: int = Field(ge=0, le=100)
+    in_progress: int = Field(ge=0, le=100)
+    blocked: int = Field(ge=0, le=100)
+    completed: int = Field(ge=0, le=100)
+    not_applicable: int = Field(ge=0, le=100)
+    unrecorded: int = Field(ge=0, le=100)
+    open_deviations: int = Field(ge=0, le=100)
+
+
+class CertificationProjectChecklistExecutionBoundaryResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    copy_snapshot_immutable: Literal[True]
+    execution_manual_only: Literal[True]
+    object_evidence_https_only: Literal[True]
+    automatic_risk_creation: Literal[False]
+    automatic_nonconformity_creation: Literal[False]
+    automatic_signoff_completion: Literal[False]
+    automatic_gate_approval: Literal[False]
+    upstream_write: Literal[False]
+    external_write: Literal[False]
+
+
+class CertificationProjectChecklistDetailResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    project_checklist: CertificationProjectChecklistResponse
+    project_status: Literal["active", "paused", "archived"]
+    project_updated_at: str
+    executions: list[CertificationProjectChecklistExecutionResponse] = Field(
+        max_length=100
+    )
+    execution_summary: CertificationProjectChecklistExecutionSummaryResponse
+    boundary: CertificationProjectChecklistExecutionBoundaryResponse
+
+
 class CertificationProjectWorkItemVersionResponse(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -2328,7 +2457,9 @@ class CertificationProjectBoundaryResponse(BaseModel):
     test_result_completes_signoff: Optional[Literal[False]] = None
     test_execution_external_write: Optional[Literal[False]] = None
     project_checklist_version_locked: Optional[Literal[True]] = None
-    project_checklist_execution_enabled: Optional[Literal[False]] = None
+    project_checklist_execution_enabled: Optional[Literal[True]] = None
+    project_checklist_execution_manual_only: Optional[Literal[True]] = None
+    project_checklist_execution_completion_approves_gate: Optional[Literal[False]] = None
     project_checklist_creates_risk: Optional[Literal[False]] = None
     project_checklist_creates_nonconformity: Optional[Literal[False]] = None
     project_checklist_completes_signoff: Optional[Literal[False]] = None
@@ -4117,6 +4248,65 @@ def create_app(paths: Optional[RuntimePaths] = None, include_frontend: bool = Tr
         try:
             return service.create_certification_project_checklist(
                 project_id,
+                **payload.model_dump(),
+            )
+        except Exception as error:
+            _raise(error)
+
+    @app.get(
+        "/api/v1/certification-projects/{project_id}/checklists/{project_checklist_id}",
+        tags=["certification-projects"],
+        response_model=CertificationProjectChecklistDetailResponse,
+    )
+    def certification_project_checklist_detail(
+        project_id: str = ApiPath(
+            min_length=30,
+            max_length=30,
+            pattern=r"^cwproject_[0-9a-f]{20}$",
+        ),
+        project_checklist_id: str = ApiPath(
+            min_length=32,
+            max_length=32,
+            pattern=r"^cwprojcheck_[0-9a-f]{20}$",
+        ),
+    ):
+        try:
+            return service.certification_project_checklist_detail(
+                project_id,
+                project_checklist_id,
+            )
+        except Exception as error:
+            _raise(error)
+
+    @app.put(
+        "/api/v1/certification-projects/{project_id}/checklists/"
+        "{project_checklist_id}/items/{source_item_id}/execution",
+        tags=["certification-projects"],
+        response_model=CertificationProjectChecklistDetailResponse,
+    )
+    def upsert_certification_project_checklist_execution(
+        payload: CertificationProjectChecklistExecutionUpsertAction,
+        project_id: str = ApiPath(
+            min_length=30,
+            max_length=30,
+            pattern=r"^cwproject_[0-9a-f]{20}$",
+        ),
+        project_checklist_id: str = ApiPath(
+            min_length=32,
+            max_length=32,
+            pattern=r"^cwprojcheck_[0-9a-f]{20}$",
+        ),
+        source_item_id: str = ApiPath(
+            min_length=32,
+            max_length=32,
+            pattern=r"^cwcheckitem_[0-9a-f]{20}$",
+        ),
+    ):
+        try:
+            return service.upsert_certification_project_checklist_execution(
+                project_id,
+                project_checklist_id,
+                source_item_id,
                 **payload.model_dump(),
             )
         except Exception as error:

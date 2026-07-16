@@ -7,7 +7,6 @@ import {
   FileWarning,
   FlaskConical,
   History,
-  Link2,
   PencilLine,
   PlayCircle,
   Plus,
@@ -19,7 +18,6 @@ import { useMemo, useState } from "react";
 import {
   api,
   formatDate,
-  type CertificationControlEvidenceRefInput,
   type CertificationProjectDetailResponse,
   type CertificationProjectTestPlanCreateBody,
   type CertificationProjectTestPlanUpdateBody,
@@ -27,6 +25,13 @@ import {
   type CertificationProjectTestRunUpdateBody,
 } from "../../api/client";
 import { EmptyState } from "../../components/ui";
+import {
+  buildControlEvidencePayload,
+  ControlEvidenceFields,
+  emptyControlEvidenceDraft,
+  retainedControlEvidence,
+  type ControlEvidenceDraft,
+} from "./shared";
 
 type TestPlan = CertificationProjectDetailResponse["test_plans"][number];
 type TestRun = TestPlan["runs"][number];
@@ -35,14 +40,7 @@ type Summary = CertificationProjectDetailResponse["test_execution_summary"];
 type PlanStatus = CertificationProjectTestPlanUpdateBody["status"];
 type RunStatus = CertificationProjectTestRunUpdateBody["status"];
 type RunResult = CertificationProjectTestRunUpdateBody["result"];
-type EvidenceStatus = CertificationControlEvidenceRefInput["evidence_status"];
-
-type EvidenceDraft = {
-  source_url: string;
-  label: string;
-  evidence_status: EvidenceStatus;
-  note: string;
-};
+type EvidenceDraft = ControlEvidenceDraft;
 
 type PlanDraft = {
   baseline_id: string;
@@ -83,13 +81,6 @@ type RunDraft = {
   confirmFacts: boolean;
   confirmBoundary: boolean;
 };
-
-const emptyEvidence = (): EvidenceDraft => ({
-  source_url: "",
-  label: "",
-  evidence_status: "candidate",
-  note: "",
-});
 
 const planStatusLabels: Record<PlanStatus, string> = {
   draft: "草稿",
@@ -152,81 +143,6 @@ function uniqueLines(value: string): string[] {
   return [...new Set(value.split(/\r?\n/).map((item) => item.trim()).filter(Boolean))];
 }
 
-function retainedEvidence(
-  evidence: TestPlan["evidence_refs"] | TestRun["evidence_refs"],
-): CertificationControlEvidenceRefInput[] {
-  return evidence.flatMap((item) =>
-    item.source_kind === "https" && item.source_url
-      ? [{
-          source_kind: "https" as const,
-          source_ref: "" as const,
-          source_url: item.source_url,
-          source_version: "" as const,
-          label: item.label,
-          evidence_status: item.evidence_status,
-          note: item.note,
-        }]
-      : [],
-  );
-}
-
-function evidencePayload(
-  retained: CertificationControlEvidenceRefInput[],
-  draft: EvidenceDraft,
-): CertificationControlEvidenceRefInput[] {
-  const sourceUrl = draft.source_url.trim();
-  const label = draft.label.trim();
-  if (!sourceUrl && !label && !draft.note.trim()) return retained;
-  if (!sourceUrl || label.length < 2) {
-    throw new Error("新增证据需要 HTTPS URL 和至少 2 个字符的标签。");
-  }
-  let parsed: URL;
-  try {
-    parsed = new URL(sourceUrl);
-  } catch {
-    throw new Error("证据来源必须是有效的 HTTPS URL。");
-  }
-  if (parsed.protocol !== "https:") throw new Error("证据来源只允许 HTTPS URL。");
-  if (retained.length >= 20) throw new Error("单个测试对象最多保留 20 条证据引用。");
-  return [...retained, {
-    source_kind: "https",
-    source_ref: "",
-    source_url: sourceUrl,
-    source_version: "",
-    label,
-    evidence_status: draft.evidence_status,
-    note: draft.note.trim(),
-  }];
-}
-
-function EvidenceFields({
-  value,
-  onChange,
-  retainedCount,
-  disabled = false,
-}: {
-  value: EvidenceDraft;
-  onChange: (value: EvidenceDraft) => void;
-  retainedCount: number;
-  disabled?: boolean;
-}) {
-  const update = <K extends keyof EvidenceDraft>(key: K, next: EvidenceDraft[K]) =>
-    onChange({ ...value, [key]: next });
-  return (
-    <fieldset className="test-execution-evidence" disabled={disabled}>
-      <legend><Link2 size={14} />{disabled ? "对象级证据已锁定" : "新增对象级证据"}{retainedCount ? ` · 已保留 ${retainedCount} 条` : ""}</legend>
-      <div className="form-grid form-grid--two">
-        <label className="form-field"><span>HTTPS 原始来源</span><input type="url" value={value.source_url} onChange={(event) => update("source_url", event.target.value)} placeholder="https://…/test-evidence" /></label>
-        <label className="form-field"><span>证据标签</span><input minLength={2} maxLength={300} value={value.label} onChange={(event) => update("label", event.target.value)} placeholder="说明该链接证明的对象与范围" /></label>
-      </div>
-      <div className="form-grid form-grid--two">
-        <label className="form-field"><span>证据状态</span><select value={value.evidence_status} onChange={(event) => update("evidence_status", event.target.value as EvidenceStatus)}><option value="candidate">候选</option><option value="partial">部分佐证</option><option value="confirmed">已确认</option></select></label>
-        <label className="form-field"><span>最小定位备注</span><input maxLength={500} value={value.note} onChange={(event) => update("note", event.target.value)} placeholder="只写足以复核的定位说明" /></label>
-      </div>
-    </fieldset>
-  );
-}
-
 function newPlanDraft(baselines: Baseline[]): PlanDraft {
   return {
     baseline_id: baselines[0]?.baseline_id ?? "",
@@ -244,7 +160,7 @@ function newPlanDraft(baselines: Baseline[]): PlanDraft {
     planned_end_date: "",
     owner: "",
     status: "draft",
-    evidence: emptyEvidence(),
+    evidence: emptyControlEvidenceDraft(),
     actor: "",
     reason: "",
     confirmScope: false,
@@ -269,7 +185,7 @@ function editPlanDraft(plan: TestPlan): PlanDraft {
     planned_end_date: plan.planned_end_date,
     owner: plan.owner,
     status: plan.status,
-    evidence: emptyEvidence(),
+    evidence: emptyControlEvidenceDraft(),
     actor: "",
     reason: "",
     confirmScope: false,
@@ -301,7 +217,7 @@ function TestPlanForm({
   const [error, setError] = useState("");
   const selectedBaseline = baselines.find((item) => item.baseline_id === draft.baseline_id);
   const executionLocked = Boolean(plan?.runs.length);
-  const retained = plan ? retainedEvidence(plan.evidence_refs) : [];
+  const retained = plan ? retainedControlEvidence(plan.evidence_refs) : [];
 
   function update<K extends keyof PlanDraft>(key: K, value: PlanDraft[K]) {
     const confirmation = key === "confirmScope" || key === "confirmBoundary";
@@ -367,7 +283,7 @@ function TestPlanForm({
         planned_start_date: draft.planned_start_date,
         planned_end_date: draft.planned_end_date,
         owner: draft.owner.trim(),
-        evidence_refs: evidencePayload(retained, draft.evidence),
+        evidence_refs: buildControlEvidencePayload(retained, draft.evidence),
         expected_project_updated_at: projectUpdatedAt,
         actor: draft.actor.trim(),
         reason: draft.reason.trim(),
@@ -435,7 +351,7 @@ function TestPlanForm({
         <label className="form-field"><span>测试协调责任人 *</span><input disabled={executionLocked} minLength={2} maxLength={160} value={draft.owner} onChange={(event) => update("owner", event.target.value)} /></label>
       </section>
 
-      <EvidenceFields value={draft.evidence} retainedCount={retained.length} disabled={executionLocked} onChange={(value) => update("evidence", value)} />
+      <ControlEvidenceFields value={draft.evidence} retained={retained} disabled={executionLocked} onChange={(value) => update("evidence", value)} />
       {executionLocked ? <div className="inline-feedback inline-feedback--warning"><TriangleAlert size={15} />已有测试运行后，样机、依据、工况、排期和证据绑定不可改写；这里只允许按状态机收尾。</div> : null}
       <div className="form-grid form-grid--two">
         <label className="form-field"><span>本机操作人 *</span><input minLength={2} maxLength={120} value={draft.actor} onChange={(event) => update("actor", event.target.value)} /></label>
@@ -462,7 +378,7 @@ function newRunDraft(): RunDraft {
     result: "unassessed",
     factual_observation: "",
     deviation_summary: "",
-    evidence: emptyEvidence(),
+    evidence: emptyControlEvidenceDraft(),
     actor: "",
     reason: "",
     confirmFacts: false,
@@ -481,7 +397,7 @@ function editRunDraft(run: TestRun): RunDraft {
     result: run.result,
     factual_observation: run.factual_observation,
     deviation_summary: run.deviation_summary,
-    evidence: emptyEvidence(),
+    evidence: emptyControlEvidenceDraft(),
     actor: "",
     reason: "",
     confirmFacts: false,
@@ -507,7 +423,7 @@ function TestRunForm({
   const [draft, setDraft] = useState<RunDraft>(() => run ? editRunDraft(run) : newRunDraft());
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
-  const retained = run ? retainedEvidence(run.evidence_refs) : [];
+  const retained = run ? retainedControlEvidence(run.evidence_refs) : [];
 
   function update<K extends keyof RunDraft>(key: K, value: RunDraft[K]) {
     const confirmation = key === "confirmFacts" || key === "confirmBoundary";
@@ -522,7 +438,7 @@ function TestRunForm({
 
   function updateStatus(status: RunStatus) {
     const next: Partial<RunDraft> = { status };
-    if (status === "planned") Object.assign(next, { started_on: "", ended_on: "", result: "unassessed", factual_observation: "", deviation_summary: "", evidence: emptyEvidence() });
+    if (status === "planned") Object.assign(next, { started_on: "", ended_on: "", result: "unassessed", factual_observation: "", deviation_summary: "", evidence: emptyControlEvidenceDraft() });
     if (status === "in_progress") Object.assign(next, { ended_on: "", result: "unassessed" });
     if (status === "completed" && draft.result === "unassessed") next.result = "pass";
     if (status === "aborted") next.result = "invalidated";
@@ -567,7 +483,7 @@ function TestRunForm({
             result: draft.result,
             factual_observation: draft.factual_observation.trim(),
             deviation_summary: draft.deviation_summary.trim(),
-            evidence_refs: evidencePayload(retained, draft.evidence),
+            evidence_refs: buildControlEvidencePayload(retained, draft.evidence),
             expected_test_run_version: run.current_version,
             confirm_observation_result_and_evidence: true,
           })
@@ -594,7 +510,7 @@ function TestRunForm({
       </div>
       {run ? <div className="form-grid form-grid--three"><label className="form-field"><span>运行状态</span><select value={draft.status} onChange={(event) => updateStatus(event.target.value as RunStatus)}>{runTransitions[run.status].map((status) => <option value={status} key={status}>{runStatusLabels[status]}</option>)}</select></label><label className="form-field"><span>开始日期</span><input type="date" value={draft.started_on} onChange={(event) => update("started_on", event.target.value)} /></label><label className="form-field"><span>结束日期</span><input type="date" value={draft.ended_on} onChange={(event) => update("ended_on", event.target.value)} /></label></div> : <div className="test-execution-form__initial"><span>初始状态</span><strong>待执行 · 未评估</strong></div>}
       {run && ["completed", "aborted"].includes(draft.status) ? <label className="form-field"><span>人工结果 *</span><select value={draft.result} onChange={(event) => update("result", event.target.value as RunResult)} disabled={draft.status === "aborted"}>{draft.status === "aborted" ? <option value="invalidated">已作废</option> : <><option value="pass">通过</option><option value="fail">失败</option><option value="partial">部分完成</option></>}</select></label> : null}
-      {run && draft.status !== "planned" ? <><label className="form-field"><span>事实观察{["completed", "aborted"].includes(draft.status) ? " *" : ""}</span><textarea minLength={["completed", "aborted"].includes(draft.status) ? 8 : undefined} maxLength={3000} value={draft.factual_observation} onChange={(event) => update("factual_observation", event.target.value)} placeholder="只记录本次运行观察到的事实，不生成根因或整改结论。" /></label><label className="form-field"><span>偏差摘要</span><textarea maxLength={3000} value={draft.deviation_summary} onChange={(event) => update("deviation_summary", event.target.value)} placeholder="失败或偏差可在此定位；不符合项仍需责任人另行登记。" /></label><EvidenceFields value={draft.evidence} retainedCount={retained.length} onChange={(value) => update("evidence", value)} /></> : null}
+      {run && draft.status !== "planned" ? <><label className="form-field"><span>事实观察{["completed", "aborted"].includes(draft.status) ? " *" : ""}</span><textarea minLength={["completed", "aborted"].includes(draft.status) ? 8 : undefined} maxLength={3000} value={draft.factual_observation} onChange={(event) => update("factual_observation", event.target.value)} placeholder="只记录本次运行观察到的事实，不生成根因或整改结论。" /></label><label className="form-field"><span>偏差摘要</span><textarea maxLength={3000} value={draft.deviation_summary} onChange={(event) => update("deviation_summary", event.target.value)} placeholder="失败或偏差可在此定位；不符合项仍需责任人另行登记。" /></label><ControlEvidenceFields value={draft.evidence} retained={retained} onChange={(value) => update("evidence", value)} /></> : null}
       <div className="form-grid form-grid--two"><label className="form-field"><span>本机操作人 *</span><input minLength={2} maxLength={120} value={draft.actor} onChange={(event) => update("actor", event.target.value)} /></label><label className="form-field"><span>本次原因 *</span><input minLength={4} maxLength={1000} value={draft.reason} onChange={(event) => update("reason", event.target.value)} /></label></div>
       <div className="project-control-confirmations"><label><input type="checkbox" checked={draft.confirmFacts} onChange={(event) => update("confirmFacts", event.target.checked)} /><span>{run ? "我已核对本次状态、日期、事实观察、结果与证据。" : "我已核对计划版本、样机标识和本次操作人标签。"}</span></label><label><input type="checkbox" checked={draft.confirmBoundary} onChange={(event) => update("confirmBoundary", event.target.checked)} /><span>我确认测试结果不会自动创建不符合项、批准项目阶段、完成技术签字或发送消息。</span></label></div>
       {error ? <div className="inline-feedback inline-feedback--error" role="alert">{error}</div> : null}
