@@ -1,5 +1,5 @@
-import { CheckCircle2, Save, ShieldCheck, UserCheck, X } from "lucide-react";
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { Save, ShieldCheck, UserCheck, X } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
 import {
   api,
   type CertificationControlEvidenceRefInput,
@@ -10,7 +10,8 @@ import {
   type CertificationProjectRiskTransitionBody,
   type CertificationProjectSignoffDecisionBody,
 } from "../../api/client";
-import { ErrorState } from "../../components/ui";
+import { ErrorState, LocalActorHelp } from "../../components/ui";
+import { MutationReceipt } from "./shared";
 
 type Gate = CertificationProjectDetailResponse["gates"][number];
 type Signoff = CertificationProjectDetailResponse["technical_signoffs"][number];
@@ -78,10 +79,6 @@ function EvidenceFields({
       </div>
     </div>
   );
-}
-
-function MutationReceipt({ children }: { children: ReactNode }) {
-  return <div className="inline-receipt"><CheckCircle2 size={18} /><div><strong>{children}</strong><span>已写入本机私有库和审计；上游写入 0，外部发送 0。</span></div></div>;
 }
 
 export function ProjectGateControl({
@@ -194,9 +191,9 @@ export function ProjectGateControl({
         <EvidenceFields value={evidence} onChange={setEvidence} />
       </> : <>
         <label className="form-field"><span>人工决定</span><select value={decision} onChange={(event) => setDecision(event.target.value as typeof decision)}><option value="approved">批准</option><option value="rejected">驳回</option></select></label>
-        {decision === "approved" ? <fieldset className="project-signoff-picker"><legend>本 Gate 所需技术签字 *</legend>{signoffs.map((signoff) => <label key={signoff.signoff_code}><input type="checkbox" checked={requiredSignoffs.includes(signoff.signoff_code)} onChange={() => toggleSignoff(signoff.signoff_code)} /><span><strong>{signoff.signoff_label}</strong><small>{signoff.status === "signed" ? `已签 · ${signoff.signer}` : "尚未完成"}</small></span></label>)}</fieldset> : <p className="project-control-note">驳回会保留当前四维状态与不可变决定记录；后续重新准备时回到 pending。</p>}
+        {decision === "approved" ? <fieldset className="project-signoff-picker"><legend>本 Gate 所需技术签字 *</legend>{signoffs.map((signoff) => <label key={signoff.signoff_code}><input type="checkbox" checked={requiredSignoffs.includes(signoff.signoff_code)} onChange={() => toggleSignoff(signoff.signoff_code)} /><span><strong>{signoff.signoff_label}</strong><small>{signoff.status === "signed" ? `已签 · ${signoff.signer}` : "尚未完成"}</small></span></label>)}</fieldset> : <p className="project-control-note">驳回会保留当前阶段状态和决定历史；后续重新准备时回到待处理。</p>}
       </>}
-      <div className="form-grid form-grid--two"><label className="form-field"><span>操作人 *</span><input required minLength={2} maxLength={120} value={actor} onChange={(event) => setActor(event.target.value)} /><small>本机审计标签，不是 SSO 或电子签名身份。</small></label><label className="form-field"><span>原因 *</span><input required minLength={4} maxLength={1000} value={reason} onChange={(event) => setReason(event.target.value)} placeholder="记录状态或决定依据" /></label></div>
+      <div className="form-grid form-grid--two"><label className="form-field"><span>操作人 *</span><input required minLength={2} maxLength={120} value={actor} onChange={(event) => setActor(event.target.value)} /><LocalActorHelp /></label><label className="form-field"><span>原因 *</span><input required minLength={4} maxLength={1000} value={reason} onChange={(event) => setReason(event.target.value)} placeholder="记录状态或决定依据" /></label></div>
       <label className="project-control-confirm"><input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} /><span><strong>我已核对本次 Gate 范围、状态、证据与所需签字</strong><small>此确认仅记录人工动作，不授权 AI 自动放行。</small></span></label>
       {error ? <ErrorState error={error} /> : null}{receipt ? <MutationReceipt>{receipt}</MutationReceipt> : null}
       <footer><button className="button button--primary" disabled={pending || !confirmed}><ShieldCheck size={16} />{pending ? "正在提交…" : mode === "status" ? "保存四维状态" : "记录人工决定"}</button></footer>
@@ -294,7 +291,7 @@ export function ProjectSignoffControl({
       <header><div><strong>{signoff.signoff_label}</strong><span>先分配专业责任，再由同一签字人结合 HTTPS 证据记录结论。</span></div><button type="button" className="icon-button" aria-label="关闭签字管理" onClick={onClose}><X size={16} /></button></header>
       <div className="project-control-tabs" role="tablist" aria-label="签字管理模式"><button type="button" className={mode === "assignment" ? "is-active" : ""} onClick={() => setMode("assignment")}>责任分配</button><button type="button" disabled={!signoff.signer} className={mode === "decision" ? "is-active" : ""} onClick={() => setMode("decision")}>技术决定</button></div>
       {mode === "assignment" ? <div className="form-grid form-grid--three"><label className="form-field"><span>签字人 *</span><input required minLength={2} maxLength={160} value={signer} onChange={(event) => setSigner(event.target.value)} /></label><label className="form-field"><span>专业角色 *</span><input required minLength={2} maxLength={160} value={role} onChange={(event) => setRole(event.target.value)} /></label><label className="form-field"><span>备份人</span><input maxLength={160} value={backup} onChange={(event) => setBackup(event.target.value)} /></label></div> : <><label className="form-field"><span>技术决定</span><select value={decision} onChange={(event) => setDecision(event.target.value as typeof decision)}><option value="signed">签字完成</option><option value="rejected">拒绝签字</option></select></label><label className="form-field"><span>技术结论 *</span><textarea required minLength={8} maxLength={2000} value={conclusion} onChange={(event) => setConclusion(event.target.value)} placeholder="记录结论、适用边界和剩余不确定项" /></label><EvidenceFields value={evidence} onChange={setEvidence} required /></>}
-      <div className="form-grid form-grid--two"><label className="form-field"><span>{mode === "assignment" ? "操作人" : "签字操作人"} *</span><input required minLength={2} maxLength={120} value={actor} onChange={(event) => setActor(event.target.value)} /><small>{mode === "decision" ? "必须与已分配签字人完全一致；仍只是本机审计标签，不是 SSO/电子签名。" : "这是责任分配操作人，不是技术签字人。"}</small></label><label className="form-field"><span>原因 *</span><input required minLength={4} maxLength={1000} value={reason} onChange={(event) => setReason(event.target.value)} /></label></div>
+      <div className="form-grid form-grid--two"><label className="form-field"><span>{mode === "assignment" ? "操作人" : "签字操作人"} *</span><input required minLength={2} maxLength={120} value={actor} onChange={(event) => setActor(event.target.value)} /><small>{mode === "decision" ? "必须与已分配签字人完全一致；当前文字记录不等于组织身份验证或正式电子签名。" : "这是责任分配操作人，不是技术签字人。"}</small></label><label className="form-field"><span>原因 *</span><input required minLength={4} maxLength={1000} value={reason} onChange={(event) => setReason(event.target.value)} /></label></div>
       <label className="project-control-confirm"><input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} /><span><strong>{mode === "assignment" ? "我已核对签字范围与专业角色" : "我确认由已分配签字人承担本次专业责任"}</strong><small>项目负责人不能替代专业技术签字。</small></span></label>
       {error ? <ErrorState error={error} /> : null}{receipt ? <MutationReceipt>{receipt}</MutationReceipt> : null}
       <footer><button className="button button--primary" disabled={pending || !confirmed}><UserCheck size={16} />{pending ? "正在提交…" : mode === "assignment" ? "保存责任分配" : "记录技术决定"}</button></footer>
@@ -433,7 +430,7 @@ export function ProjectRiskTransition({
   const actionLabel = action === "escalate" ? "升级风险" : action === "close" ? "关闭风险" : "重开风险";
   return (
     <form className="project-control-form project-risk-transition" onSubmit={submit}>
-      <header><div><strong>{risk.title}</strong><span>状态变化追加不可变履历；关闭必须提交 confirmed 证据，重开必须提交新事实证据。</span></div><button type="button" className="icon-button" aria-label="关闭风险状态管理" onClick={onClose}><X size={16} /></button></header>
+      <header><div><strong>{risk.title}</strong><span>每次状态变化都会保留历史；关闭必须提交已确认资料，重开必须提交新的事实资料。</span></div><button type="button" className="icon-button" aria-label="关闭风险状态管理" onClick={onClose}><X size={16} /></button></header>
       {risk.status === "open" ? <label className="form-field"><span>状态动作</span><select value={action} onChange={(event) => changeAction(event.target.value as typeof action)}><option value="escalate">升级</option><option value="close">关闭</option></select></label> : <p className="project-control-note">当前状态：{risk.status === "escalated" ? "已升级，只能在补齐证据后关闭" : "已关闭，只能基于新事实重开"}。</p>}
       <label className="form-field"><span>{actionLabel}说明 *</span><textarea required minLength={8} maxLength={2000} value={summary} onChange={(event) => setSummary(event.target.value)} placeholder="记录可复核的状态变化依据，不把 AI 判断写成事实" /></label>
       <EvidenceFields value={evidence} onChange={setEvidence} required={evidenceRequired} />

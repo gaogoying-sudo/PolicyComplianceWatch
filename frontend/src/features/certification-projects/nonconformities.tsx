@@ -23,7 +23,7 @@ import {
   type CertificationProjectNonconformityCreateBody,
   type CertificationProjectNonconformityUpdateBody,
 } from "../../api/client";
-import { EmptyState, ErrorState } from "../../components/ui";
+import { EmptyState, ErrorState, statusLabel } from "../../components/ui";
 
 type Nonconformity = CertificationProjectDetailResponse["nonconformities"][number];
 type WorkItem = CertificationProjectDetailResponse["work_items"][number];
@@ -58,6 +58,14 @@ const originLabels: Record<Nonconformity["origin_type"], string> = {
   report_review: "报告审核",
   production: "量产一致性",
   other: "其他人工来源",
+};
+
+const severityLabels: Record<Nonconformity["severity"], string> = {
+  unknown: "待确认",
+  low: "低",
+  medium: "中",
+  high: "高",
+  critical: "严重",
 };
 
 const allowedStatuses: Record<Nonconformity["status"], Nonconformity["status"][]> = {
@@ -477,10 +485,10 @@ export function ProjectNonconformityDetail({
     <div className="ncr-detail-layout">
       <div className="ncr-detail-main">
         <section className="panel ncr-finding-card">
-          <div className="panel__header"><div><h2><FileWarning />来源事实</h2><p>{originLabels[item.origin_type]} · {item.gate_code || "项目级"} · 登记于 {formatDate(item.created_at)}</p></div><span className={`badge badge--${item.severity === "critical" || item.severity === "high" ? "critical" : "warning"}`}>{item.severity}</span></div>
+          <div className="panel__header"><div><h2><FileWarning />来源事实</h2><p>{originLabels[item.origin_type]} · {item.gate_code || "项目级"} · 登记于 {formatDate(item.created_at)}</p></div><span className={`badge badge--${item.severity === "critical" || item.severity === "high" ? "critical" : "warning"}`}>{severityLabels[item.severity]}</span></div>
           <dl><div><dt>责任人</dt><dd>{item.owner}</dd></div><div><dt>要求/条款</dt><dd>{item.requirement_ref || "尚未记录"}</dd></div><div><dt>目标日期</dt><dd>{item.target_date || "尚未确认"}</dd></div><div><dt>影响范围</dt><dd>{item.affected_scope}</dd></div></dl>
           <div className="ncr-fact"><span>已观察事实</span><p>{item.observed_fact}</p></div>
-          <div className="ncr-evidence-list">{item.finding_evidence_refs.map((evidence) => <a key={`${evidence.source_url}-${evidence.label}`} href={evidence.source_url ?? undefined} target="_blank" rel="noreferrer"><Link2 />{evidence.label}<span>{evidence.evidence_status}</span></a>)}</div>
+          <div className="ncr-evidence-list">{item.finding_evidence_refs.map((evidence) => <a key={`${evidence.source_url}-${evidence.label}`} href={evidence.source_url ?? undefined} target="_blank" rel="noreferrer"><Link2 />{evidence.label}<span>{statusLabel(evidence.evidence_status)}</span></a>)}</div>
         </section>
 
         <section className="panel ncr-root-cause-card">
@@ -490,11 +498,11 @@ export function ProjectNonconformityDetail({
 
         <section className="panel ncr-action-card">
           <div className="panel__header"><div><h2><Wrench />整改行动</h2><p>复用项目人工计划，不复制任务状态；所有行动完成后才可进入验证。</p></div><span className="badge badge--neutral">{item.corrective_work_items.length} 项</span></div>
-          {item.corrective_work_items.length ? <div className="table-wrap"><table><thead><tr><th>行动</th><th>责任人</th><th>截止</th><th>状态</th></tr></thead><tbody>{item.corrective_work_items.map((workItem) => <tr key={workItem.work_item_id}><td>{workItem.title}</td><td>{workItem.owner}</td><td>{workItem.due_date || "—"}</td><td><span className={`badge badge--${workItem.status === "completed" ? "success" : workItem.status === "blocked" ? "critical" : "warning"}`}>{workItem.status}</span></td></tr>)}</tbody></table></div> : <EmptyState title="尚未关联整改行动" body="先在项目行动计划中建立并核对责任、截止和依赖，再在根因确认后关联；不从不符合项自动生成 WBS。" />}
+          {item.corrective_work_items.length ? <div className="table-wrap"><table><thead><tr><th>行动</th><th>责任人</th><th>截止</th><th>状态</th></tr></thead><tbody>{item.corrective_work_items.map((workItem) => <tr key={workItem.work_item_id}><td>{workItem.title}</td><td>{workItem.owner}</td><td>{workItem.due_date || "—"}</td><td><span className={`badge badge--${workItem.status === "completed" ? "success" : workItem.status === "blocked" ? "critical" : "warning"}`}>{statusLabel(workItem.status)}</span></td></tr>)}</tbody></table></div> : <EmptyState title="尚未关联整改行动" body="先在项目行动计划中建立并核对责任、截止和依赖，再在根因确认后关联；不会从不符合项自动生成行动。" />}
         </section>
 
         <form className="panel ncr-update-card" onSubmit={submit}>
-          <div className="panel__header"><div><h2><ClipboardCheck />人工推进与验证</h2><p>每次实质变化追加不可变版本；所有确认均只写 owner-only 本机库。</p></div><Save /></div>
+          <div className="panel__header"><div><h2><ClipboardCheck />人工推进与验证</h2><p>每次实质变化都保留历史；所有确认只保存在本机，不会写回原始资料。</p></div><Save /></div>
           <div className="form-grid form-grid--three">
             <label className="form-field"><span>目标状态</span><select value={draft.status} onChange={(event) => changeStatus(event.target.value as Nonconformity["status"])}>{allowedStatuses[item.status].map((status) => <option key={status} value={status}>{statusLabels[status]}</option>)}</select></label>
             <label className="form-field"><span>根因状态</span><select value={draft.root_cause_state} onChange={(event) => changeRootCauseState(event.target.value as Nonconformity["root_cause_state"])} disabled={draft.status === "open"}><option value="unassessed" disabled={draft.status !== "open"}>未评估</option><option value="hypothesis" disabled={draft.status !== "analysis_in_progress"}>假设</option><option value="confirmed">人工确认</option></select></label>
@@ -505,7 +513,7 @@ export function ProjectNonconformityDetail({
             <label className="form-field"><span>责任人</span><input minLength={2} maxLength={160} value={draft.owner} onChange={(event) => update("owner", event.target.value)} /></label>
           </div>
           <label className="form-field"><span>根因假设/确认说明</span><textarea maxLength={3000} disabled={draft.root_cause_state === "unassessed"} value={draft.root_cause_summary} onChange={(event) => update("root_cause_summary", event.target.value)} /></label>
-          <fieldset className="ncr-work-item-picker"><legend>关联整改行动</legend>{availableWorkItems.length ? availableWorkItems.map((workItem) => <label key={workItem.work_item_id}><input type="checkbox" checked={draft.corrective_work_item_ids.includes(workItem.work_item_id)} onChange={() => toggleWorkItem(workItem.work_item_id)} disabled={draft.status === "open"} /><span><strong>{workItem.title}</strong><small>{workItem.owner} · {workItem.status}</small></span></label>) : <p>项目尚无可关联的人工计划项。</p>}</fieldset>
+          <fieldset className="ncr-work-item-picker"><legend>关联整改行动</legend>{availableWorkItems.length ? availableWorkItems.map((workItem) => <label key={workItem.work_item_id}><input type="checkbox" checked={draft.corrective_work_item_ids.includes(workItem.work_item_id)} onChange={() => toggleWorkItem(workItem.work_item_id)} disabled={draft.status === "open"} /><span><strong>{workItem.title}</strong><small>{workItem.owner} · {statusLabel(workItem.status)}</small></span></label>) : <p>项目尚无可关联的人工计划项。</p>}</fieldset>
           <label className="form-field"><span>验证说明</span><textarea maxLength={3000} disabled={!(["verification_pending", "closed"] as string[]).includes(draft.status)} value={draft.verification_summary} onChange={(event) => update("verification_summary", event.target.value)} placeholder="待验证时写计划/状态；关闭时写有效性结论和适用范围" /></label>
           {draft.status === "verification_pending" || draft.status === "closed" ? <EvidenceFields value={verificationEvidence} onChange={(next) => { setVerificationEvidence(next); setScopeConfirmed(false); setBoundaryConfirmed(false); }} title="新增验证证据（关闭必须 confirmed）" /> : null}
           <EvidenceFields value={newFindingEvidence} onChange={(next) => { setNewFindingEvidence(next); setScopeConfirmed(false); setBoundaryConfirmed(false); }} title={item.status === "closed" && draft.status === "open" ? "重开所需的新事实证据" : "补充来源事实证据"} required={item.status === "closed" && draft.status === "open"} />
@@ -522,7 +530,7 @@ export function ProjectNonconformityDetail({
 
       <aside className="ncr-verification-rail">
         <section className="panel">
-          <div className="panel__header"><div><h2><ShieldCheck />关闭硬门</h2><p>缺任一项时服务端拒绝关闭。</p></div></div>
+          <div className="panel__header"><div><h2><ShieldCheck />关闭条件</h2><p>缺少任一项时都暂不能关闭。</p></div></div>
           <ul>{[
             ["root_cause_confirmed", "根因由技术责任人确认"],
             ["corrective_actions_linked", "已关联整改行动"],
@@ -533,10 +541,10 @@ export function ProjectNonconformityDetail({
             const passed = item.closure_gate[key as keyof typeof item.closure_gate];
             return <li key={key} className={passed ? "is-passed" : ""}>{passed ? <CheckCircle2 /> : <AlertOctagon />}<span>{label}</span></li>;
           })}</ul>
-          <div className={`ncr-closure-status ${item.closure_gate.ready_for_closure ? "is-ready" : ""}`}><strong>{item.closure_gate.ready_for_closure ? "关闭证据已满足" : "继续保持 fail-closed"}</strong><span>即使关闭，Gate、技术签字和风险仍需独立决定。</span></div>
+          <div className={`ncr-closure-status ${item.closure_gate.ready_for_closure ? "is-ready" : ""}`}><strong>{item.closure_gate.ready_for_closure ? "关闭资料已满足" : "条件不足，暂不能关闭"}</strong><span>即使关闭，项目阶段、技术签字和风险仍需独立决定。</span></div>
         </section>
         <section className="panel ncr-history">
-          <div className="panel__header"><div><h2><History />验证与履历</h2><p>{item.versions.length} 个不可变版本</p></div></div>
+          <div className="panel__header"><div><h2><History />验证历史</h2><p>{item.versions.length} 次保存记录</p></div></div>
           <ol>{item.versions.map((version) => <li key={version.nonconformity_version_id}><span /><div><small>{formatDate(version.created_at)} · v{version.version_no}</small><strong>{statusLabels[version.status]}</strong><p>{version.status === "closed" ? version.verification_summary : version.root_cause_summary || version.reason}</p><em>{version.changed_by}</em></div></li>)}</ol>
         </section>
       </aside>

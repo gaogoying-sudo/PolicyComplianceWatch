@@ -16,7 +16,8 @@ import {
   type KnowledgeSearchResponse,
   type StructuredSourceListResponse,
 } from "../../api/client";
-import { EmptyState, ErrorState, LoadingState } from "../../components/ui";
+import { EmptyState, ErrorState, LoadingState, LocalActorHelp } from "../../components/ui";
+import { MutationReceipt } from "./shared";
 
 type EvidenceLink = CertificationProjectDetailResponse["project_evidence"][number];
 type SourceMode = CertificationProjectEvidenceRefInput["source_kind"];
@@ -27,8 +28,14 @@ type SelectedSource = Pick<
 
 const sourceLabels: Record<SourceMode, string> = {
   knowledge: "知识检索",
-  structured_source: "结构化飞书来源",
+  structured_source: "飞书资料",
   https: "HTTPS 原始链接",
+};
+
+const structuredSourceKindLabels: Record<StructuredSourceListResponse["items"][number]["source_kind"], string> = {
+  bitable: "多维表格",
+  sheet: "电子表格",
+  wiki: "文档或知识页",
 };
 
 const statusLabels: Record<string, string> = {
@@ -138,7 +145,7 @@ export function ProjectEvidenceLinker({
       source_version: "",
       label: item.display_name,
     });
-    setNote(`映射 v${item.current_version}；字段可读不等于业务语义已确认。`);
+    setNote(`第 ${item.current_version} 次整理记录；字段可读不等于业务含义已确认。`);
     setEvidenceStatus("candidate");
     setConfirmed(false);
   }
@@ -199,8 +206,8 @@ export function ProjectEvidenceLinker({
     <section className="panel project-evidence-panel">
       <div className="panel__header">
         <div>
-          <h2>项目证据线索</h2>
-          <p>从既有知识、结构化飞书来源或 HTTPS 原文建立稳定引用；不复制正文，也不自动晋升业务状态。</p>
+          <h2>项目资料</h2>
+          <p>从既有知识、飞书资料或原始链接选择可复核的资料；不复制全文，也不会自动改变项目状态。</p>
         </div>
         <span className="badge badge--neutral">{evidence.length} 条</span>
       </div>
@@ -226,17 +233,17 @@ export function ProjectEvidenceLinker({
           ))}
         </div>
       ) : (
-        <EmptyState title="尚未关联项目证据" body="先把证据线索绑定到项目范围，再由责任人在具体 Gate、签字或风险动作中决定是否采用。" />
+        <EmptyState title="尚未关联项目资料" body="先选择与当前项目有关的资料，再由责任人在具体阶段、签字或风险处理中决定是否采用。" />
       )}
 
       <form className="project-evidence-linker" onSubmit={submit}>
         <header>
-          <div><ShieldCheck /><span><strong>人工关联证据</strong><small>稳定引用由服务端核验；本机路径、上游主键和正文不会写入项目库。</small></span></div>
-          <span>只写本机 · 外部发送 0</span>
+          <div><ShieldCheck /><span><strong>关联项目资料</strong><small>提交时会再次核对资料是否仍可用；本机路径、原始编号和全文不会写入项目。</small></span></div>
+          <span>只保存在本机 · 不会发送</span>
         </header>
         <div className="project-control-tabs" role="group" aria-label="项目证据来源">
           <button type="button" aria-pressed={mode === "knowledge"} className={mode === "knowledge" ? "is-active" : ""} onClick={() => setMode("knowledge")}>知识检索</button>
-          <button type="button" aria-pressed={mode === "structured_source"} className={mode === "structured_source" ? "is-active" : ""} onClick={() => setMode("structured_source")}>结构化来源</button>
+          <button type="button" aria-pressed={mode === "structured_source"} className={mode === "structured_source" ? "is-active" : ""} onClick={() => setMode("structured_source")}>飞书资料</button>
           <button type="button" aria-pressed={mode === "https"} className={mode === "https" ? "is-active" : ""} onClick={() => setMode("https")}>HTTPS 链接</button>
         </div>
 
@@ -260,13 +267,13 @@ export function ProjectEvidenceLinker({
           </div>
         ) : mode === "structured_source" ? (
           <div className="project-evidence-source-picker">
-            {sourceLoading ? <LoadingState label="正在读取结构化来源注册表…" /> : sourceError ? <ErrorState error={sourceError} onRetry={() => void loadStructuredSources()} /> : structured ? (
+            {sourceLoading ? <LoadingState label="正在读取飞书资料…" /> : sourceError ? <ErrorState error={sourceError} onRetry={() => void loadStructuredSources()} /> : structured ? (
               <div className="project-evidence-options project-evidence-options--structured">{structured.items.map((item) => (
                 <button type="button" key={item.current_version_ref} className={selected?.source_ref === item.current_version_ref ? "is-selected" : ""} onClick={() => chooseStructured(item)}>
-                  <span><Database />{item.source_kind.toUpperCase()} · 映射 v{item.current_version}</span>
+                  <span><Database />{structuredSourceKindLabels[item.source_kind]} · 第 {item.current_version} 次整理</span>
                   <strong>{item.display_name}</strong>
                   <small>{item.coverage_summary}</small>
-                  <em>{item.field_snapshot_status === "api_verified" ? "字段合同可读 · 业务未确认" : "仅元数据入口"}</em>
+                  <em>{item.field_snapshot_status === "api_verified" ? "字段可读 · 业务含义待确认" : "仅有资料入口"}</em>
                 </button>
               ))}</div>
             ) : null}
@@ -284,12 +291,12 @@ export function ProjectEvidenceLinker({
           <label className="form-field"><span>最小定位备注</span><input maxLength={500} value={note} onChange={(event) => setNote(event.target.value)} placeholder="只写足以复核的范围或定位" /></label>
         </div>
         <div className="form-grid form-grid--two">
-          <label className="form-field"><span>操作人 *</span><input required minLength={2} maxLength={120} value={actor} onChange={(event) => setActor(event.target.value)} /><small>本机审计标签，不是 SSO 或电子签名。</small></label>
+          <label className="form-field"><span>操作人 *</span><input required minLength={2} maxLength={120} value={actor} onChange={(event) => setActor(event.target.value)} /><LocalActorHelp /></label>
           <label className="form-field"><span>关联原因 *</span><input required minLength={4} maxLength={1000} value={reason} onChange={(event) => setReason(event.target.value)} /></label>
         </div>
-        <label className="project-control-confirm"><input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} /><span><strong>我已打开或核对所选来源，并确认只把它作为项目证据线索</strong><small>关联不会批准 Gate、完成技术签字、创建风险或发送通知。</small></span></label>
+        <label className="project-control-confirm"><input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} /><span><strong>我已打开或核对所选来源，并确认只把它作为项目资料</strong><small>关联不会批准项目阶段、完成技术签字、创建风险或发送通知。</small></span></label>
         {mutationError ? <ErrorState error={mutationError} /> : null}
-        {receipt ? <div className="inline-receipt" role="status" aria-live="polite"><CheckCircle2 /><div><strong>{receipt}</strong><span>已写入本机私有库和审计；上游写入 0，外部发送 0。</span></div></div> : null}
+        {receipt ? <MutationReceipt detail="结果只保存在本机；不会改动原始资料、发送消息或改变项目阶段。">{receipt}</MutationReceipt> : null}
         <footer><button className="button button--primary" disabled={pending || !confirmed || (mode !== "https" && !selected)}><Link2 />{pending ? "正在关联…" : "关联到项目范围"}</button><span>最近项目更新 {formatDate(projectUpdatedAt)}</span></footer>
       </form>
     </section>

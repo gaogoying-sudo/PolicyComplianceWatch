@@ -38,6 +38,7 @@ from src.compliance_watch.api import (
     CertificationProjectSignoffDecisionAction,
     CertificationProjectWorkItemCreateAction,
     CertificationProjectWorkItemUpdateAction,
+    ChecklistTemplateDraftCreateAction,
     OverviewResponse,
     create_app,
 )
@@ -59,7 +60,12 @@ from src.compliance_watch.monitoring import (
 )
 from src.compliance_watch.orchestration import Orchestrator, run_lock
 from src.compliance_watch.security import canonical_https_url
-from src.compliance_watch.service import ComplianceWatchService, TARGET_VERSION_FIELDS
+from src.compliance_watch.service import (
+    CHECKLIST_ASSET_SPECS,
+    CHECKLIST_FIELDS,
+    ComplianceWatchService,
+    TARGET_VERSION_FIELDS,
+)
 from src.compliance_watch.storage import Database, json_dump
 from src.compliance_watch.structured_source_verification import LarkReadClient, LarkReadError
 
@@ -92,7 +98,7 @@ class ComplianceWatchTests(unittest.TestCase):
     def test_private_database_migrates_owner_only(self) -> None:
         database = Database(self.paths)
         database.initialize()
-        self.assertEqual(database.scalar("SELECT MAX(version) FROM schema_migrations"), 29)
+        self.assertEqual(database.scalar("SELECT MAX(version) FROM schema_migrations"), 31)
         indexes = {
             row["name"] for row in database.query("PRAGMA index_list('fetch_runs')")
         }
@@ -675,6 +681,8 @@ class ComplianceWatchTests(unittest.TestCase):
             "certification_project_test_plan_versions",
             "certification_project_test_runs",
             "certification_project_test_run_versions",
+            "checklist_template_drafts",
+            "checklist_template_draft_versions",
         ):
             self.assertIn(table, backup_manifest["table_counts"])
         self.assertTrue(all(stat.S_IMODE(path.stat().st_mode) == 0o700 for path in (backup_root, *backup_root.rglob("*")) if path.is_dir()))
@@ -1288,6 +1296,377 @@ class ComplianceWatchTests(unittest.TestCase):
                 for item in listing["items"]
             )
         )
+
+    def test_checklist_catalog_and_live_rows_are_allowlisted_bounded_and_ephemeral(self) -> None:
+        self.paths.ensure_private_directories()
+        manifest = self.paths.private_root / "structured-sources.v1.json"
+
+        def source(
+            source_key: str,
+            source_kind: str,
+            source_url: str,
+            locator: dict[str, str],
+        ) -> dict[str, object]:
+            return {
+                "source_key": source_key,
+                "display_name": source_key.replace("_", " "),
+                "source_archetype": "test_checklist_evidence",
+                "source_kind": source_kind,
+                "source_url": source_url,
+                "locator": locator,
+                "observed_at": "2026-07-17T10:00:00+08:00",
+                "source_modified_at": "2026-07-16",
+                "source_revision": "unavailable",
+                "schema_version": "screen-observed-v1",
+                "mapping_version": "v1",
+                "coverage_summary": "Checklist metadata only.",
+                "normalized_fields": ["check_item"],
+                "original_field_map": {},
+                "target_object_types": ["certification_project"],
+                "blocked_confirmations": ["executor", "completion_status"],
+                "health_status": "partial",
+                "coverage_status": "metadata_only",
+                "field_snapshot_status": "screen_observed",
+                "privacy_level": "private",
+            }
+
+        manifest.write_text(
+            json.dumps(
+                {
+                    "schema": "compliance-watch-structured-sources/v1",
+                    "sources": [
+                        source(
+                            "feishu_checklist_04",
+                            "wiki",
+                            "https://example.feishu.cn/wiki/checklist04",
+                            {},
+                        ),
+                        source(
+                            "feishu_checklist_dvt",
+                            "sheet",
+                            "https://example.feishu.cn/sheets/checklistDvt?sheet=sheetOne",
+                            {"sheet": "sheetOne"},
+                        ),
+                        source(
+                            "feishu_checklist_dvt2",
+                            "sheet",
+                            "https://example.feishu.cn/sheets/checklistDvtTwo?sheet=sheetOne",
+                            {"sheet": "sheetOne"},
+                        ),
+                        source(
+                            "feishu_checklist_evt2",
+                            "sheet",
+                            "https://example.feishu.cn/sheets/checklistEvtTwo?sheet=sheetOne",
+                            {"sheet": "sheetOne"},
+                        ),
+                    ],
+                },
+                ensure_ascii=False,
+            ),
+            encoding="utf-8",
+        )
+
+        class VerificationClient:
+            version = "1.0.49"
+
+            def observe(self, item: dict[str, object]):
+                if item["source_key"] == "feishu_checklist_04":
+                    return None
+                return {
+                    "resolved_object_type": "sheet",
+                    "upstream_revision": "42",
+                    "field_schema": [
+                        {
+                            "name": field,
+                            "position": position,
+                            "field_type": "cell",
+                            "multiple": False,
+                        }
+                        for position, field in enumerate(CHECKLIST_FIELDS)
+                    ],
+                    "sample_shape": {
+                        "sampled": True,
+                        "sample_rows": 1,
+                        "non_empty_field_count": len(CHECKLIST_FIELDS),
+                        "truncated": False,
+                        "header_row": 1,
+                    },
+                    "discovered_locator": {"sheet": "sheetOne"},
+                }
+
+        orchestrator = Orchestrator(self.paths)
+        registered = orchestrator.register_structured_sources()
+        self.assertEqual(registered["structured_sources_created"], 4)
+        verified = orchestrator.verify_structured_sources(client=VerificationClient())
+        self.assertEqual(verified["structured_sources_api_verified"], 3)
+        self.assertEqual(verified["structured_sources_resolved_only"], 1)
+
+        service = ComplianceWatchService(self.paths)
+        catalog = service.checklist_assets()
+        self.assertEqual(catalog["total"], 4)
+        self.assertEqual(catalog["summary"], {
+            "row_browsable": 3,
+            "metadata_only": 1,
+            "needs_review": 0,
+            "unavailable": 0,
+        })
+        self.assertFalse(catalog["boundary"]["live_rows_included"])
+        self.assertFalse(catalog["boundary"]["automatic_template_promotion"])
+        dvt = next(item for item in catalog["items"] if item["stage"] == "DVT")
+        self.assertTrue(dvt["row_browsing_available"])
+
+        class ChecklistClient:
+            read_count = 0
+
+            def read_checklist_rows(self, item, *, expected_fields):
+                self.read_count += 1
+                self.expected_fields = expected_fields
+                return {
+                    "fields": list(CHECKLIST_FIELDS),
+                    "rows": [
+                        {
+                            "row_number": position + 1,
+                            "values": [
+                                "整机",
+                                f"模块 {position:02d}",
+                                "待确认负责人",
+                                f"private-check-item-{position:02d}",
+                                "",
+                                "已完成" if position <= 23 else "进行中",
+                                "https://example.feishu.cn/private/internalToken",
+                            ],
+                        }
+                        for position in range(1, 43)
+                    ],
+                    "observed_at": "2026-07-17T10:30:00+08:00",
+                    "hidden_value_count": 0,
+                    "truncated_value_count": 0,
+                    "has_more": False,
+                }
+
+        database_before = self.paths.database.read_bytes()
+        manifest_before = manifest.read_text(encoding="utf-8")
+        client = ChecklistClient()
+        detail = service.checklist_asset_detail(dvt["asset_id"], client=client)
+        self.assertEqual(client.expected_fields, list(CHECKLIST_FIELDS))
+        self.assertEqual(detail["summary"]["total_items"], 42)
+        self.assertTrue(detail["summary"]["item_count_matches_expected"])
+        self.assertEqual(detail["summary"]["filled_status_count"], 42)
+        self.assertEqual(detail["receipt"]["hidden_value_count"], 42)
+        self.assertEqual(detail["rows"][0]["attachment_or_link"], "请回原始资料查看")
+        self.assertRegex(detail["receipt"]["content_fingerprint"], r"^[0-9a-f]{64}$")
+        self.assertNotIn("internalToken", json_dump(detail))
+        self.assertFalse(detail["boundary"]["business_values_persisted"])
+        self.assertEqual(manifest.read_text(encoding="utf-8"), manifest_before)
+        self.assertEqual(self.paths.database.read_bytes(), database_before)
+        with self.assertRaisesRegex(KeyError, "checklist_asset_not_found"):
+            service.checklist_asset_detail("cwcheckasset_" + "f" * 20, client=client)
+
+        selected_item_ids = [row["item_id"] for row in detail["rows"][:2]]
+        create_kwargs = {
+            "source_content_fingerprint": detail["receipt"]["content_fingerprint"],
+            "selected_item_ids": selected_item_ids,
+            "title": "DVT 送测准备模板草稿",
+            "purpose": "用于责任人核对 DVT 阶段送测前的最小准备范围。",
+            "intended_stage": "DVT",
+            "scope_note": "只适用于人工重新核对后的送测准备，不代表测试或放行完成。",
+            "maintainer_role": "认证运营与专业责任人",
+            "actor": "local_operator",
+            "reason": "整理两条已逐项核对的历史原件内容",
+            "confirm_selected_items_reviewed": True,
+            "acknowledge_draft_only": True,
+            "client": client,
+        }
+        draft = service.create_checklist_template_draft(
+            dvt["asset_id"],
+            **create_kwargs,
+        )
+        self.assertEqual(draft["draft"]["status"], "draft")
+        self.assertEqual(draft["draft"]["item_count"], 2)
+        self.assertEqual(draft["items"][0]["source_item_id"], selected_item_ids[0])
+        self.assertEqual(
+            set(draft["items"][0]),
+            {"source_item_id", "source_position", "domain", "module", "check_item"},
+        )
+        self.assertFalse(draft["boundary"]["historical_owner_copied"])
+        self.assertFalse(draft["boundary"]["historical_execution_state_copied"])
+        self.assertFalse(draft["boundary"]["attachment_copied"])
+        self.assertFalse(draft["boundary"]["published"])
+        self.assertFalse(draft["boundary"]["project_copy_created"])
+        self.assertFalse(draft["boundary"]["execution_enabled"])
+        stored_items_json = service.database.scalar(
+            "SELECT items_json FROM checklist_template_drafts WHERE draft_id=?",
+            (draft["draft"]["draft_id"],),
+        )
+        self.assertNotIn("owner", stored_items_json)
+        self.assertNotIn("completion", stored_items_json)
+        self.assertNotIn("attachment", stored_items_json)
+        self.assertEqual(
+            service.database.scalar("SELECT COUNT(*) FROM checklist_template_drafts"),
+            1,
+        )
+        self.assertEqual(
+            service.database.scalar(
+                "SELECT COUNT(*) FROM checklist_template_draft_versions"
+            ),
+            1,
+        )
+
+        replayed = service.create_checklist_template_draft(
+            dvt["asset_id"],
+            **create_kwargs,
+        )
+        self.assertEqual(replayed, draft)
+        self.assertEqual(client.read_count, 2)
+        self.assertEqual(
+            service.database.scalar("SELECT COUNT(*) FROM checklist_template_drafts"),
+            1,
+        )
+        listing = service.checklist_template_drafts()
+        self.assertEqual(listing["total"], 1)
+        self.assertEqual(listing["items"][0]["draft_id"], draft["draft"]["draft_id"])
+        self.assertEqual(
+            service.checklist_template_draft(draft["draft"]["draft_id"]),
+            draft,
+        )
+        without_dvt_spec = tuple(
+            spec
+            for spec in CHECKLIST_ASSET_SPECS
+            if spec["source_key"] != "feishu_checklist_dvt"
+        )
+        with patch(
+            "src.compliance_watch.service.CHECKLIST_ASSET_SPECS",
+            without_dvt_spec,
+        ):
+            historical = service.checklist_template_draft(draft["draft"]["draft_id"])
+        self.assertEqual(
+            historical["draft"]["source_asset_title"],
+            "3.0 DVT 试产 Checklist",
+        )
+
+        with self.assertRaises(ValueError):
+            ChecklistTemplateDraftCreateAction(
+                **{
+                    key: value
+                    for key, value in create_kwargs.items()
+                    if key not in {"client", "selected_item_ids"}
+                },
+                selected_item_ids=["not-a-checklist-item"],
+            )
+
+        with self.assertRaisesRegex(ValueError, "内容已变化"):
+            service.create_checklist_template_draft(
+                dvt["asset_id"],
+                **{
+                    **create_kwargs,
+                    "source_content_fingerprint": (
+                        "0" * 64
+                        if detail["receipt"]["content_fingerprint"] != "0" * 64
+                        else "1" * 64
+                    ),
+                },
+            )
+        with self.assertRaisesRegex(ValueError, "不能重复"):
+            service.create_checklist_template_draft(
+                dvt["asset_id"],
+                **{
+                    **create_kwargs,
+                    "selected_item_ids": [selected_item_ids[0], selected_item_ids[0]],
+                },
+            )
+        with self.assertRaisesRegex(sqlite3.IntegrityError, "immutable"):
+            with service.database.transaction() as connection:
+                connection.execute(
+                    "UPDATE checklist_template_draft_versions SET status='draft'"
+                )
+        with self.assertRaisesRegex(sqlite3.IntegrityError, "immutable"):
+            with service.database.transaction() as connection:
+                connection.execute(
+                    "UPDATE checklist_template_drafts SET title=title WHERE draft_id=?",
+                    (draft["draft"]["draft_id"],),
+                )
+        with self.assertRaisesRegex(sqlite3.IntegrityError, "append_only"):
+            with service.database.transaction() as connection:
+                connection.execute(
+                    "DELETE FROM checklist_template_drafts WHERE draft_id=?",
+                    (draft["draft"]["draft_id"],),
+                )
+
+    def test_lark_checklist_reader_rechecks_header_hides_links_and_rejects_overflow(self) -> None:
+        reader = object.__new__(LarkReadClient)
+        reader._resolve = lambda source: ("sheet", "workbookToken")
+        calls: list[list[str]] = []
+
+        def cells(
+            data_rows: int = 2,
+            *,
+            changed_header: bool = False,
+            eighth_header: bool = False,
+            eighth_value: bool = False,
+        ):
+            header = list(CHECKLIST_FIELDS)
+            if changed_header:
+                header[3] = "已变化准备项"
+            if eighth_header:
+                header.append("新增列")
+            return [
+                [{"value": value} for value in header],
+                *[
+                    [
+                        {"value": "整机"},
+                        {"value": f"模块 {index}"},
+                        {"value": "负责人"},
+                        {"value": f"检查项 {index}"},
+                        {"value": ""},
+                        {"value": "待处理"},
+                        {"value": "https://example.feishu.cn/private/internalToken"},
+                        *([{"value": "新增值"}] if eighth_value else []),
+                    ]
+                    for index in range(1, data_rows + 1)
+                ],
+            ]
+
+        current_cells = cells()
+
+        def fake_process(arguments: list[str], *, json_output: bool = True):
+            calls.append(arguments)
+            return {"ranges": [{"cells": current_cells, "truncated": False}]}
+
+        reader._process = fake_process
+        source = {
+            "source_kind": "sheet",
+            "source_url": "https://example.feishu.cn/sheets/workbookToken?sheet=sheetOne",
+            "locator": {"sheet": "sheetOne"},
+        }
+        result = reader.read_checklist_rows(
+            source,
+            expected_fields=list(CHECKLIST_FIELDS),
+        )
+        self.assertEqual(len(result["rows"]), 2)
+        self.assertEqual(result["rows"][0]["values"][6], "请回原始资料查看")
+        self.assertEqual(result["hidden_value_count"], 2)
+        cells_call = next(call for call in calls if "+cells-get" in call)
+        self.assertEqual(
+            cells_call[cells_call.index("--range") + 1],
+            "A1:H102",
+        )
+        self.assertFalse(any("+workbook-info" in call for call in calls))
+
+        current_cells = cells(changed_header=True)
+        with self.assertRaisesRegex(LarkReadError, "checklist_sheet_schema_changed"):
+            reader.read_checklist_rows(source, expected_fields=list(CHECKLIST_FIELDS))
+
+        current_cells = cells(eighth_header=True)
+        with self.assertRaisesRegex(LarkReadError, "checklist_sheet_schema_changed"):
+            reader.read_checklist_rows(source, expected_fields=list(CHECKLIST_FIELDS))
+
+        current_cells = cells(eighth_value=True)
+        with self.assertRaisesRegex(LarkReadError, "checklist_sheet_schema_changed"):
+            reader.read_checklist_rows(source, expected_fields=list(CHECKLIST_FIELDS))
+
+        current_cells = cells(101)
+        with self.assertRaisesRegex(LarkReadError, "checklist_sheet_rows_truncated"):
+            reader.read_checklist_rows(source, expected_fields=list(CHECKLIST_FIELDS))
 
     def test_structured_source_semantic_mapping_is_versioned_bound_and_fail_closed(self) -> None:
         database = Database(self.paths)
@@ -8264,6 +8643,11 @@ class ComplianceWatchTests(unittest.TestCase):
             "/api/v1/certification-projects/{project_id}/signoffs/{signoff_code}/decision",
             "/api/v1/certification-projects/{project_id}/gates/{gate_code}",
             "/api/v1/certification-projects/{project_id}/gates/{gate_code}/decision",
+            "/api/v1/checklist-assets",
+            "/api/v1/checklist-assets/{asset_id}",
+            "/api/v1/checklist-assets/{asset_id}/template-drafts",
+            "/api/v1/checklist-template-drafts",
+            "/api/v1/checklist-template-drafts/{draft_id}",
             "/api/v1/knowledge/search",
             "/api/v1/source-candidates",
             "/api/v1/source-candidates/{candidate_id}/accept",

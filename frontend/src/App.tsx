@@ -7,6 +7,8 @@ const corePages = () => import("./pages");
 const standardPages = () => import("./features/standards/pages");
 const registryPages = () => import("./features/source-registry/pages");
 const knowledgePages = () => import("./features/knowledge/pages");
+const checklistPages = () => import("./features/checklists/pages");
+const checklistTemplatePages = () => import("./features/checklists/template-drafts");
 const intakePages = () => import("./features/certification-intake/pages");
 const projectPages = () => import("./features/certification-projects/pages");
 const retentionPages = () => import("./features/system/retention");
@@ -36,6 +38,10 @@ const ClauseDetailPage = lazy(() => standardPages().then(({ ClauseDetailPage }) 
 const StructuredSourcesPage = lazy(() => registryPages().then(({ StructuredSourcesPage }) => ({ default: StructuredSourcesPage })));
 const StructuredSourceDetailPage = lazy(() => registryPages().then(({ StructuredSourceDetailPage }) => ({ default: StructuredSourceDetailPage })));
 const KnowledgeSearchPage = lazy(() => knowledgePages().then(({ KnowledgeSearchPage }) => ({ default: KnowledgeSearchPage })));
+const ChecklistAssetsPage = lazy(() => checklistPages().then(({ ChecklistAssetsPage }) => ({ default: ChecklistAssetsPage })));
+const ChecklistAssetDetailPage = lazy(() => checklistPages().then(({ ChecklistAssetDetailPage }) => ({ default: ChecklistAssetDetailPage })));
+const ChecklistTemplateDraftsPage = lazy(() => checklistTemplatePages().then(({ ChecklistTemplateDraftsPage }) => ({ default: ChecklistTemplateDraftsPage })));
+const ChecklistTemplateDraftDetailPage = lazy(() => checklistTemplatePages().then(({ ChecklistTemplateDraftDetailPage }) => ({ default: ChecklistTemplateDraftDetailPage })));
 const CertificationIntakePage = lazy(() => intakePages().then(({ CertificationIntakePage }) => ({ default: CertificationIntakePage })));
 const CertificationIntakeReviewPage = lazy(() => intakePages().then(({ CertificationIntakeReviewPage }) => ({ default: CertificationIntakeReviewPage })));
 const CertificationIntakeDetailPage = lazy(() => intakePages().then(({ CertificationIntakeDetailPage }) => ({ default: CertificationIntakeDetailPage })));
@@ -80,6 +86,10 @@ export function App() {
           <Route path="/compliance-watch/standards/:documentId" element={<StandardDetailPage />} />
           <Route path="/compliance-watch/standards/:documentId/clauses/:clauseId" element={<ClauseDetailPage />} />
           <Route path="/compliance-watch/knowledge" element={<KnowledgeSearchPage />} />
+          <Route path="/compliance-watch/checklists" element={<ChecklistAssetsPage />} />
+          <Route path="/compliance-watch/checklists/:assetId" element={<ChecklistAssetDetailPage />} />
+          <Route path="/compliance-watch/checklist-templates" element={<ChecklistTemplateDraftsPage />} />
+          <Route path="/compliance-watch/checklist-templates/:draftId" element={<ChecklistTemplateDraftDetailPage />} />
           <Route path="/compliance-watch/system/structured-sources" element={<StructuredSourcesPage />} />
           <Route path="/compliance-watch/system/structured-sources/:sourceId" element={<StructuredSourceDetailPage />} />
           <Route path="/compliance-watch/system/operations" element={<OperationsHealthPage />} />

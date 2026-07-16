@@ -9,7 +9,6 @@ import {
   CheckCircle2,
   CircleSlash2,
   FileText,
-  Hash,
   LockKeyhole,
   Plus,
   RefreshCw,
@@ -30,6 +29,7 @@ import {
   PageHeader,
   SeverityBadge,
   StatusBadge,
+  statusLabel,
 } from "../../components/ui";
 import { useResource } from "../../hooks/useResource";
 
@@ -146,19 +146,19 @@ export function WeeklyDigestPage() {
   return (
     <div className="page page--wide weekly-digest-page">
       <PageHeader
-        eyebrow="WEEKLY REGULATORY DIGEST"
-        title="法规监控周摘要"
-        description="从本周真实变化、通知审核和运行凭据中人工选择最多五项，生成绑定内容哈希的本地预览。"
+        eyebrow="本周法规变化"
+        title="周度法规回顾"
+        description="从本周已发现的法规变化中人工选择最多五项，按你决定的顺序生成一份仅供内部核对的回顾。"
         action={<Link className="button button--ghost" to="/compliance-watch/changes"><BellRing size={16} />查看全部变化</Link>}
       />
 
       <div className="weekly-digest-boundary" role="note">
         <LockKeyhole size={18} />
         <div>
-          <strong>人工选取 · 不自动排名 · 不外发</strong>
-          <span>误报、未研判与受控演练固定不可选；摘要预览不会改变事件、通知或项目状态。</span>
+          <strong>由人选择顺序，不会自动发布</strong>
+          <span>误报、尚未完成人工判断和演练内容不能加入；生成回顾不会改变任何法规、通知或项目状态。</span>
         </div>
-        <span>上游写入 0 · 外部发送 0</span>
+        <span>当前只预览 · 不会发送</span>
       </div>
 
       <section className="weekly-digest-toolbar" aria-label="周摘要时间窗口">
@@ -188,21 +188,21 @@ export function WeeklyDigestPage() {
         <>
           <section className="weekly-digest-metrics" aria-label="周摘要聚合计数">
             <article><BellRing /><span><small>本周变化</small><strong>{summary?.change_events ?? 0}</strong><em>可选 {summary?.eligible_change_events ?? 0}</em></span></article>
-            <article><CircleSlash2 /><span><small>证据排除</small><strong>{summary?.excluded_change_events ?? 0}</strong><em>演练 / 误报 / 未研判</em></span></article>
-            <article><CheckCircle2 /><span><small>通知审核</small><strong>{summary?.notifications_approved ?? 0}/{summary?.notifications ?? 0}</strong><em>已批准 / 全部预览</em></span></article>
-            <article><Activity /><span><small>本周运行</small><strong>{runs?.success ?? 0}/{runs?.total ?? 0}</strong><em>部分 {runs?.partial ?? 0} · 失败 {runs?.failed ?? 0}</em></span></article>
-            <article><ShieldCheck /><span><small>运行边界</small><strong>{runs?.external_write_detected ?? 0}</strong><em>检测到外部写入</em></span></article>
-            <article><FileText /><span><small>监控覆盖</small><strong>{monitoring?.active_targets ?? 0}</strong><em>{monitoring?.active_sources ?? 0} 个激活来源</em></span></article>
+            <article><CircleSlash2 /><span><small>不可加入</small><strong>{summary?.excluded_change_events ?? 0}</strong><em>演练 / 误报 / 待判断</em></span></article>
+            <article><CheckCircle2 /><span><small>内容已确认</small><strong>{summary?.notifications_approved ?? 0}/{summary?.notifications ?? 0}</strong><em>已确认 / 全部草稿</em></span></article>
+            <article><Activity /><span><small>本周检查</small><strong>{runs?.success ?? 0}/{runs?.total ?? 0}</strong><em>部分完成 {runs?.partial ?? 0} · 未成功 {runs?.failed ?? 0}</em></span></article>
+            <article><ShieldCheck /><span><small>对外发送</small><strong>{(runs?.external_write_detected ?? 0) > 0 ? "已检测" : "未发送"}</strong><em>未授权时始终保持关闭</em></span></article>
+            <article><FileText /><span><small>正在跟踪</small><strong>{monitoring?.active_targets ?? 0}</strong><em>来自 {monitoring?.active_sources ?? 0} 个法规来源</em></span></article>
           </section>
 
           <div className="weekly-digest-layout">
             <section className="panel weekly-digest-pool">
               <header className="panel__header">
                 <div>
-                  <h2>本周变化证据池</h2>
-                  <p>{statusLabels[resource.data.status]}。页面按检测时间回放，不生成影响分或推荐顺序。</p>
+                  <h2>本周变化</h2>
+                  <p>{statusLabels[resource.data.status]}。按发现时间排列，是否纳入回顾由你判断。</p>
                 </div>
-                <StatusBadge value={resource.data.status} />
+                <span className={`badge badge--${resource.data.status === "ready" ? "success" : "warning"}`}>{statusLabels[resource.data.status]}</span>
               </header>
               {items.length ? (
                 <div className="weekly-digest-candidates">
@@ -218,14 +218,14 @@ export function WeeklyDigestPage() {
                         <p>{item.source_name}<span>·</span>{item.target_name}</p>
                         <div className="weekly-digest-candidate__notification">
                           <BellRing size={14} />
-                          <span>通知 {item.notification_status ?? "尚未生成"}</span>
-                          <small>审核记录 {item.notification_review_count}</small>
+                          <span>通知内容 {item.notification_status ? statusLabel(item.notification_status) : "尚未准备"}</span>
+                          <small>复核 {item.notification_review_count} 次</small>
                         </div>
                         {item.eligibility_blockers.length ? (
                           <ul>{item.eligibility_blockers.map((blocker) => <li key={blocker.code}>{blocker.label}</li>)}</ul>
                         ) : null}
                         <footer>
-                          <Link className="route-link" to={`/compliance-watch/changes/${encodeURIComponent(item.event_id)}`}>回放变化证据</Link>
+                          <Link className="route-link" to={`/compliance-watch/changes/${encodeURIComponent(item.event_id)}`}>查看变化与来源</Link>
                           <button
                             className={`button ${isSelected ? "button--ghost" : "button--secondary"}`}
                             disabled={!item.eligible_for_digest || isSelected || selected.length >= 5}
@@ -269,9 +269,9 @@ export function WeeklyDigestPage() {
                 ) : <EmptyState title="尚未选择摘要项" body="只有完成人工有效性研判且不是演练的变化事件可以加入。" />}
                 <footer>
                   <button className="button button--primary" disabled={!selected.length || previewPending} onClick={() => void generatePreview()}>
-                    <FileText size={15} />{previewPending ? "正在生成…" : "生成绑定哈希预览"}
+                    <FileText size={15} />{previewPending ? "正在生成…" : "生成回顾预览"}
                   </button>
-                  <small>该动作只计算本次响应，不写数据库。</small>
+                  <small>只生成当前预览，不会保存或发送。</small>
                 </footer>
               </section>
 
@@ -279,7 +279,7 @@ export function WeeklyDigestPage() {
               {preview ? (
                 <section className="panel weekly-digest-preview" data-testid="weekly-digest-preview">
                   <header className="panel__header">
-                    <div><h2>本地摘要预览</h2><p>共 {preview.selected_count} 项；当前没有发送或审批端点。</p></div>
+                    <div><h2>回顾预览</h2><p>共 {preview.selected_count} 项；这份预览不会保存或发送。</p></div>
                     <span className="badge badge--success">已生成</span>
                   </header>
                   <div className="weekly-digest-preview__body">
@@ -290,11 +290,7 @@ export function WeeklyDigestPage() {
                         <div><header><SeverityBadge value={item.severity} /><StatusBadge value={item.status} /></header><strong>{item.summary}</strong><small>{item.source_name} · {item.target_name}</small></div>
                       </article>
                     ))}
-                    <div className="weekly-digest-preview__hash">
-                      <Hash size={15} />
-                      <span><small>内容哈希</small><code>{preview.content_hash}</code></span>
-                    </div>
-                    <p>{preview.boundary_notice}</p>
+                    <p>请在本页完成内容核对；离开后需要重新生成。</p>
                   </div>
                 </section>
               ) : null}

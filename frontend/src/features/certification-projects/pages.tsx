@@ -24,7 +24,7 @@ import {
   type CertificationProjectDetailResponse,
   type CertificationProjectListResponse,
 } from "../../api/client";
-import { EmptyState, ErrorState, LoadingState, PageHeader } from "../../components/ui";
+import { EmptyState, ErrorState, LoadingState, PageHeader, statusLabel } from "../../components/ui";
 import { useResource } from "../../hooks/useResource";
 import {
   ProjectGateControl,
@@ -74,26 +74,38 @@ const evidenceLabels: Record<string, string> = {
   confirmed: "证据已确认",
 };
 
+const projectStatusLabels: Record<CertificationProjectDetailResponse["project"]["status"], string> = {
+  active: "进行中",
+  paused: "已暂停",
+  archived: "已归档",
+};
+
+const gateDecisionLabels: Record<CertificationProjectDetailResponse["gates"][number]["decision_status"], string> = {
+  pending: "待决定",
+  approved: "已批准",
+  rejected: "已驳回",
+};
+
 export function CertificationProjectsPage() {
   const resource = useResource(() => api.certificationProjects(), []);
 
-  if (resource.loading) return <Page><LoadingState label="正在读取认证项目控制面…" /></Page>;
+  if (resource.loading) return <Page><LoadingState label="正在读取认证项目…" /></Page>;
   if (resource.error || !resource.data) return <Page><ErrorState error={resource.error} onRetry={resource.refresh} /></Page>;
 
   const data: CertificationProjectListResponse = resource.data;
   return (
     <Page className="page--wide project-page">
       <PageHeader
-        eyebrow="CERTIFICATION PROJECT CONTROL · P0"
+        eyebrow="认证项目"
         title="认证项目"
-        description="只展示经过人工确认并写入本机私有领域库的认证项目。候选群聊不会出现在这里；当前 Gate 是人工报告位置，不代表任何 Gate 已批准。"
-        action={<Link className="button button--primary" to="/compliance-watch/certification-intake">从接管台选择试点 <ArrowUpRight size={15} /></Link>}
+        description="查看已经由人确认的项目、当前阶段、下一步、卡点、待签事项和原始资料。群聊线索不会自动变成正式项目。"
+        action={<Link className="button button--primary" to="/compliance-watch/certification-intake">整理线索并建档 <ArrowUpRight size={15} /></Link>}
       />
 
       <div className="intake-boundary project-boundary">
         <ShieldCheck size={19} />
-        <div><strong>项目容器与技术放行分离</strong><span>建档只实例化 G0–G6、九签字和风险台账骨架；所有 Gate、技术签字和风险状态从未评估开始，外部写入为 0。</span></div>
-        <span className="badge badge--success">本机正式台账</span>
+        <div><strong>建档不等于技术放行</strong><span>每个阶段、九个技术签字和风险都需要责任人分别确认；创建项目时一律从待评估开始。</span></div>
+        <span className="badge badge--success">已确认项目</span>
       </div>
 
       <section className="project-summary" aria-label="认证项目统计">
@@ -106,7 +118,7 @@ export function CertificationProjectsPage() {
       </section>
 
       <section className="panel project-list-panel">
-        <div className="panel__header"><div><h2>项目台账</h2><p>产品、型号、市场和项目负责人来自已确认草稿；签字与 Gate 不从候选证据推断。</p></div><span className="badge badge--neutral">{data.total} 个项目</span></div>
+        <div className="panel__header"><div><h2>项目台账</h2><p>产品、型号、市场和负责人都来自人工确认；阶段和签字状态不从群聊或文档自动推断。</p></div><span className="badge badge--neutral">{data.total} 个项目</span></div>
         {data.items.length ? (
           <div className="table-wrap">
             <table className="project-table">
@@ -118,7 +130,7 @@ export function CertificationProjectsPage() {
                   <td><span className="badge badge--warning">{project.reported_gate}</span><span className="cell-subtitle">不等于批准</span></td>
                   <td><strong>{project.project_owner}</strong><span className="cell-subtitle">技术签字另行承担</span></td>
                   <td><strong>{project.next_action_title || "尚未建立"}</strong><span className="cell-subtitle">{project.open_work_item_count ?? 0} 项开放</span></td>
-                  <td><strong>{project.completed_signoff_count ?? 0}/9 签字</strong><span className="cell-subtitle">{project.open_risk_count ?? 0} 风险 · {project.open_nonconformity_count ?? 0} NCR</span></td>
+                  <td><strong>{project.completed_signoff_count ?? 0}/9 签字</strong><span className="cell-subtitle">{project.open_risk_count ?? 0} 风险 · {project.open_nonconformity_count ?? 0} 不符合项</span></td>
                   <td><Link className="row-action" aria-label={`查看项目 ${project.product}`} to={`/compliance-watch/projects/${encodeURIComponent(project.project_id)}`}><ArrowUpRight size={15} /></Link></td>
                 </tr>
               ))}</tbody>
@@ -126,9 +138,9 @@ export function CertificationProjectsPage() {
           </div>
         ) : (
           <EmptyState
-            title="尚无人工确认的正式项目"
-            body="当前真实库保持 0 项目。请先在认证接管台选择一个高信号工作簇，核对产品、型号、市场、当前 Gate、证据范围和项目负责人，再显式建档。"
-            action={<Link className="button button--primary" to="/compliance-watch/certification-intake">前往认证接管台</Link>}
+            title="尚无已确认的认证项目"
+            body="可以先到“待整理线索”核对产品、型号、市场、当前阶段、资料范围和项目负责人；确认后再建档。"
+            action={<Link className="button button--primary" to="/compliance-watch/certification-intake">前往待整理线索</Link>}
           />
         )}
       </section>
@@ -153,7 +165,7 @@ export function CertificationProjectDetailPage() {
     setRiskCreateOpen(false);
   }, [projectId]);
 
-  if (resource.loading) return <Page><LoadingState label="正在读取认证项目证据链…" /></Page>;
+  if (resource.loading) return <Page><LoadingState label="正在读取项目详情…" /></Page>;
   if (resource.error || !resource.data) return <Page><Link className="back-link" to="/compliance-watch/projects"><ArrowLeft size={15} />返回认证项目</Link><ErrorState error={resource.error} onRetry={resource.refresh} /></Page>;
 
   const data: CertificationProjectDetailResponse = resource.data;
@@ -193,20 +205,28 @@ export function CertificationProjectDetailPage() {
     <Page className="page--wide project-page">
       <Link className="back-link" to="/compliance-watch/projects"><ArrowLeft size={15} />返回认证项目</Link>
       <PageHeader
-        eyebrow={`${project.reported_gate} REPORTED · ${project.status.toUpperCase()}`}
+        eyebrow={`${project.reported_gate} · 人工填写的当前阶段 · ${projectStatusLabels[project.status]}`}
         title={project.product}
-        description={`${project.product_models.join("、")} · ${project.target_markets.join("、")}。这是本机项目控制记录；当前报告位置不证明前序 Gate 已批准。`}
+        description={`${project.product_models.join("、")} · ${project.target_markets.join("、")}。当前阶段是人工填写的进展位置，不代表该阶段或前序阶段已放行。`}
       />
+
+      {project.status !== "active" ? (
+        <div className="intake-boundary project-boundary project-boundary--warning">
+          <ShieldAlert size={19} />
+          <div><strong>项目{projectStatusLabels[project.status]}</strong><span>当前项目不能新增或修改业务记录；如需继续推进，应先由责任人恢复项目状态。</span></div>
+          <span className="badge badge--warning">编辑已停用</span>
+        </div>
+      ) : null}
 
       <div className="intake-boundary project-boundary project-boundary--warning">
         <ShieldAlert size={19} />
-        <div><strong>{project.reported_gate} 只是人工报告位置</strong><span>当前 7 个 Gate 的流程、技术、证据和决定状态分别记录；九个技术签字必须由具备能力的责任人逐项完成。</span></div>
+        <div><strong>{project.reported_gate} 是当前进展，不等于阶段已完成</strong><span>流程、技术结论、原始资料和放行决定分别确认；九个技术签字必须由具备相应能力的责任人逐项完成。</span></div>
         <span className="badge badge--warning">自动放行关闭</span>
       </div>
 
       <section className="project-facts" aria-label="项目范围">
         <article><ClipboardList /><span>项目负责人<strong>{project.project_owner}</strong><small>不替代技术签字人</small></span></article>
-        <article><FileCheck2 /><span>证据范围<strong>{project.evidence_status === "scope_confirmed" ? "范围已确认" : project.evidence_status}</strong><small>草稿 v{project.source_review_version}</small></span></article>
+        <article><FileCheck2 /><span>资料范围<strong>{project.evidence_status === "scope_confirmed" ? "范围已确认" : statusLabel(project.evidence_status)}</strong><small>可在页面下方查看建档来源</small></span></article>
         <article><UsersRound /><span>技术签字<strong>{data.technical_signoffs.filter((item) => item.status === "signed").length}/9</strong><small>未完成项保持阻断</small></span></article>
         <article><TriangleAlert /><span>开放风险<strong>{data.open_risks.length}</strong><small>无记录不等于无风险</small></span></article>
       </section>
@@ -279,7 +299,7 @@ export function CertificationProjectDetailPage() {
       />
 
       <section className="panel project-gates-panel">
-        <div className="panel__header"><div><h2>G0–G6 四维状态</h2><p>流程完成、技术接受、证据确认和 Gate 决定互不替代；初始值全部 fail-closed。</p></div><Workflow size={18} /></div>
+        <div className="panel__header"><div><h2>G0–G6 阶段状态</h2><p>流程完成、技术接受、资料确认和阶段决定互不替代；条件不足时始终保持待处理。</p></div><Workflow size={18} /></div>
         <div className="table-wrap">
           <table className="project-gate-table">
             <thead><tr><th>Gate</th><th>流程</th><th>技术</th><th>证据</th><th>决定</th><th aria-label="管理" /></tr></thead>
@@ -289,7 +309,7 @@ export function CertificationProjectDetailPage() {
                 <td>{processLabels[gate.process_status] ?? gate.process_status}</td>
                 <td>{technicalLabels[gate.technical_status] ?? gate.technical_status}</td>
                 <td>{evidenceLabels[gate.evidence_status] ?? gate.evidence_status}</td>
-                <td><span className={`badge badge--${gate.decision_status === "approved" ? "success" : gate.decision_status === "rejected" ? "critical" : "warning"}`}>{gate.decision_status === "pending" ? "待决定" : gate.decision_status}</span></td>
+                <td><span className={`badge badge--${gate.decision_status === "approved" ? "success" : gate.decision_status === "rejected" ? "critical" : "warning"}`}>{gateDecisionLabels[gate.decision_status]}</span></td>
                 <td><button className="project-manage-button" type="button" disabled={project.status !== "active"} aria-label={`管理 ${gate.gate_code}`} onClick={() => setSelectedGateCode((current) => current === gate.gate_code ? "" : gate.gate_code)}><PencilLine size={14} />管理</button></td>
               </tr>
             ))}</tbody>
@@ -300,7 +320,7 @@ export function CertificationProjectDetailPage() {
 
       <div className="project-detail-grid">
         <section className="panel project-signoffs-panel">
-          <div className="panel__header"><div><h2>九个技术签字</h2><p>责任分配、能力覆盖和正式签字分别管理；本机标识不是 SSO/电子签名。</p></div><UsersRound size={18} /></div>
+          <div className="panel__header"><div><h2>九个技术签字</h2><p>责任人、能力覆盖和正式签字需要分别确认；当前记录只用于本机协作，不替代组织电子签名。</p></div><UsersRound size={18} /></div>
           <div className="project-capability-summary" aria-label="技术签字能力覆盖统计">
             <span><small>未评估</small><strong>{data.signoff_capability_coverage_summary.unassessed}</strong></span>
             <span><small>内部覆盖</small><strong>{data.signoff_capability_coverage_summary.internal_covered}</strong></span>
@@ -362,11 +382,12 @@ export function CertificationProjectDetailPage() {
             ) : null}
           </section>
 
-          <section className="panel project-source-panel">
-            <div className="panel__header"><div><h2>建档来源</h2><p>候选快照和审核版本共同构成并发与审计门。</p></div><ShieldCheck size={18} /></div>
-            <dl><div><dt>审核版本</dt><dd>v{data.source_review.review_version}</dd></div><div><dt>确认人</dt><dd>{project.confirmed_by}</dd></div><div><dt>建档时间</dt><dd>{formatDate(project.created_at)}</dd></div><div><dt>外部写入</dt><dd>0</dd></div></dl>
+          <details className="panel project-source-panel">
+            <summary>查看建档来源与确认记录</summary>
+            <div className="panel__header"><div><h2>建档来源</h2><p>查看建档时使用的资料范围和人工确认信息。</p></div><ShieldCheck size={18} /></div>
+            <dl><div><dt>复核记录</dt><dd>第 {data.source_review.review_version} 次</dd></div><div><dt>确认人</dt><dd>{project.confirmed_by}</dd></div><div><dt>建档时间</dt><dd>{formatDate(project.created_at)}</dd></div></dl>
             <p>{data.source_review.evidence_scope}</p>
-          </section>
+          </details>
         </aside>
       </div>
     </Page>
@@ -377,7 +398,7 @@ export function CertificationProjectNonconformityPage() {
   const { projectId = "", nonconformityId = "" } = useParams();
   const resource = useResource(() => api.certificationProject(projectId), [projectId]);
 
-  if (resource.loading) return <Page><LoadingState label="正在回放不符合项证据链…" /></Page>;
+  if (resource.loading) return <Page><LoadingState label="正在读取不符合项…" /></Page>;
   if (resource.error || !resource.data) return <Page><Link className="back-link" to={`/compliance-watch/projects/${encodeURIComponent(projectId)}`}><ArrowLeft size={15} />返回认证项目</Link><ErrorState error={resource.error} onRetry={resource.refresh} /></Page>;
 
   const item = (resource.data.nonconformities ?? []).find(
@@ -390,7 +411,7 @@ export function CertificationProjectNonconformityPage() {
     <Page className="page--wide ncr-page">
       <Link className="back-link" to={`/compliance-watch/projects/${encodeURIComponent(projectId)}`}><ArrowLeft size={15} />返回 {project.product}</Link>
       <PageHeader
-        eyebrow={`${item.gate_code || "PROJECT"} · ${item.status.toUpperCase()}`}
+        eyebrow={`${item.gate_code || "项目级"} · ${item.status === "closed" ? "已验证关闭" : item.status === "verification_pending" ? "等待验证" : "仍需处理"}`}
         title={item.title}
         description={`${project.product_models.join("、")} · ${project.target_markets.join("、")}。这是人工控制的不符合项记录；关闭只证明本对象的整改验证证据满足，不构成 Gate 或签字放行。`}
         action={<span className={`badge badge--${item.status === "closed" ? "success" : item.status === "verification_pending" ? "warning" : "critical"}`}>{item.status === "closed" ? "已验证关闭" : item.status === "verification_pending" ? "待验证" : "仍开放"}</span>}

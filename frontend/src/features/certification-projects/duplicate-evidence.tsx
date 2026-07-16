@@ -14,8 +14,9 @@ import {
   type CertificationProjectRecordDuplicateListResponse,
   type CertificationProjectRecordDuplicateResolutionBody,
 } from "../../api/client";
-import { EmptyState, ErrorState, LoadingState } from "../../components/ui";
+import { EmptyState, ErrorState, LoadingState, LocalActorHelp } from "../../components/ui";
 import { useResource } from "../../hooks/useResource";
+import { MutationReceipt } from "./shared";
 
 type DuplicatePair =
   CertificationProjectRecordDuplicateListResponse["items"][number];
@@ -30,8 +31,8 @@ const decisionLabels: Record<DuplicatePair["decision_state"], string> = {
 };
 
 const decisionDescriptions: Record<Decision, string> = {
-  same_object: "两份快照描述同一业务对象；仅选一份作为本页回放锚点，不合并或删除快照。",
-  different_objects: "相同字段值属于不同业务对象；两份快照继续独立保留。",
+  same_object: "两份资料描述同一业务对象；仅选一份作为本页首选资料，不合并或删除原始资料。",
+  different_objects: "相同字段值属于不同业务对象；两份资料继续独立保留。",
   needs_followup: "当前证据不足以判断；保留候选并记录待核对事项。",
 };
 
@@ -42,27 +43,29 @@ function decisionTone(state: DuplicatePair["decision_state"]) {
   return "warning";
 }
 
-function snapshotLabel(snapshot: DuplicateSnapshot) {
-  return `${snapshot.source_display_name} · ${snapshot.snapshot_id.slice(-8)}`;
+function snapshotLabel(snapshot: DuplicateSnapshot, position: "左侧" | "右侧") {
+  return `${position}资料 · ${snapshot.source_display_name} · ${formatDate(snapshot.created_at)} · ${snapshot.cells.length} 个字段`;
 }
 
 function SnapshotCard({
   snapshot,
   sharedFields,
   preferred,
+  position,
 }: {
   snapshot: DuplicateSnapshot;
   sharedFields: string[];
   preferred: boolean;
+  position: "左侧" | "右侧";
 }) {
   return (
     <article className={preferred ? "is-preferred" : ""}>
       <header>
         <span>
           <Database />
-          <strong>{snapshot.source_display_name}</strong>
+          <strong>{position}资料 · {snapshot.source_display_name}</strong>
         </span>
-        {preferred ? <span className="badge badge--success">回放锚点</span> : null}
+        {preferred ? <span className="badge badge--success">首选资料</span> : null}
       </header>
       <div className="project-duplicate-cells">
         {snapshot.cells.map((cell) => {
@@ -76,16 +79,15 @@ function SnapshotCard({
               <small>
                 {cell.normalized_fields.length
                   ? `标准字段：${cell.normalized_fields.join("、")}`
-                  : "未映射标准字段"}
+                  : "尚未确认标准字段"}
               </small>
             </span>
           );
         })}
       </div>
       <footer>
-        <span>项目采用审核 v{snapshot.project_review_version}</span>
+        <span>项目采用记录 · 第 {snapshot.project_review_version} 次</span>
         <span>{formatDate(snapshot.created_at)}</span>
-        <code>{snapshot.snapshot_id}</code>
       </footer>
     </article>
   );
@@ -187,7 +189,7 @@ export function ProjectRecordDuplicateResolution({
       return;
     }
     if (!pairReviewed || !boundaryAcknowledged) {
-      setError(new Error("请完成快照核对与非合并边界两项确认。"));
+      setError(new Error("请完成资料核对和不合并原始资料两项确认。"));
       return;
     }
     setPending(true);
@@ -212,7 +214,7 @@ export function ProjectRecordDuplicateResolution({
       onProjectTimestampChanged(updated.project.updated_at);
       setReceipt(
         decision === "same_object"
-          ? "已记录“同一对象”人工结论；两份快照仍独立保留"
+          ? "已记录“同一对象”人工结论；两份原始资料仍独立保留"
           : decision === "different_objects"
             ? "已记录“不同对象”人工结论；候选将不再待处置"
             : "已记录需要补充核对；系统未作自动归并",
@@ -229,7 +231,7 @@ export function ProjectRecordDuplicateResolution({
   if (resource.loading) {
     return (
       <section className="panel project-duplicate-panel">
-        <LoadingState label="正在计算跨来源重复候选…" />
+        <LoadingState label="正在查找可能重复的资料…" />
       </section>
     );
   }
@@ -246,9 +248,9 @@ export function ProjectRecordDuplicateResolution({
     <section className="panel project-duplicate-panel">
       <div className="panel__header">
         <div>
-          <h2>跨来源重复证据解析</h2>
+          <h2>可能重复的资料</h2>
           <p>
-            仅对当前项目已采用、且来自不同数据源的最小快照生成候选；必须人工逐项解析。
+            只比较当前项目已经采用、且来自不同资料入口的最小记录；是否重复必须由人逐项确认。
           </p>
         </div>
         <span className="badge badge--warning">{data.summary.pending} 组待解析</span>
@@ -259,7 +261,7 @@ export function ProjectRecordDuplicateResolution({
         <span>
           <strong>精确值匹配只是候选，不是合并决定</strong>
           <small>
-            系统不合并、不删除、不修改来源快照，也不把解析结果用于 Gate、签字或风险证据门。
+            系统不会合并、删除或修改原始资料，也不会用本次判断批准项目阶段、签字或风险处理。
           </small>
         </span>
         <div>
@@ -300,6 +302,7 @@ export function ProjectRecordDuplicateResolution({
                 <SnapshotCard
                   snapshot={pair.left}
                   sharedFields={pair.shared_fields}
+                  position="左侧"
                   preferred={
                     pair.resolution?.preferred_snapshot_id === pair.left.snapshot_id
                   }
@@ -307,6 +310,7 @@ export function ProjectRecordDuplicateResolution({
                 <SnapshotCard
                   snapshot={pair.right}
                   sharedFields={pair.shared_fields}
+                  position="右侧"
                   preferred={
                     pair.resolution?.preferred_snapshot_id === pair.right.snapshot_id
                   }
@@ -351,15 +355,15 @@ export function ProjectRecordDuplicateResolution({
                   <CircleHelp />
                   {pair.resolution ? "更新人工解析" : "开始人工解析"}
                 </button>
-                <code>{pair.pair_id}</code>
+                <span>两份资料均保留</span>
               </footer>
             </article>
           ))}
         </div>
       ) : (
         <EmptyState
-          title="尚无跨来源重复候选"
-          body="只有两份来自不同数据源、已被本项目采用的当前快照，在同一已映射标准字段上具有相同规范化展示值时，才会出现在这里。"
+          title="尚未发现可能重复的资料"
+          body="只有两份来自不同资料入口、已被当前项目采用的记录，在同一已确认字段上显示相同内容时，才会出现在这里。"
         />
       )}
 
@@ -368,9 +372,9 @@ export function ProjectRecordDuplicateResolution({
           <header>
             <div>
               <strong>人工解析当前候选</strong>
-              <small>{selected.left.source_display_name} ↔ {selected.right.source_display_name}</small>
+              <small>{snapshotLabel(selected.left, "左侧")} ↔ {snapshotLabel(selected.right, "右侧")}</small>
             </div>
-            <span>指纹 {selected.pair_fingerprint.slice(0, 12)}…</span>
+            <span>当前两份资料已绑定本次核对</span>
           </header>
           <label className="form-field">
             <span>解析结论 *</span>
@@ -386,7 +390,7 @@ export function ProjectRecordDuplicateResolution({
           </label>
           {decision === "same_object" ? (
             <label className="form-field">
-              <span>回放锚点 *</span>
+              <span>首选资料 *</span>
               <select
                 value={preferredSnapshotId}
                 onChange={(event) => {
@@ -394,10 +398,10 @@ export function ProjectRecordDuplicateResolution({
                   clearConfirmations();
                 }}
               >
-                <option value={selected.left.snapshot_id}>{snapshotLabel(selected.left)}</option>
-                <option value={selected.right.snapshot_id}>{snapshotLabel(selected.right)}</option>
+                <option value={selected.left.snapshot_id}>{snapshotLabel(selected.left, "左侧")}</option>
+                <option value={selected.right.snapshot_id}>{snapshotLabel(selected.right, "右侧")}</option>
               </select>
-              <small>锚点只影响本页默认回放，不会覆盖或删除另一份快照。</small>
+              <small>首选资料只影响本页默认展示，不会覆盖或删除另一份资料。</small>
             </label>
           ) : null}
           <label className="form-field">
@@ -427,7 +431,7 @@ export function ProjectRecordDuplicateResolution({
                   clearConfirmations();
                 }}
               />
-              <small>本机审计标签，不是 SSO 或电子签名。</small>
+              <LocalActorHelp />
             </label>
             <label className="form-field">
               <span>解析原因 *</span>
@@ -450,7 +454,7 @@ export function ProjectRecordDuplicateResolution({
               onChange={(event) => setPairReviewed(event.target.checked)}
             />
             <span>
-              <strong>我已逐项核对两份快照、来源和当前项目范围</strong>
+              <strong>我已逐项核对两份资料、原始来源和当前项目范围</strong>
               <small>共同字段值相同本身不足以证明为同一对象。</small>
             </span>
           </label>
@@ -461,20 +465,12 @@ export function ProjectRecordDuplicateResolution({
               onChange={(event) => setBoundaryAcknowledged(event.target.checked)}
             />
             <span>
-              <strong>我确认本动作不合并快照，也不用于技术控制证据门</strong>
-              <small>上游写入、外部发送、Gate、签字和风险状态全部保持不变。</small>
+              <strong>我确认本动作不会合并资料，也不会作为技术放行依据</strong>
+              <small>本次判断不会修改原始资料、发送消息，也不会改变项目阶段、签字或风险状态。</small>
             </span>
           </label>
           {error ? <ErrorState error={error} /> : null}
-          {receipt ? (
-            <div className="inline-receipt" role="status" aria-live="polite">
-              <CheckCircle2 />
-              <div>
-                <strong>{receipt}</strong>
-                <span>已写入当前解析、不可变版本和最小哈希审计；外部写入 0。</span>
-              </div>
-            </div>
-          ) : null}
+          {receipt ? <MutationReceipt detail="本次判断已保存在本机并保留历史；两份原始资料都不会被改动。">{receipt}</MutationReceipt> : null}
           <footer>
             <button
               className="button button--primary"
@@ -482,7 +478,7 @@ export function ProjectRecordDuplicateResolution({
             >
               {pending ? "正在保存…" : "保存人工解析"}
             </button>
-            <span>项目令牌 {formatDate(data.project.updated_at)}</span>
+            <span>提交前会再次确认项目未被其他人改动</span>
           </footer>
         </form>
       ) : null}
@@ -497,7 +493,7 @@ export function ProjectRecordDuplicateResolution({
               <article key={item.resolution_id}>
                 <span className="badge badge--neutral">
                   {item.inactive_reason === "candidate_fingerprint_changed"
-                    ? "候选指纹已变化"
+                    ? "资料内容已变化"
                     : "不再满足候选条件"}
                 </span>
                 <strong>v{item.current_version} · {decisionLabels[item.decision]}</strong>

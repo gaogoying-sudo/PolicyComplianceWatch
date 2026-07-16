@@ -1,4 +1,4 @@
-import { CheckCircle2, Save, ShieldAlert, X } from "lucide-react";
+import { Save, ShieldAlert, X } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import {
   api,
@@ -6,7 +6,8 @@ import {
   type CertificationProjectDetailResponse,
   type CertificationProjectSignoffCapabilityCoverageBody,
 } from "../../api/client";
-import { ErrorState } from "../../components/ui";
+import { ErrorState, LocalActorHelp } from "../../components/ui";
+import { MutationReceipt } from "./shared";
 
 type Signoff = CertificationProjectDetailResponse["technical_signoffs"][number];
 type Coverage = NonNullable<Signoff["capability_coverage"]>;
@@ -195,7 +196,7 @@ export function ProjectSignoffCapabilityCoverage({
         <label className="form-field"><span>升级触发 *</span><textarea required minLength={4} maxLength={1000} value={draft.escalation_trigger} onChange={(event) => update("escalation_trigger", event.target.value)} placeholder="说明何时必须升级给管理层或外部专业支持" /></label>
       </div>
       <div className="form-grid form-grid--two">
-        <label className="form-field"><span>评估人 *</span><input required minLength={2} maxLength={120} value={draft.actor} onChange={(event) => update("actor", event.target.value)} /><small>仅为本机审计标签，不是 SSO 或电子签名。</small></label>
+        <label className="form-field"><span>评估人 *</span><input required minLength={2} maxLength={120} value={draft.actor} onChange={(event) => update("actor", event.target.value)} /><LocalActorHelp /></label>
         <label className="form-field"><span>本次评估原因 *</span><input required minLength={4} maxLength={1000} value={draft.reason} onChange={(event) => update("reason", event.target.value)} /></label>
       </div>
 
@@ -204,7 +205,7 @@ export function ProjectSignoffCapabilityCoverage({
 
       {coverage?.versions.length ? (
         <details className="project-capability-history">
-          <summary>不可变评估履历 · {coverage.versions.length} 个版本</summary>
+          <summary>能力评估历史 · {coverage.versions.length} 次记录</summary>
           <div>{coverage.versions.map((version: Coverage["versions"][number]) => (
             <article key={version.coverage_version_id}>
               <strong>v{version.version_no} · {dispositionLabels[version.coverage_disposition]}</strong>
@@ -216,7 +217,7 @@ export function ProjectSignoffCapabilityCoverage({
       ) : null}
 
       {error ? <ErrorState error={error} /> : null}
-      {receipt ? <div className="inline-receipt"><CheckCircle2 size={18} /><div><strong>{receipt}</strong><span>已写入 owner-only 私有库与最小哈希审计；上游写入 0，外部发送 0。</span></div></div> : null}
+      {receipt ? <MutationReceipt detail="结果只保存在本机；不会改动原始资料、发送消息或联系外部机构。">{receipt}</MutationReceipt> : null}
       <footer><button className="button button--primary" disabled={pending || !scopeConfirmed || !boundaryConfirmed}><Save size={16} />{pending ? "正在提交…" : coverage ? "追加能力覆盖版本" : "记录能力覆盖评估"}</button></footer>
     </form>
   );

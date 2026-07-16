@@ -52,10 +52,12 @@ import {
   EmptyState,
   ErrorState,
   LoadingState,
+  LocalActorHelp,
   PageHeader,
   RouteLink,
   SeverityBadge,
   StatusBadge,
+  statusLabel,
 } from "./components/ui";
 import { useResource } from "./hooks/useResource";
 
@@ -126,9 +128,9 @@ function VersionHistory({ versions }: { versions: JsonRecord[] }) {
   })}</div>;
 }
 
-function ErrorOrLoading({ loading, error, retry }: { loading: boolean; error: unknown; retry: () => void }) {
-  if (loading) return <LoadingState />;
-  if (error) return <ErrorState error={error} onRetry={retry} />;
+function ErrorOrLoading({ loading, error, retry, loadingLabel, errorMessage }: { loading: boolean; error: unknown; retry: () => void; loadingLabel?: string; errorMessage?: string }) {
+  if (loading) return <LoadingState label={loadingLabel} />;
+  if (error) return <ErrorState error={error} onRetry={retry} message={errorMessage} />;
   return null;
 }
 
@@ -289,7 +291,7 @@ export function OverviewPage() {
         eyebrow="认证工作台"
         title="今天要处理什么？"
         description="先查法规和标准，再直接查看已有 Checklist 与认证经验；需要推进具体事项时，再进入项目看负责人、下一步和当前卡点。"
-        action={<><Link className="button button--primary" to="/compliance-watch/standards"><Search size={16} />查法规</Link><Link className="button button--secondary" to="/compliance-watch/knowledge?q=Checklist"><FileCheck2 size={16} />找 Checklist</Link><button className="button button--ghost" onClick={resource.refresh}><RefreshCw size={16} />刷新资料</button></>}
+        action={<><Link className="button button--primary" to="/compliance-watch/standards"><Search size={16} />查法规</Link><Link className="button button--secondary" to="/compliance-watch/checklists"><FileCheck2 size={16} />找 Checklist</Link><button className="button button--ghost" onClick={resource.refresh}><RefreshCw size={16} />刷新资料</button></>}
       />
       <section className="human-workbench" aria-label="常用工作入口">
         <header>
@@ -302,9 +304,9 @@ export function OverviewPage() {
             <span><strong>查法规与标准</strong><small>按国家、市场、标准号或认证项目查官方依据</small></span>
             <ArrowRight />
           </Link>
-          <Link to="/compliance-watch/knowledge?q=Checklist">
+          <Link to="/compliance-watch/checklists">
             <FileCheck2 />
-            <span><strong>看 Checklist 与经验</strong><small>直接打开已有检查表，再复用测试、整改和报告审核经验</small></span>
+            <span><strong>看 Checklist 原件</strong><small>直接打开已有检查表，按阶段和检查项浏览</small></span>
             <ArrowRight />
           </Link>
           <Link to="/compliance-watch/projects">
@@ -1086,12 +1088,12 @@ export function ChangesPage() {
   const pending = changes.filter((item) => asText(item.status) === "pending_review").length;
   return (
     <Page>
-      <PageHeader eyebrow="CHANGE INTELLIGENCE" title="变化情报" description="对 last-good 快照做可回放 Diff；变化、AI 解释和人工结论保持分层。" />
-      <div className="summary-strip"><span><FileDiff />事件总数 <strong>{asNumber(payload.total)}</strong></span><span><Eye />待人工研判 <strong>{pending}</strong></span><span><BellRing />通知模式 <strong>本地预览</strong></span></div>
+      <PageHeader eyebrow="法规变化" title="核对法规变化" description="查看官方页面发生了什么变化，再由责任人判断是否影响产品、项目或后续动作。" />
+      <div className="summary-strip"><span><FileDiff />已发现 <strong>{asNumber(payload.total)}</strong></span><span><Eye />等待人工判断 <strong>{pending}</strong></span><span><BellRing />对外通知 <strong>未授权不发送</strong></span></div>
       <ErrorOrLoading loading={resource.loading} error={resource.error} retry={resource.refresh} />
       {!resource.loading && !resource.error ? (
-        <Panel title="检测事件" subtitle="受控模拟事件会明确标记，且不会替换真实 last-good 快照。">
-          {changes.length ? <div className="table-wrap"><table><thead><tr><th>级别</th><th>来源 / 目标</th><th>摘要</th><th>状态</th><th>时间</th><th /></tr></thead><tbody>{changes.map((event) => <ChangeRow event={event} key={asText(event.event_id)} />)}</tbody></table></div> : <EmptyState title="还没有检测事件" body="创建 active_test 监控目标并至少获得两个不同的有效快照后，变化才会进入这里。" />}
+        <Panel title="已发现的变化" subtitle="演练记录会明确标记，不会冒充官方页面真实变化。">
+          {changes.length ? <div className="table-wrap"><table><thead><tr><th>级别</th><th>法规来源</th><th>变化摘要</th><th>当前判断</th><th>发现时间</th><th /></tr></thead><tbody>{changes.map((event) => <ChangeRow event={event} key={asText(event.event_id)} />)}</tbody></table></div> : <EmptyState title="尚无法规变化记录" body="请先核对法规来源是否启用，以及最近一次检查是否成功；没有记录不能单独证明法规没有变化。" action={<Link className="button button--secondary" to="/compliance-watch/system/runs">查看最近运行</Link>} />}
         </Panel>
       ) : null}
     </Page>
@@ -1099,7 +1101,7 @@ export function ChangesPage() {
 }
 
 function InterpretationList({ title, items, tone }: { title: string; items: string[]; tone: string }) {
-  return <div className={`interpretation interpretation--${tone}`}><h3>{title}</h3>{items.length ? <ul>{items.map((item, index) => <li key={`${index}-${item.slice(0, 20)}`}>{item}</li>)}</ul> : <p>暂无结构化内容</p>}</div>;
+  return <div className={`interpretation interpretation--${tone}`}><h3>{title}</h3>{items.length ? <ul>{items.map((item, index) => <li key={`${index}-${item.slice(0, 20)}`}>{item}</li>)}</ul> : <p>尚未记录</p>}</div>;
 }
 
 export function ChangeDetailPage() {
@@ -1114,7 +1116,6 @@ export function ChangeDetailPage() {
   const [note, setNote] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<unknown>(null);
-
   async function submit(event: FormEvent) {
     event.preventDefault();
     setPending(true);
@@ -1132,31 +1133,31 @@ export function ChangeDetailPage() {
 
   return (
     <Page className="page--wide">
-      <BackLink to="/compliance-watch/changes">返回变化情报</BackLink>
+      <BackLink to="/compliance-watch/changes">返回法规变化</BackLink>
       <div className="change-heading">
-        <div><div className="change-heading__badges"><SeverityBadge value={change.severity} /><StatusBadge value={change.status} />{asBoolean(change.simulation) ? <span className="badge badge--neutral">controlled simulation</span> : null}</div><h1>{asText(change.summary, "变化事件详情")}</h1><p>{asText(change.source_name)} · {asText(change.target_name)} · 检测 {formatDate(change.created_at)}</p></div>
-        <RouteLink to={`/compliance-watch/changes/${encodeURIComponent(eventId)}/notification-preview`}>查看通知预览</RouteLink>
+        <div><div className="change-heading__badges"><SeverityBadge value={change.severity} /><StatusBadge value={change.status} />{asBoolean(change.simulation) ? <span className="badge badge--neutral">演练记录</span> : null}</div><h1>{asText(change.summary, "法规变化详情")}</h1><p>{asText(change.source_name)} · {asText(change.target_name)} · 发现于 {formatDate(change.created_at)}</p></div>
+        <RouteLink to={`/compliance-watch/changes/${encodeURIComponent(eventId)}/notification-preview`}>准备通知内容</RouteLink>
       </div>
       <GuardrailStrip />
       <ErrorOrLoading loading={resource.loading} error={resource.error} retry={resource.refresh} />
       {!resource.loading && !resource.error ? <>
-        <Panel title="快照差异" subtitle="网页正文始终作为不可信数据展示，绝不当作系统指令执行。">
+        <Panel title="页面内容变化" subtitle="对照上次成功读取与本次内容；来源网页中的文字只用于核对，不会被当作操作指令。">
           {fragments.length ? <div className="diff-list">{fragments.map((fragment, index) => <article className="diff-pair" key={asText(fragment.fragment_id, String(index))}>
-            <header><span>片段 {index + 1}</span><StatusBadge value={fragment.operation} />{asBoolean(fragment.noise_filtered) ? <span className="badge badge--neutral">noise filtered</span> : null}</header>
-            <div className="diff-pair__columns"><div className="diff-block diff-block--before"><strong>上一有效快照</strong><pre>{asText(fragment.before_text, "（无）")}</pre></div><div className="diff-block diff-block--after"><strong>新快照</strong><pre>{asText(fragment.after_text, "（无）")}</pre></div></div>
-          </article>)}</div> : <EmptyState title="无可展示差异片段" body="事件保留，但当前 Diff 可能已被噪声规则过滤。" />}
+            <header><span>变化 {index + 1}</span><span className="badge badge--neutral">{statusLabel(asText(fragment.operation, "replace"))}</span>{asBoolean(fragment.noise_filtered) ? <span className="badge badge--neutral">已忽略页面噪声</span> : null}</header>
+            <div className="diff-pair__columns"><div className="diff-block diff-block--before"><strong>上次成功读取</strong><pre>{asText(fragment.before_text, "（无）")}</pre></div><div className="diff-block diff-block--after"><strong>本次内容</strong><pre>{asText(fragment.after_text, "（无）")}</pre></div></div>
+          </article>)}</div> : <EmptyState title="没有可显示的正文变化" body="变化记录仍保留；当前可能只包含已忽略的导航、时间或排版内容。" />}
         </Panel>
         <div className="analysis-grid">
           <div>
-            <Panel title="证据分层解释" subtitle="事实、潜在影响和不确定性不会被压成单一结论。">
-              {Object.keys(interpretation).length ? <div className="interpretation-grid"><InterpretationList title="证据事实" items={asStrings(interpretation.facts)} tone="fact" /><InterpretationList title="潜在影响" items={asStrings(interpretation.potential_impact)} tone="impact" /><InterpretationList title="不确定性" items={asStrings(interpretation.uncertainties)} tone="uncertain" /><InterpretationList title="人工复核要求" items={asStrings(interpretation.human_review)} tone="review" /></div> : <EmptyState title="尚未生成解释版本" body="Diff 仍可人工查看；系统不会用空的 AI 输出代替判断。" />}
+            <Panel title="变化说明" subtitle="来源事实、可能影响、不确定项和待人工确认内容分开展示。">
+              {Object.keys(interpretation).length ? <div className="interpretation-grid"><InterpretationList title="来源事实" items={asStrings(interpretation.facts)} tone="fact" /><InterpretationList title="可能影响" items={asStrings(interpretation.potential_impact)} tone="impact" /><InterpretationList title="不确定项" items={asStrings(interpretation.uncertainties)} tone="uncertain" /><InterpretationList title="待人工确认" items={asStrings(interpretation.human_review)} tone="review" /></div> : <EmptyState title="尚无变化说明" body="仍可直接核对前后内容；没有可复核的说明时，不会用自动结论代替人工判断。" />}
             </Panel>
             <Panel title={`人工研判履历（${reviews.length}）`}>
-              {reviews.length ? <div className="review-list">{reviews.map((review) => <div key={asText(review.review_id)}><StatusBadge value={review.status} /><div><strong>{asText(review.reviewer)}</strong><p>{asText(review.note, "未填写补充说明")}</p></div><time>{formatDate(review.created_at)}</time></div>)}</div> : <EmptyState title="尚无人工研判" body="事件仍保持 pending_review，不会被通知为正式法规结论。" />}
+              {reviews.length ? <div className="review-list">{reviews.map((review) => <div key={asText(review.review_id)}><StatusBadge value={review.status} /><div><strong>{asText(review.reviewer)}</strong><p>{asText(review.note, "未填写补充说明")}</p></div><time>{formatDate(review.created_at)}</time></div>)}</div> : <EmptyState title="尚无人工判断" body="当前仍等待责任人核对，不会被当作正式法规结论或对外发送。" />}
             </Panel>
           </div>
           <aside>
-            <Panel title="记录人工研判" subtitle="状态会写入本机审计履历，不触发外部通知。">
+            <Panel title="记录人工判断" subtitle="当前结论只保存在本机，不会发送通知或改变项目状态。">
               <form className="review-form" onSubmit={submit}>
                 <label className="form-field"><span>研判状态</span><select value={status} onChange={(event) => setStatus(event.target.value)}><option value="watch">继续观察</option><option value="needs_followup">需要跟进</option><option value="valid_update">确认有效变化</option><option value="false_positive">误报</option><option value="not_applicable">不适用</option><option value="closed">已关闭</option></select></label>
                 <label className="form-field"><span>复核人</span><input required minLength={2} maxLength={120} value={reviewer} onChange={(event) => setReviewer(event.target.value)} /></label>
@@ -1192,6 +1193,7 @@ export function NotificationPreviewPage() {
   const [noDispatchConfirmed, setNoDispatchConfirmed] = useState(false);
   const [outboxPending, setOutboxPending] = useState(false);
   const [outboxError, setOutboxError] = useState<unknown>(null);
+  const hasPreview = Boolean(asText(preview.notification_id, ""));
   const status = asText(preview.status, "previewed");
   const eventReviewStatus = asText(preview.event_review_status, "pending_review");
   const simulation = asBoolean(preview.simulation);
@@ -1244,40 +1246,47 @@ export function NotificationPreviewPage() {
   }
 
   const decision = status === "approved"
-    ? { title: "已批准本地草稿", body: "批准记录已绑定内容哈希；当前仍没有发送端点。", ready: true }
+    ? { title: "已确认本地草稿", body: "内容已确认；当前仍未获得发送授权。", ready: true }
     : status === "rejected"
-      ? { title: "草稿已驳回", body: "终态已写入本机审计履历，不会进入后续发送门。", ready: false }
+      ? { title: "草稿已驳回", body: "驳回记录已保存在本机，不会进入后续发送准备。", ready: false }
       : status === "reviewed"
         ? { title: "内容已复核", body: simulation ? "受控演练不能批准。" : "需再次批准；批准本身也不会发送。", ready: true }
         : { title: "等待内容复核", body: "事件须先完成有效性研判，随后才能审核通知正文。", ready: false };
   return (
     <Page>
       <BackLink to={`/compliance-watch/changes/${encodeURIComponent(eventId)}`}>返回变化详情</BackLink>
-      <PageHeader eyebrow="CONTROLLED NOTIFICATION" title="本地通知审核" description="内容复核与批准均写入本机私有审计；当前不存在发送适配器或生产授权。" />
+      <PageHeader eyebrow="通知内容准备" title="核对本地通知草稿" description="先确认变化说明和通知内容；当前未获得对外发送授权，所有操作只保存在本机。" />
       <GuardrailStrip />
-      <ErrorOrLoading loading={resource.loading} error={resource.error} retry={resource.refresh} />
-      {!resource.loading && !resource.error ? <div className="detail-layout notification-layout">
+      <ErrorOrLoading
+        loading={resource.loading}
+        error={resource.error}
+        retry={resource.refresh}
+        loadingLabel="正在读取通知内容和接收范围…"
+        errorMessage="当前通知草稿暂时无法读取。请重试；失败不会发送消息或改变现有审核状态。"
+      />
+      {!resource.loading && !resource.error && !hasPreview ? <EmptyState title="找不到这份通知草稿" body="该草稿可能已失效或地址不完整。请返回法规变化详情，从当前内容重新准备。" /> : null}
+      {!resource.loading && !resource.error && hasPreview ? <div className="detail-layout notification-layout">
         <div className="detail-layout__main">
-          <Panel title="通知正文" subtitle={`内容哈希 ${asText(preview.content_hash)}`} action={<StatusBadge value={status} />}>
+          <Panel title="通知正文" subtitle="请核对事实、适用范围和待确认内容。" action={<StatusBadge value={status} />}>
             <pre className="notification-preview">{asText(preview.markdown, "暂无预览正文")}</pre>
-            <div className="preview-footer"><span><FileCheck2 />通知 {status}</span><span><ShieldCheck />事件 {eventReviewStatus}</span><span><LockKeyhole />external_write = {String(asBoolean(preview.external_write))}</span><span><Link2 />事件 {asText(preview.event_id, eventId)}</span></div>
+            <div className="preview-footer"><span><FileCheck2 />内容：{statusLabel(status)}</span><span><ShieldCheck />变化判断：{statusLabel(eventReviewStatus)}</span><span><LockKeyhole />未授权不会发送</span><span><Link2 />来自当前法规变化</span></div>
           </Panel>
-          <Panel title={`审核履历（${reviews.length}）`} subtitle="每次动作都绑定同一内容哈希；批准后仍不会发送。">
+          <Panel title={`内容复核记录（${reviews.length}）`} subtitle="每次复核都对应当时的通知内容；内容确认后仍不会发送。">
             {reviews.length ? <div className="review-list">{reviews.map((item) => <div key={asText(item.review_id)}><StatusBadge value={item.status} /><span><strong>{asText(item.reviewer)}</strong><p>{asText(item.note)}</p></span><time>{formatDate(item.created_at)}</time></div>)}</div> : <EmptyState title="暂无通知审核记录" body="先完成变化事件研判，再复核通知内容。" />}
           </Panel>
-          <Panel title={`Outbox 控制对象（${outboxes.length}）`} subtitle="内容批准、目标范围审核与发送前复核相互独立；这里不会出现发送按钮。">
+          <Panel title={`已准备的接收目标（${outboxes.length}）`} subtitle="通知内容、接收范围和对外发送需分别确认；这里不提供发送按钮。">
             {outboxes.length ? <div className="outbox-list">{outboxes.map((item) => {
               const outboxId = asText(item.outbox_id);
               return <RouteLink key={outboxId} to={`/compliance-watch/notification-outbox/${encodeURIComponent(outboxId)}`}>
-                <span><strong>{asText(item.target_label, asText(item.target_id))}</strong><small>{asText(item.channel)} · v{asNumber(item.current_version)}</small></span>
+                <span><strong>{asText(item.target_label, asText(item.target_id))}</strong><small>{statusLabel(item.channel)} · 第 {asNumber(item.current_version)} 次范围记录</small></span>
                 <StatusBadge value={item.status} />
                 <ArrowRight size={15} />
               </RouteLink>;
-            })}</div> : <EmptyState title="尚未准备 Outbox" body={status === "approved" ? "可从右侧固定 allowlist 选择本地预览目标，建立独立审核对象。" : "只有正文获批后才可准备；正文批准不等于目标或发送授权。"} />}
+            })}</div> : <EmptyState title="尚未准备接收目标" body={status === "approved" ? "可在右侧从固定目标中选择本地预览范围，再单独确认。" : "只有正文确认后才可准备；确认正文不等于获得接收范围或发送授权。"} />}
           </Panel>
         </div>
         <aside className="detail-layout__side">
-          <Panel title="本地审批门" subtitle="审核标签不代表身份认证；发送能力仍为关闭。">
+          <Panel title="内容确认" subtitle="审核人文字仅用于本机协作记录；对外发送仍为关闭。">
             <div className={`decision-note ${decision.ready ? "decision-note--ready" : "decision-note--blocked"}`}>
               {decision.ready ? <CheckCircle2 /> : <ShieldAlert />}
               <div><strong>{decision.title}</strong><span>{decision.body}</span></div>
@@ -1286,34 +1295,34 @@ export function NotificationPreviewPage() {
               <Field label="通知状态"><StatusBadge value={status} /></Field>
               <Field label="事件研判"><StatusBadge value={eventReviewStatus} /></Field>
               <Field label="受控演练" value={simulation ? "是（禁止批准）" : "否"} />
-              <Field label="发送端点" value={asBoolean(preview.dispatch_available) ? "可用" : "不存在"} />
+              <Field label="发送能力" value={asBoolean(preview.dispatch_available) ? "已开放" : "未开放"} />
             </dl>
             {!["approved", "rejected"].includes(status) ? <div className="review-form">
               <label className="form-field"><span>审核人标识</span><input value={reviewer} onChange={(event) => setReviewer(event.target.value)} minLength={2} maxLength={120} /></label>
               <label className="form-field"><span>审核说明</span><textarea value={note} onChange={(event) => setNote(event.target.value)} minLength={4} maxLength={1000} placeholder="记录证据、取舍或驳回原因。" /></label>
               {mutationError ? <ErrorState error={mutationError} /> : null}
               <div className="button-stack">
-                {status === "previewed" ? <button className="button button--primary" disabled={!canReview || note.trim().length < 4 || pending !== null} onClick={() => void review("reviewed")}><FileCheck2 size={16} />{pending === "reviewed" ? "正在记录…" : "标记内容已复核"}</button> : null}
-                {status === "reviewed" ? <button className="button button--primary" disabled={!canApprove || note.trim().length < 4 || pending !== null} onClick={() => void review("approved")}><ShieldCheck size={16} />{pending === "approved" ? "正在记录…" : "批准本地草稿"}</button> : null}
-                <button className="button button--danger-ghost" disabled={note.trim().length < 4 || pending !== null} onClick={() => void review("rejected")}><XCircle size={16} />{pending === "rejected" ? "正在记录…" : "驳回草稿"}</button>
+                {status === "previewed" ? <button className="button button--primary" disabled={!canReview || reviewer.trim().length < 2 || note.trim().length < 4 || pending !== null} onClick={() => void review("reviewed")}><FileCheck2 size={16} />{pending === "reviewed" ? "正在记录…" : "标记内容已复核"}</button> : null}
+                {status === "reviewed" ? <button className="button button--primary" disabled={!canApprove || reviewer.trim().length < 2 || note.trim().length < 4 || pending !== null} onClick={() => void review("approved")}><ShieldCheck size={16} />{pending === "approved" ? "正在记录…" : "批准本地草稿"}</button> : null}
+                <button className="button button--danger-ghost" disabled={reviewer.trim().length < 2 || note.trim().length < 4 || pending !== null} onClick={() => void review("rejected")}><XCircle size={16} />{pending === "rejected" ? "正在记录…" : "驳回草稿"}</button>
               </div>
             </div> : null}
           </Panel>
-          <Panel title="准备 Outbox" subtitle="目标只能来自项目固定 allowlist；本动作仅写本机私有库。">
+          <Panel title="准备接收目标" subtitle="只能从预先确认的固定目标中选择；当前操作只保存在本机。">
             <div className="outbox-config-note">
-              <span><LockKeyhole size={16} />配置 v{asNumber(outboxConfig.config_version)}</span>
+              <span><LockKeyhole size={16} />固定目标配置</span>
               <span><StatusBadge value={asBoolean(outboxConfig.config_valid) ? "healthy" : "blocked"} /></span>
-              <small>delivery_enabled = {String(asBoolean(outboxConfig.delivery_enabled))}</small>
+              <small>{asBoolean(outboxConfig.delivery_enabled) ? "已允许进入后续授权流程" : "当前仅允许本地预览"}</small>
             </div>
-            {status !== "approved" ? <EmptyState title="等待正文批准" body="先完成内容复核与批准；目标范围审核仍会在 Outbox 中独立进行。" /> : outboxTargets.length ? <div className="review-form outbox-prepare-form">
-              <label className="form-field"><span>固定目标</span><select value={selectedTargetId} onChange={(event) => { setTargetId(event.target.value); resetOutboxConfirmations(); }}>{outboxTargets.map((target) => <option key={asText(target.target_id)} value={asText(target.target_id)}>{asText(target.label, asText(target.target_id))} · {asText(target.channel)}</option>)}</select></label>
-              <label className="form-field"><span>操作人审计标签</span><input value={outboxActor} minLength={2} maxLength={120} onChange={(event) => { setOutboxActor(event.target.value); resetOutboxConfirmations(); }} /></label>
+            {status !== "approved" ? <EmptyState title="等待正文批准" body="先完成内容复核与批准；接收范围还需在下一步单独确认。" /> : !asBoolean(outboxConfig.config_valid) ? <EmptyState title="固定接收对象配置需要核对" body="当前固定清单不完整，暂不能准备接收范围。请联系管理员修复配置；页面不会改用临时目标。" /> : outboxTargets.length ? <div className="review-form outbox-prepare-form">
+              <label className="form-field"><span>固定目标</span><select value={selectedTargetId} onChange={(event) => { setTargetId(event.target.value); resetOutboxConfirmations(); }}>{outboxTargets.map((target) => <option key={asText(target.target_id)} value={asText(target.target_id)}>{asText(target.label, asText(target.target_id))} · {statusLabel(target.channel)}</option>)}</select></label>
+              <label className="form-field"><span>操作人</span><input value={outboxActor} minLength={2} maxLength={120} onChange={(event) => { setOutboxActor(event.target.value); resetOutboxConfirmations(); }} /><LocalActorHelp /></label>
               <label className="form-field"><span>准备说明</span><textarea value={outboxReason} minLength={4} maxLength={1000} placeholder="说明目标范围和本次本地演练目的。" onChange={(event) => { setOutboxReason(event.target.value); resetOutboxConfirmations(); }} /></label>
-              <label className="project-control-confirm"><input type="checkbox" checked={targetScopeConfirmed} onChange={(event) => setTargetScopeConfirmed(event.target.checked)} /><span><strong>我已核对固定目标与接收范围</strong><small>目标不可自由输入，也不包含群 ID、邮箱或 webhook。</small></span></label>
-              <label className="project-control-confirm"><input type="checkbox" checked={noDispatchConfirmed} onChange={(event) => setNoDispatchConfirmed(event.target.checked)} /><span><strong>我确认本动作不会发送</strong><small>这里只建立 owner-only Outbox 与后续审核入口。</small></span></label>
+              <label className="project-control-confirm"><input type="checkbox" checked={targetScopeConfirmed} onChange={(event) => setTargetScopeConfirmed(event.target.checked)} /><span><strong>我已核对固定目标与接收范围</strong><small>接收目标不能在这里自由输入或临时替换。</small></span></label>
+              <label className="project-control-confirm"><input type="checkbox" checked={noDispatchConfirmed} onChange={(event) => setNoDispatchConfirmed(event.target.checked)} /><span><strong>我确认本动作不会发送</strong><small>这里只保存本地接收范围和后续复核入口。</small></span></label>
               {outboxError ? <ErrorState error={outboxError} /> : null}
-              <button className="button button--primary" disabled={!selectedTargetId || outboxActor.trim().length < 2 || outboxReason.trim().length < 4 || !targetScopeConfirmed || !noDispatchConfirmed || outboxPending} onClick={() => void prepareOutbox()}><Send size={16} />{outboxPending ? "正在准备…" : "准备本地 Outbox"}</button>
-            </div> : <EmptyState title="没有可用固定目标" body="目标配置为空或无效时服务端保持 fail-closed；不能粘贴临时接收地址绕过。" />}
+              <button className="button button--primary" disabled={!selectedTargetId || outboxActor.trim().length < 2 || outboxReason.trim().length < 4 || !targetScopeConfirmed || !noDispatchConfirmed || outboxPending} onClick={() => void prepareOutbox()}><Send size={16} />{outboxPending ? "正在准备…" : "保存本地接收目标"}</button>
+            </div> : <EmptyState title="没有可用的固定目标" body="固定目标为空或未通过检查时，暂不能继续；请联系管理员核对授权范围。" />}
           </Panel>
         </aside>
       </div> : null}

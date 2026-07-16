@@ -1,5 +1,5 @@
-version: 28
-updated_at: 2026-07-16
+version: 30
+updated_at: 2026-07-17
 source_root: stitch/stitch_compliance_watch_intelligence_system
 frame_id_status: unavailable_in_export
 routes:
@@ -108,6 +108,18 @@ routes:
   - frame_export_id: evidence_based_knowledge_center
     route: /compliance-watch/knowledge
     status: implemented
+  - frame_export_id: evidence_based_knowledge_center
+    route: /compliance-watch/checklists
+    status: adapted_fixed_historical_original_catalog
+  - frame_export_id: evidence_based_knowledge_center
+    route: /compliance-watch/checklists/:assetId
+    status: adapted_ephemeral_rows_with_source_bound_manual_template_draft_creation
+  - frame_export_id: evidence_based_knowledge_center
+    route: /compliance-watch/checklist-templates
+    status: adapted_local_private_template_draft_catalog
+  - frame_export_id: evidence_based_knowledge_center
+    route: /compliance-watch/checklist-templates/:draftId
+    status: adapted_local_private_template_draft_replay
   - frame_export_id: 404_page_compliance_watch
     route: '*'
     status: implemented

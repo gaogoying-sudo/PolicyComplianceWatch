@@ -12,7 +12,7 @@ import {
   type CertificationProjectConfigurationBaselineChangeAssessmentBody,
   type CertificationProjectDetailResponse,
 } from "../../api/client";
-import { ErrorState } from "../../components/ui";
+import { ErrorState, LocalActorHelp } from "../../components/ui";
 
 type Baseline = CertificationProjectDetailResponse["configuration_baselines"][number];
 type ChangeAssessment = NonNullable<Baseline["current_change_assessment"]>;
@@ -93,7 +93,7 @@ function ChangeAssessmentSummary({ assessment }: { assessment: ChangeAssessment 
         {assessment.assessed_by} · {assessment.professional_role} · 评估修订 v{assessment.current_version} · {formatDate(assessment.updated_at)}
       </small>
       <details>
-        <summary><History />本过渡不可变履历 · {assessment.versions.length}</summary>
+        <summary><History />变更评估历史 · {assessment.versions.length}</summary>
         <ol>
           {assessment.versions.map((version) => (
             <li key={version.change_version_id}>
@@ -287,7 +287,7 @@ export function BaselineChangeAssessment({
       );
       onChanged(updated);
       onClose(
-        `已记录 ${baseline.baseline_name} v${baseline.current_version - 1} → v${baseline.current_version} 的人工影响说明；九签字与 Gate 未改变`,
+        `已记录 ${baseline.baseline_name} v${baseline.current_version - 1} → v${baseline.current_version} 的人工影响说明；九个技术签字和项目阶段未改变`,
       );
     } catch (mutationError) {
       setError(mutationError);
@@ -305,7 +305,7 @@ export function BaselineChangeAssessment({
           <ShieldAlert />
           <span>
             <strong>v{baseline.current_version - 1} → v{baseline.current_version} 尚无人工影响说明</strong>
-            <small>系统不会用文本 Diff 自动判断法规、测试、报告或量产影响。</small>
+            <small>系统不会根据文字差异自动判断法规、测试、报告或量产影响。</small>
           </span>
         </div>
       ) : null}
@@ -343,7 +343,7 @@ export function BaselineChangeAssessment({
           <header>
             <div>
               <strong>人工评估 v{baseline.current_version - 1} → v{baseline.current_version}</strong>
-              <small>只记录相邻不可变版本之间的专业说明；不自动 Diff，不完成九签字或 Gate。</small>
+              <small>只记录相邻两个基线版本之间的专业说明；不自动判断差异，也不完成九签字或项目阶段决定。</small>
             </div>
             <button type="button" className="button button--ghost" onClick={() => onClose()}>取消</button>
           </header>
@@ -401,12 +401,12 @@ export function BaselineChangeAssessment({
             </div>
           </div>
           <div className="form-grid form-grid--two">
-            <label className="form-field"><span>评估人 / 操作人 *</span><input required minLength={2} maxLength={120} value={actor} onChange={(event) => { setActor(event.target.value); invalidateConfirmation(); }} /><small>本机审计标签，不是 SSO 或法定电子签名。</small></label>
+            <label className="form-field"><span>评估人 / 操作人 *</span><input required minLength={2} maxLength={120} value={actor} onChange={(event) => { setActor(event.target.value); invalidateConfirmation(); }} /><LocalActorHelp /></label>
             <label className="form-field"><span>评估原因 *</span><input required minLength={4} maxLength={1000} value={reason} onChange={(event) => { setReason(event.target.value); invalidateConfirmation(); }} placeholder="说明本次新增或修订评估的原因" /></label>
           </div>
           <label className="project-control-confirm">
             <input type="checkbox" checked={versionsCompared} onChange={(event) => setVersionsCompared(event.target.checked)} />
-            <span><strong>我确认已逐项核对相邻两个不可变基线版本</strong><small>包括人工配置项、型号范围、来源快照和受控 BOM / 图纸 / 软件版本。</small></span>
+            <span><strong>我确认已逐项核对相邻两个基线版本</strong><small>包括人工配置项、型号范围、来源资料和受控 BOM、图纸、软件版本。</small></span>
           </label>
           <label className="project-control-confirm">
             <input type="checkbox" checked={boundaryConfirmed} onChange={(event) => setBoundaryConfirmed(event.target.checked)} />
@@ -417,7 +417,7 @@ export function BaselineChangeAssessment({
             <button className="button button--primary" disabled={pending || !versionsCompared || !boundaryConfirmed}>
               <CheckCircle2 />{pending ? "正在记录…" : currentAssessment ? "追加评估修订" : "记录人工影响说明"}
             </button>
-            <span>项目令牌 {formatDate(projectUpdatedAt)} · 评估版本 {currentAssessment?.current_version ?? 0}</span>
+            <span>提交前会再次确认项目和当前评估未被其他人改动</span>
           </footer>
         </form>
       ) : null}

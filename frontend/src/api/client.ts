@@ -46,6 +46,14 @@ export type HealthResponse =
   paths["/api/v1/system/health"]["get"]["responses"]["200"]["content"]["application/json"];
 export type KnowledgeSearchResponse =
   paths["/api/v1/knowledge/search"]["get"]["responses"]["200"]["content"]["application/json"];
+export type ChecklistAssetCatalogResponse =
+  paths["/api/v1/checklist-assets"]["get"]["responses"]["200"]["content"]["application/json"];
+export type ChecklistAssetDetailResponse =
+  paths["/api/v1/checklist-assets/{asset_id}"]["get"]["responses"]["200"]["content"]["application/json"];
+export type ChecklistTemplateDraftListResponse =
+  paths["/api/v1/checklist-template-drafts"]["get"]["responses"]["200"]["content"]["application/json"];
+export type ChecklistTemplateDraftDetailResponse =
+  paths["/api/v1/checklist-template-drafts/{draft_id}"]["get"]["responses"]["200"]["content"]["application/json"];
 export type NormativeDocumentListResponse =
   paths["/api/v1/normative-documents"]["get"]["responses"]["200"]["content"]["application/json"];
 export type NormativeDocumentDetailResponse =
@@ -105,6 +113,7 @@ export type StructuredSourceRecordEvidenceCaptureBody = components["schemas"]["S
 export type StructuredSourceRecordEvidenceChainResponse = components["schemas"]["StructuredSourceRecordEvidenceChainResponse"];
 export type BackupRetentionPolicyBody = components["schemas"]["BackupRetentionPolicyUpsert"];
 export type WeeklyDigestPreviewBody = components["schemas"]["WeeklyDigestPreviewAction"];
+export type ChecklistTemplateDraftCreateBody = components["schemas"]["ChecklistTemplateDraftCreateAction"];
 
 const ErrorShape = z.object({ detail: z.unknown().optional() }).passthrough();
 
@@ -384,6 +393,28 @@ export const api = {
     }),
   knowledgeSearch: (search: string) =>
     request<KnowledgeSearchResponse>(`/api/v1/knowledge/search${search}`),
+  checklistAssets: () =>
+    request<ChecklistAssetCatalogResponse>("/api/v1/checklist-assets"),
+  checklistAsset: (id: string) =>
+    request<ChecklistAssetDetailResponse>(
+      `/api/v1/checklist-assets/${encodeURIComponent(id)}`,
+    ),
+  checklistTemplateDrafts: (limit = 50, offset = 0) =>
+    request<ChecklistTemplateDraftListResponse>(
+      `/api/v1/checklist-template-drafts?limit=${limit}&offset=${offset}`,
+    ),
+  checklistTemplateDraft: (id: string) =>
+    request<ChecklistTemplateDraftDetailResponse>(
+      `/api/v1/checklist-template-drafts/${encodeURIComponent(id)}`,
+    ),
+  createChecklistTemplateDraft: (
+    assetId: string,
+    body: ChecklistTemplateDraftCreateBody,
+  ) =>
+    request<ChecklistTemplateDraftDetailResponse>(
+      `/api/v1/checklist-assets/${encodeURIComponent(assetId)}/template-drafts`,
+      { method: "POST", body: JSON.stringify(body) },
+    ),
   candidates: (search = "") => request<CandidateListResponse>(`/api/v1/source-candidates${search}`),
   candidate: (id: string) => request<CandidateResponse>(`/api/v1/source-candidates/${encodeURIComponent(id)}`),
   acceptCandidate: (id: string, body: AcceptCandidateBody) =>

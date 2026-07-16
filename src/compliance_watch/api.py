@@ -2889,6 +2889,225 @@ class ConfigurationVersionListResponse(BaseModel):
     total: int
 
 
+class ChecklistAssetResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    asset_id: str = Field(pattern=r"^cwcheckasset_[0-9a-f]{20}$")
+    title: str = Field(min_length=1, max_length=160)
+    stage: str = Field(min_length=1, max_length=80)
+    asset_type: Literal["historical_original"]
+    availability: Literal["ready", "metadata_only", "needs_review", "unavailable"]
+    availability_reason: str = Field(min_length=1, max_length=300)
+    row_browsing_available: bool
+    expected_item_count: Optional[int] = Field(default=None, ge=1, le=100)
+    field_names: list[str] = Field(max_length=7)
+    source_url: Optional[HttpsUrl] = None
+    source_checked_at: Optional[str] = None
+    source_modified_at: Optional[str] = None
+    relationship_note: str = Field(min_length=1, max_length=300)
+    template_status: Literal["not_promoted"]
+
+
+class ChecklistAssetCatalogSummaryResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    row_browsable: int = Field(ge=0, le=4)
+    metadata_only: int = Field(ge=0, le=4)
+    needs_review: int = Field(ge=0, le=4)
+    unavailable: int = Field(ge=0, le=4)
+
+
+class ChecklistAssetCatalogBoundaryResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    fixed_allowlist_only: Literal[True]
+    live_rows_included: Literal[False]
+    historical_originals_only: Literal[True]
+    automatic_template_promotion: Literal[False]
+    project_execution_enabled: Literal[False]
+    upstream_write: Literal[False]
+    external_write: Literal[False]
+    business_values_persisted: Literal[False]
+
+
+class ChecklistAssetCatalogResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    items: list[ChecklistAssetResponse] = Field(min_length=4, max_length=4)
+    total: Literal[4]
+    summary: ChecklistAssetCatalogSummaryResponse
+    generated_at: str
+    boundary: ChecklistAssetCatalogBoundaryResponse
+
+
+class ChecklistAssetRowResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    item_id: str = Field(pattern=r"^cwcheckitem_[0-9a-f]{20}$")
+    position: int = Field(ge=1, le=100)
+    domain: str = Field(max_length=500)
+    module: str = Field(max_length=500)
+    owner: str = Field(max_length=500)
+    preparation_item: str = Field(max_length=500)
+    completion_detail: str = Field(max_length=500)
+    completion_status: str = Field(max_length=500)
+    attachment_or_link: str = Field(max_length=500)
+
+
+ChecklistWarning = Literal[
+    "row_browsing_unavailable",
+    "item_count_changed",
+    "status_values_unfilled",
+]
+
+
+class ChecklistAssetDetailSummaryResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    total_items: int = Field(ge=0, le=100)
+    expected_item_count: Optional[int] = Field(default=None, ge=1, le=100)
+    item_count_matches_expected: bool
+    filled_status_count: int = Field(ge=0, le=100)
+    blank_status_count: int = Field(ge=0, le=100)
+    domains: list[str] = Field(max_length=50)
+    modules: list[str] = Field(max_length=50)
+    status_values: list[str] = Field(max_length=50)
+    warnings: list[ChecklistWarning] = Field(max_length=3)
+
+
+class ChecklistAssetReadReceiptResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    status: Literal["success", "not_read"]
+    row_count: int = Field(ge=0, le=100)
+    field_count: int = Field(ge=0, le=7)
+    hidden_value_count: int = Field(ge=0)
+    truncated_value_count: int = Field(ge=0)
+    read_at: str
+    has_more: Literal[False]
+    content_fingerprint: Optional[str] = Field(
+        default=None,
+        pattern=r"^[0-9a-f]{64}$",
+    )
+
+
+class ChecklistAssetDetailBoundaryResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    fixed_allowlist_only: Literal[True]
+    live_read_only: Literal[True]
+    max_rows: Literal[100]
+    historical_original: Literal[True]
+    automatic_template_promotion: Literal[False]
+    project_execution_enabled: Literal[False]
+    source_tokens_exposed: Literal[False]
+    raw_cells_exposed: Literal[False]
+    upstream_write: Literal[False]
+    external_write: Literal[False]
+    business_values_persisted: Literal[False]
+
+
+class ChecklistAssetDetailResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    asset: ChecklistAssetResponse
+    rows: list[ChecklistAssetRowResponse] = Field(max_length=100)
+    summary: ChecklistAssetDetailSummaryResponse
+    receipt: ChecklistAssetReadReceiptResponse
+    boundary: ChecklistAssetDetailBoundaryResponse
+
+
+class ChecklistTemplateDraftCreateAction(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    source_content_fingerprint: str = Field(pattern=r"^[0-9a-f]{64}$")
+    selected_item_ids: list[
+        Annotated[str, Field(pattern=r"^cwcheckitem_[0-9a-f]{20}$")]
+    ] = Field(min_length=1, max_length=100)
+    title: str = Field(min_length=4, max_length=160)
+    purpose: str = Field(min_length=8, max_length=1200)
+    intended_stage: str = Field(min_length=2, max_length=80)
+    scope_note: str = Field(min_length=8, max_length=1200)
+    maintainer_role: str = Field(min_length=2, max_length=160)
+    actor: str = Field(min_length=2, max_length=120)
+    reason: str = Field(min_length=4, max_length=1000)
+    confirm_selected_items_reviewed: Literal[True]
+    acknowledge_draft_only: Literal[True]
+
+    @field_validator("selected_item_ids")
+    @classmethod
+    def validate_selected_item_ids(cls, values: list[str]) -> list[str]:
+        if len(values) != len(set(values)):
+            raise ValueError("选择的检查项不能重复")
+        return values
+
+
+class ChecklistTemplateDraftSummaryResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    draft_id: str = Field(pattern=r"^cwcheckdraft_[0-9a-f]{20}$")
+    source_asset_id: str = Field(pattern=r"^cwcheckasset_[0-9a-f]{20}$")
+    source_asset_title: str = Field(min_length=1, max_length=160)
+    title: str = Field(min_length=4, max_length=160)
+    purpose: str = Field(min_length=8, max_length=1200)
+    intended_stage: str = Field(min_length=2, max_length=80)
+    scope_note: str = Field(min_length=8, max_length=1200)
+    maintainer_role: str = Field(min_length=2, max_length=160)
+    item_count: int = Field(ge=1, le=100)
+    status: Literal["draft"]
+    created_by: str = Field(min_length=2, max_length=120)
+    current_version: Literal[1]
+    created_at: str
+    updated_at: str
+
+
+class ChecklistTemplateDraftItemResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    source_item_id: str = Field(pattern=r"^cwcheckitem_[0-9a-f]{20}$")
+    source_position: int = Field(ge=1, le=100)
+    domain: str = Field(max_length=500)
+    module: str = Field(max_length=500)
+    check_item: str = Field(max_length=500)
+
+
+class ChecklistTemplateDraftBoundaryResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    local_private_draft: Literal[True]
+    source_original_modified: Literal[False]
+    historical_owner_copied: Literal[False]
+    historical_execution_state_copied: Literal[False]
+    attachment_copied: Literal[False]
+    published: Literal[False]
+    approved: Literal[False]
+    project_copy_created: Literal[False]
+    execution_enabled: Literal[False]
+    upstream_write: Literal[False]
+    external_write: Literal[False]
+
+
+class ChecklistTemplateDraftDetailResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    draft: ChecklistTemplateDraftSummaryResponse
+    items: list[ChecklistTemplateDraftItemResponse] = Field(
+        min_length=1,
+        max_length=100,
+    )
+    boundary: ChecklistTemplateDraftBoundaryResponse
+
+
+class ChecklistTemplateDraftListResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    items: list[ChecklistTemplateDraftSummaryResponse] = Field(max_length=100)
+    total: int = Field(ge=0)
+    limit: int = Field(ge=1, le=100)
+    offset: int = Field(ge=0)
+    boundary: ChecklistTemplateDraftBoundaryResponse
+
+
 class StructuredSourceResponse(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -4311,6 +4530,74 @@ def create_app(paths: Optional[RuntimePaths] = None, include_frontend: bool = Tr
     def ignore_candidate(candidate_id: str, action: ReviewAction):
         try:
             return service.ignore_candidate(candidate_id, action.actor, action.reason)
+        except Exception as error:
+            _raise(error)
+
+    @app.get(
+        "/api/v1/checklist-assets",
+        tags=["checklist-assets"],
+        response_model=ChecklistAssetCatalogResponse,
+    )
+    def checklist_assets():
+        try:
+            return service.checklist_assets()
+        except Exception as error:
+            _raise(error)
+
+    @app.get(
+        "/api/v1/checklist-assets/{asset_id}",
+        tags=["checklist-assets"],
+        response_model=ChecklistAssetDetailResponse,
+    )
+    def checklist_asset_detail(
+        asset_id: str = ApiPath(pattern=r"^cwcheckasset_[0-9a-f]{20}$"),
+    ):
+        try:
+            return service.checklist_asset_detail(asset_id)
+        except Exception as error:
+            _raise(error)
+
+    @app.post(
+        "/api/v1/checklist-assets/{asset_id}/template-drafts",
+        tags=["checklist-assets"],
+        response_model=ChecklistTemplateDraftDetailResponse,
+    )
+    def create_checklist_template_draft(
+        payload: ChecklistTemplateDraftCreateAction,
+        asset_id: str = ApiPath(pattern=r"^cwcheckasset_[0-9a-f]{20}$"),
+    ):
+        try:
+            return service.create_checklist_template_draft(
+                asset_id,
+                **payload.model_dump(),
+            )
+        except Exception as error:
+            _raise(error)
+
+    @app.get(
+        "/api/v1/checklist-template-drafts",
+        tags=["checklist-assets"],
+        response_model=ChecklistTemplateDraftListResponse,
+    )
+    def checklist_template_drafts(
+        limit: int = Query(default=100, ge=1, le=100),
+        offset: int = Query(default=0, ge=0, le=100000),
+    ):
+        try:
+            return service.checklist_template_drafts(limit=limit, offset=offset)
+        except Exception as error:
+            _raise(error)
+
+    @app.get(
+        "/api/v1/checklist-template-drafts/{draft_id}",
+        tags=["checklist-assets"],
+        response_model=ChecklistTemplateDraftDetailResponse,
+    )
+    def checklist_template_draft(
+        draft_id: str = ApiPath(pattern=r"^cwcheckdraft_[0-9a-f]{20}$"),
+    ):
+        try:
+            return service.checklist_template_draft(draft_id)
         except Exception as error:
             _raise(error)
 

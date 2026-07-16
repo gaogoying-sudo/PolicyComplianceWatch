@@ -12,7 +12,8 @@ import {
   type CertificationProjectDetailResponse,
   type CertificationProjectRecordEvidenceReviewBody,
 } from "../../api/client";
-import { EmptyState, ErrorState } from "../../components/ui";
+import { EmptyState, ErrorState, LocalActorHelp } from "../../components/ui";
+import { MutationReceipt } from "./shared";
 
 type RecordEvidence =
   CertificationProjectDetailResponse["structured_record_evidence"][number];
@@ -22,7 +23,7 @@ const stateLabels: Record<RecordEvidence["decision_state"], string> = {
   pending: "待人工处置",
   adopted: "已采用到项目范围",
   rejected: "已驳回归属",
-  superseded: "旧快照已失效",
+  superseded: "旧资料记录已失效",
 };
 
 function stateTone(state: RecordEvidence["decision_state"]) {
@@ -88,7 +89,7 @@ export function ProjectRecordEvidenceReview({
     setError(null);
     setReceipt("");
     if (!selected || !selected.eligible_for_review) {
-      setError(new Error("只能处置当前且可审核的记录证据快照。"));
+      setError(new Error("只能确认当前且可审核的资料记录。"));
       return;
     }
     if (scopeNote.trim().length < 4) {
@@ -100,7 +101,7 @@ export function ProjectRecordEvidenceReview({
       return;
     }
     if (!snapshotReviewed || !scopeOnly) {
-      setError(new Error("请完成快照核对和项目范围边界两项确认。"));
+      setError(new Error("请完成资料核对和项目范围边界两项确认。"));
       return;
     }
     setPending(true);
@@ -120,8 +121,8 @@ export function ProjectRecordEvidenceReview({
       );
       setReceipt(
         disposition === "adopted"
-          ? "记录快照已采用到项目范围；所有控制证据门保持关闭"
-          : "已记录该快照不归属于本项目；来源快照和历史均未删除",
+          ? "资料记录已采用到项目范围；项目阶段、签字和风险状态均未改变"
+          : "已记录该资料不归属于本项目；原始资料和历史均未删除",
       );
       setSnapshotReviewed(false);
       setScopeOnly(false);
@@ -137,8 +138,8 @@ export function ProjectRecordEvidenceReview({
     <section className="panel project-record-evidence-panel">
       <div className="panel__header">
         <div>
-          <h2>结构化记录证据归属</h2>
-          <p>回放 owner-only 最小快照，并由人工决定是否纳入当前项目范围；驳回不会删除来源记录。</p>
+          <h2>表格资料采用情况</h2>
+          <p>回看已保存的最小资料记录，再由人决定是否纳入当前项目；驳回不会删除原始资料。</p>
         </div>
         <span className="badge badge--warning">{summary.pending} 条待处置</span>
       </div>
@@ -147,7 +148,7 @@ export function ProjectRecordEvidenceReview({
         <ShieldCheck />
         <span>
           <strong>项目范围关系，不是技术放行</strong>
-          <small>采用结果不能批准 Gate、完成签字、登记/关闭风险或触发通知；更正只追加版本。</small>
+          <small>采用结果不能批准项目阶段、完成签字、登记或关闭风险，也不会发送通知。</small>
         </span>
         <div>
           <em>{summary.adopted} 已采用</em>
@@ -179,7 +180,7 @@ export function ProjectRecordEvidenceReview({
               </div>
               <footer>
                 <span>
-                  快照 <code>{item.snapshot_id}</code> · 捕捉 {formatDate(item.created_at)}
+                  资料保存于 {formatDate(item.created_at)}
                 </span>
                 {item.review ? (
                   <span>
@@ -191,7 +192,7 @@ export function ProjectRecordEvidenceReview({
               </footer>
               {item.review_versions.length ? (
                 <details>
-                  <summary><History />处置履历 · {item.review_versions.length}</summary>
+                  <summary><History />采用历史 · {item.review_versions.length}</summary>
                   <ol>
                     {item.review_versions.map((version) => (
                       <li key={version.version_id}>
@@ -218,8 +219,8 @@ export function ProjectRecordEvidenceReview({
         </div>
       ) : (
         <EmptyState
-          title="尚无可处置的最小记录证据"
-          body="请先在结构化来源工作台完成字段语义审核、受控即时预览和最小快照保存；系统不会替责任人读取或选取业务记录。"
+          title="尚无可确认的表格资料"
+          body="请先在“数据连接”中确认字段含义，预览并选择需要保留的最小记录；系统不会替责任人选取业务资料。"
         />
       )}
 
@@ -227,10 +228,10 @@ export function ProjectRecordEvidenceReview({
         <form className="project-record-evidence-review" onSubmit={submit}>
           <header>
             <div>
-              <strong>处置当前快照</strong>
-              <small>{selected.source_display_name} · 提交时服务端重核当前链头与项目并发令牌</small>
+              <strong>确认当前资料归属</strong>
+              <small>{selected.source_display_name} · 提交时会再次确认资料仍是最新版本，且项目未被其他人改动</small>
             </div>
-            <span>v{selected.review?.current_version ?? 0} → 下一版本</span>
+            <span>将新增一条采用记录</span>
           </header>
           <div className="project-control-tabs" role="group" aria-label="记录证据处置">
             <button type="button" aria-pressed={disposition === "adopted"} className={disposition === "adopted" ? "is-active" : ""} onClick={() => { setDisposition("adopted"); setSnapshotReviewed(false); setScopeOnly(false); }}>采用到项目范围</button>
@@ -238,21 +239,21 @@ export function ProjectRecordEvidenceReview({
           </div>
           <label className="form-field">
             <span>项目范围说明 *</span>
-            <textarea required minLength={4} maxLength={500} value={scopeNote} onChange={(event) => { setScopeNote(event.target.value); setSnapshotReviewed(false); setScopeOnly(false); }} placeholder="说明该快照与当前项目的关系或不适用原因" />
+            <textarea required minLength={4} maxLength={500} value={scopeNote} onChange={(event) => { setScopeNote(event.target.value); setSnapshotReviewed(false); setScopeOnly(false); }} placeholder="说明该资料与当前项目的关系或不适用原因" />
           </label>
           <div className="form-grid form-grid--two">
-            <label className="form-field"><span>操作人 *</span><input required minLength={2} maxLength={120} value={actor} onChange={(event) => { setActor(event.target.value); setSnapshotReviewed(false); setScopeOnly(false); }} /><small>本机审计标签，不是 SSO 或电子签名。</small></label>
+            <label className="form-field"><span>操作人 *</span><input required minLength={2} maxLength={120} value={actor} onChange={(event) => { setActor(event.target.value); setSnapshotReviewed(false); setScopeOnly(false); }} /><LocalActorHelp /></label>
             <label className="form-field"><span>处置原因 *</span><input required minLength={4} maxLength={1000} value={reason} onChange={(event) => { setReason(event.target.value); setSnapshotReviewed(false); setScopeOnly(false); }} /></label>
           </div>
-          <label className="project-control-confirm"><input type="checkbox" checked={snapshotReviewed} onChange={(event) => setSnapshotReviewed(event.target.checked)} /><span><strong>我已核对当前最小快照及其来源上下文</strong><small>浏览器只提交快照 ID；展示值不会回传或用于覆盖快照。</small></span></label>
-          <label className="project-control-confirm"><input type="checkbox" checked={scopeOnly} onChange={(event) => setScopeOnly(event.target.checked)} /><span><strong>我确认本动作只建立或驳回项目范围关系</strong><small>该结果不能满足 Gate、签字或风险控制证据门，也不会发送通知。</small></span></label>
+          <label className="project-control-confirm"><input type="checkbox" checked={snapshotReviewed} onChange={(event) => setSnapshotReviewed(event.target.checked)} /><span><strong>我已核对当前最小资料记录及其原始来源</strong><small>页面只保存本次选择，不会改写或覆盖原始资料。</small></span></label>
+          <label className="project-control-confirm"><input type="checkbox" checked={scopeOnly} onChange={(event) => setScopeOnly(event.target.checked)} /><span><strong>我确认本动作只建立或驳回项目范围关系</strong><small>该结果不能批准项目阶段、完成签字或改变风险状态，也不会发送通知。</small></span></label>
           {error ? <ErrorState error={error} /> : null}
-          {receipt ? <div className="inline-receipt" role="status" aria-live="polite"><CheckCircle2 /><div><strong>{receipt}</strong><span>已写入当前处置、不可变版本和最小审计；外部写入 0。</span></div></div> : null}
+          {receipt ? <MutationReceipt detail="本次决定已保存在本机并保留历史；不会删除或改动原始资料。">{receipt}</MutationReceipt> : null}
           <footer>
             <button className="button button--primary" disabled={pending || !snapshotReviewed || !scopeOnly}>
               {pending ? "正在保存…" : disposition === "adopted" ? "确认采用到项目" : "确认驳回归属"}
             </button>
-            <span>项目令牌 {formatDate(projectUpdatedAt)}</span>
+            <span>提交前会再次确认项目未被其他人改动</span>
           </footer>
         </form>
       ) : null}

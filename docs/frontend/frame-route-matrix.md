@@ -1,13 +1,13 @@
 # Stitch Frame → Route → API 矩阵
 
-更新时间：2026-07-16（Asia/Shanghai）
+更新时间：2026-07-17（Asia/Shanghai）
 
 ## 勘察结论
 
 - `stitch/stitch_compliance_watch_intelligence_system/` 含 82 组 `code.html + screen.png` 页面导出，以及一份 `compliance_watch/DESIGN.md` 设计系统。
 - 导出没有保留可验证的 Figma Frame ID，因此以下以目录名作为稳定的 `frame_export_id`；真实 Frame ID 记为 `unavailable_in_export`，不得伪造。
 - 原始 HTML 大量使用 `href="#"` 和静态演示数据。生产实现只采用其信息层级、页面结构和视觉 Token；所有已开放交互均改为 React Router + 真实本机 API。
-- 当前产品已完成法规来源发现、监控、变化研判、系统运营健康、运行审计、只读备份盘点与人工保留计划，标准/版本/条款/解释的只读首版与版本证据覆盖比较，12 个结构化业务来源的注册/版本工作台及其中 8 个 API 字段快照、字段语义人工审核、受控即时记录预览和最小记录证据快照，复用 Knowledge Hub/工作管理事实层的只读知识检索，以及基于真实群聊/文档候选的认证接管台、版本化人工项目行动计划、不符合项整改验证、配置基线、受控工程资料、专业复核、相邻版本人工变更说明、九签字支持映射与独立的九签字能力覆盖/缺口升级。高级管理页面保持未开放，不用空壳冒充完成。
+- 当前产品已完成法规来源发现、监控、变化研判、系统运营健康、运行审计、只读备份盘点与人工保留计划，标准/版本/条款/解释的只读首版与版本证据覆盖比较，16 个结构化业务来源的注册/版本工作台及其中 11 个 API 字段快照、字段语义人工审核、受控即时记录预览和最小记录证据快照，复用 Knowledge Hub/工作管理事实层的只读知识检索，固定 4 项 Checklist 原件目录、三张 42 项 Sheet 的临时只读浏览与绑定当前原件的本机模板草稿创建/回放，以及基于真实群聊/文档候选的认证接管台、版本化人工项目行动计划、不符合项整改验证、配置基线、受控工程资料、专业复核、相邻版本人工变更说明、九签字支持映射与独立的九签字能力覆盖/缺口升级。高级管理页面保持未开放，不用空壳冒充完成。
 - Stitch `weekly_digest_editor` 已重构为真实周窗口的人工摘要工作台：只回放变化、通知审核和运行聚合，误报/演练/未研判固定不可选，最多人工选择五项并生成稳定内容哈希；不自动排名、不持久化预览、不提供发送端点。
 - Stitch `notification_center_detail_view` 进一步承接为正文审核与目标绑定 Outbox 两层页面：正文获批后只能从固定 allowlist 准备本机对象，目标/范围必须独立 `reviewed → approved`，发送前复核只追加 `blocked` receipt；没有 dispatch 路由、真实目标或回读能力。
 
@@ -56,11 +56,15 @@
 | `data_connectors_management` | `unavailable_in_export` | `/compliance-watch/system/structured-sources` | 查询 12 个真实结构化入口、7 类来源原型、覆盖、API 字段快照和当前映射版本 | Boundary Notice、Real KPI、Search/Archetype Filter、Source Contract Table | `GET /api/v1/structured-sources` | loading/error/empty/no-results/metadata-only/api-verified | loopback，只读；私有 allowlist；不复制正文 | 已实现（业务边界重构） | 删除演示连接器、写权限、“同步全部/新建连接器/测试连接”等按钮；同时显示 8 个 `api_verified` 与 4 个真实缺口 | `stitch/.../data_connectors_management/screen.png` |
 | `technical_source_health_dashboard` | `unavailable_in_export` | `/compliance-watch/system/structured-sources/:sourceId` | 回放单一来源的定位、标准字段族、目标对象、不可变映射版本、API 字段合同和禁止自动确认项 | Source Contract、API Snapshot、Field Chips、Version History、Locator、Confirmation Gate | `GET /api/v1/structured-sources/:sourceId` | loading/error/not-found/metadata-only/api-verified/versioned | loopback，只读；字段合同只保存字段/类型/revision/计数；外部写入 0 | 已实现（来源合同适配） | 不虚构抓取成功率、延迟或业务状态；API 字段核验本身明确显示“业务值持久化 0” | `stitch/.../technical_source_health_dashboard/screen.png` |
 
-## Slice 7b 知识检索映射
+## Slice 7b 知识检索与 Checklist 原件映射
 
 | Stitch Frame | Frame ID | Route | 页面用途 | 主要组件 | API | 数据状态 | 权限/副作用 | 状态 | 与设计差异 | 设计截图 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `evidence_based_knowledge_center` | `unavailable_in_export` | `/compliance-watch/knowledge?q=…` | 从既有 Knowledge Hub 与工作管理事实层检索最小证据并回到 HTTPS 原始来源 | Search Bar、Live Provider Rail、Evidence Result、Boundary Notice | `GET /api/v1/knowledge/search` | idle/loading/error/empty/partial/unavailable/results | loopback；immutable/read-only；外部写入 0 | 已实现（证据边界重构） | 删除演示筛选数、AI 解释和虚构 verified；文档级去重，YAML/JSON 元数据与私有群正文 fail-closed 排除 | `stitch/.../evidence_based_knowledge_center/screen.png` |
+| `evidence_based_knowledge_center` | `unavailable_in_export` | `/compliance-watch/checklists` | 固定列出 `04.Checklist`、DVT、DVT2、EVT-2 历史原件并说明可浏览性与模板边界 | Asset Catalog、Availability State、Source Link、Boundary Notice | `GET /api/v1/checklist-assets` | loading/error/metadata-only/ready/needs-review/unavailable | loopback；固定白名单；列表不含业务行；上游/外部写入 0 | 已实现（历史原件目录适配） | 不靠通用搜索排序定义资产数量，不把历史原件自动升级为模板 | `stitch/.../evidence_based_knowledge_center/screen.png` |
+| `evidence_based_knowledge_center` | `unavailable_in_export` | `/compliance-watch/checklists/:assetId` | 临时只读浏览 DVT/DVT2/EVT-2 真实检查项，并人工选择当前项整理模板草稿 | Real Summary、Filter Bar、Scrollable Checklist Table、Draft Builder、Source Link、Boundary Notice | `GET /api/v1/checklist-assets/:assetId`、`POST /api/v1/checklist-assets/:assetId/template-drafts` | loading/error/not-found/unavailable/schema-changed/empty/results/status-unfilled/draft-selected/draft-saving/source-changed | loopback；严格 7 列/100 项；服务端重读与内容指纹门；附件地址隐藏；只写 owner-only 草稿；上游/外部写入 0 | 已实现（P2 原件浏览 + P3 草稿首切片） | 不展示内部 token/locator/附件地址；草稿不复制历史负责人、完成状态或附件，不生成风险、项目执行或放行状态 | `stitch/.../evidence_based_knowledge_center/screen.png` |
+| `evidence_based_knowledge_center` | `unavailable_in_export` | `/compliance-watch/checklist-templates` | 查找并分页回放由人工从原件整理的本机模板草稿 | Draft Catalog、Purpose/Scope Summary、Pagination、Original Link、Boundary Notice | `GET /api/v1/checklist-template-drafts` | loading/error/empty/results/previous/next | loopback；owner-only 私有库；创建时来源标题快照；只有草稿；上游/外部写入 0 | 已实现（P3 草稿目录首切片） | 不提供审核、发布、项目副本或执行按钮，不把全量总数冒充当前页已加载数量 | `stitch/.../evidence_based_knowledge_center/screen.png` |
+| `evidence_based_knowledge_center` | `unavailable_in_export` | `/compliance-watch/checklist-templates/:draftId` | 回放草稿用途、适用范围、维护角色和人工选择的检查项 | Draft Facts、Scope Notice、Selected Item List、Original Link | `GET /api/v1/checklist-template-drafts/:draftId` | loading/error/not-found/results | loopback；owner-only 私有库；历史回放不依赖当前资产配置；不返回历史执行字段；上游/外部写入 0 | 已实现（P3 草稿回放首切片） | 明确尚未发布，不能直接带入项目、执行或放行 | `stitch/.../evidence_based_knowledge_center/screen.png` |
 
 ## Slice 7c 认证接管候选审阅映射
 
@@ -224,7 +228,7 @@
 | 群组 | 代表 Frame | 当前决定 |
 | --- | --- | --- |
 | 标准高级能力 | `standard_to_policy_mapping_view`、`interpretation_review_workflow` | `standard_version_comparison` 已由 Slice 6b 以只读证据覆盖比较承接；完整法律文本差异仍需两侧官方条款索引，项目适用性和技术复核状态具备后再开放其余页面 |
-| 知识中心 | `evidence_based_knowledge_center`、`knowledge_evidence_traceability`、`knowledge_relationship_graph` | 搜索中心已由 Slice 7b 承接，知识/结构化来源到项目卡的稳定引用由 Slice 7h 承接；关系图仍需真实项目与多条真实证据后再开放，不建第二索引 |
+| 知识中心 | `evidence_based_knowledge_center`、`knowledge_evidence_traceability`、`knowledge_relationship_graph` | 搜索中心与固定 Checklist 原件目录/详情已由 Slice 7b 承接，知识/结构化来源到项目卡的稳定引用由 Slice 7h 承接；人工模板、项目副本和复盘治理进入 P3，关系图仍需真实项目与多条真实证据后再开放，不建第二索引 |
 | 来源与系统管理 | `data_connectors_management`、`technical_source_health_dashboard`、`data_retention_archival_policy`、`taxonomy_tag_management` | Slice 7a 承接只读来源注册/API 字段合同，Slice 7i 承接本机字段语义人工确认，Slice 7j 承接默认不持久化的限量即时记录预览，Slice 7k 承接服务端二次核验的最小不可变快照，Slice 9 以版本化人工保留计划承接本机备份盘点；`cwrowsnap_*` 到项目对象的采用/驳回、跨来源去重、长期私有证据保留与分类标签编辑仍需后续治理 |
 | 全球门户/高级分析 | 各国家门户、热力图、趋势、成本、预测 | 第一阶段 `inactive_candidate`，无真实数据和验收前不开放 |
 | 外部集成/通知 | Webhook、Salesforce、SAP、模板与周报 | 已承接本地正文审核、固定目标 Outbox、独立范围审核与 blocked preflight；真实测试目标、dispatch 适配器、回读和生产授权仍未开放 |

@@ -245,7 +245,7 @@ function StandardComparisonWorkspace({
     [documentId, fromId, toId],
   );
 
-  if (resource.loading) return <LoadingState label="正在读取两个法规版本的证据索引…" />;
+  if (resource.loading) return <LoadingState label="正在读取两个法规版本…" />;
   if (resource.error || !resource.data) return <ErrorState error={resource.error} onRetry={resource.refresh} />;
 
   const [left, right] = resource.data;
@@ -254,10 +254,10 @@ function StandardComparisonWorkspace({
   const changed = rows.filter((row) => row.status === "summary_changed").length;
   const bothIndexed = left.clauses.length > 0 && right.clauses.length > 0;
   const statusLabel: Record<ClauseComparisonRow["status"], string> = {
-    indexed_same: "两侧均有索引",
-    summary_changed: "索引摘要不同",
-    left_only: "仅左侧索引",
-    right_only: "仅右侧索引",
+    indexed_same: "两个版本都有该条款",
+    summary_changed: "当前摘要不同",
+    left_only: "仅基线版本可查",
+    right_only: "仅对照版本可查",
   };
 
   function changeVersion(side: "from" | "to", value: string) {
@@ -293,16 +293,16 @@ function StandardComparisonWorkspace({
           <small>{label(right.selected_version.legal_effect)} · {dateOnly(right.selected_version.effective_from)}</small>
         </label>
         <div className={`normative-comparison-readiness ${bothIndexed ? "is-ready" : "is-partial"}`}>
-          <strong>{bothIndexed ? "两侧已有条款索引" : "条款索引覆盖不足"}</strong>
-          <span>{bothIndexed ? "可按条款编号对照本机最小摘要" : "不可判断法规新增/删除；只能回放当前已建索引"}</span>
+          <strong>{bothIndexed ? "两个版本都有可对照条款" : "可对照的条款不足"}</strong>
+          <span>{bothIndexed ? "可按条款编号对照当前摘要" : "资料不足，不能判断法规条款的新增或删除"}</span>
         </div>
       </section>
 
-      <div className="normative-comparison-summary" aria-label="版本索引比较统计">
-        <span>基线索引<strong>{left.clauses.length}</strong></span>
-        <span>对照索引<strong>{right.clauses.length}</strong></span>
+      <div className="normative-comparison-summary" aria-label="法规版本条款对照统计">
+        <span>基线版本条款<strong>{left.clauses.length}</strong></span>
+        <span>对照版本条款<strong>{right.clauses.length}</strong></span>
         <span>相同条款编号<strong>{matched}</strong></span>
-        <span>最小摘要不同<strong>{changed}</strong></span>
+        <span>当前摘要不同<strong>{changed}</strong></span>
       </div>
 
       <section className="normative-comparison-evidence">
@@ -323,31 +323,31 @@ function StandardComparisonWorkspace({
       <section className="normative-comparison-panel">
         <header>
           <div>
-            <h2>条款索引并排对照</h2>
-            <p>严格按 `clause_ref` 对齐本机最小摘要；“仅一侧索引”表示数据覆盖差异，不表示法律文本新增或删除。</p>
+            <h2>已整理条款摘要并排对照</h2>
+            <p>只按条款编号对照本机已整理的最小摘要；一侧缺少资料时，不会把资料缺口说成法律文本新增或删除。</p>
           </div>
-          <span className="badge badge--neutral">只读 · 外部写入 0</span>
+          <span className="badge badge--neutral">仅供查阅 · 不会修改来源</span>
         </header>
         {rows.length ? (
-          <div className="normative-comparison-table" role="table" aria-label="条款索引并排对照">
+          <div className="normative-comparison-table" role="table" aria-label="已整理条款摘要并排对照">
             {rows.map((row) => (
               <div className={`normative-comparison-row normative-comparison-row--${row.status}`} role="row" key={row.key}>
                 <ComparisonClauseCell
                   clause={row.left}
                   documentId={documentId}
-                  emptyLabel="该版本的本机索引未包含此条款定位"
+                  emptyLabel="当前资料中尚未整理此条款"
                 />
                 <span className="normative-comparison-row__status">{statusLabel[row.status]}</span>
                 <ComparisonClauseCell
                   clause={row.right}
                   documentId={documentId}
-                  emptyLabel="该版本的本机索引未包含此条款定位"
+                  emptyLabel="当前资料中尚未整理此条款"
                 />
               </div>
             ))}
           </div>
         ) : (
-          <EmptyState title="两个版本都没有条款索引" body="版本和官方来源仍可回放；系统不会从标题或摘要推断条款变化。" />
+          <EmptyState title="两个版本都没有可对照条款" body="仍可查看版本信息和官方来源；资料补齐前不会推断条款变化。" />
         )}
       </section>
     </>
@@ -369,8 +369,8 @@ export function StandardComparisonPage() {
         <Link className="back-link" to={`/compliance-watch/standards/${encodeURIComponent(documentId)}`}><ArrowLeft size={15} />返回法规详情</Link>
         <PageHeader
           eyebrow={`${document.jurisdiction} · ${document.identifier}`}
-          title="版本证据覆盖比较"
-          description="至少需要两个已建档版本才能比较；系统不会用演示数据补齐。"
+          title="法规版本对照"
+          description="至少需要两个真实版本才能对照；当前只有一个版本，不会用演示内容补齐。"
         />
         <EmptyState title="当前只有一个版本" body="先保留官方版本来源；待第二个真实版本建档后再开放并排对照。" />
       </Page>
@@ -392,9 +392,9 @@ export function StandardComparisonPage() {
     <Page className="page--wide">
       <Link className="back-link" to={`/compliance-watch/standards/${encodeURIComponent(documentId)}`}><ArrowLeft size={15} />返回 {document.identifier} 版本轨迹</Link>
       <PageHeader
-        eyebrow={`${document.jurisdiction} · ${document.document_type.toUpperCase()} · SLICE 6B`}
-        title="版本证据覆盖比较"
-        description={`${document.short_title || document.title}：对照真实版本元数据与本机条款索引覆盖，不生成法规变化或产品影响结论。`}
+        eyebrow={`${document.jurisdiction} · ${label(document.document_type)} · ${document.identifier}`}
+        title="法规版本对照"
+        description={`${document.short_title || document.title}：并排核对真实版本信息和当前可查条款；资料不足时不会推断法规变化或产品影响。`}
         action={<a className="button button--secondary" href={document.official_url} target="_blank" rel="noreferrer">官方法规页 <ArrowUpRight size={15} /></a>}
       />
       <BoundaryNotice compact />
@@ -421,9 +421,9 @@ export function StandardDetailPage() {
   const { document, selected_version: selectedVersion, versions, clauses, evidence } = resource.data;
   return (
     <Page className="page--wide">
-      <Link className="back-link" to="/compliance-watch/standards"><ArrowLeft size={15} />返回标准条款库</Link>
+      <Link className="back-link" to="/compliance-watch/standards"><ArrowLeft size={15} />返回法规检索</Link>
       <PageHeader
-        eyebrow={`${document.jurisdiction} · ${document.document_type.toUpperCase()} · ${document.identifier}`}
+        eyebrow={`${document.jurisdiction} · ${label(document.document_type)} · ${document.identifier}`}
         title={document.short_title || document.title}
         description={document.summary}
         action={
@@ -506,8 +506,8 @@ export function StandardDetailPage() {
             </div>
           ) : (
             <EmptyState
-              title="此版本尚未建立条款索引"
-              body="版本记录和官方链接已经保留；没有证据支撑的条款不会从其他版本复制过来。"
+              title="此版本尚无可查条款"
+              body="版本信息和官方链接已经保留；资料补齐前不会从其他版本复制条款。"
               action={<a className="button button--secondary" href={selectedVersion.source_url} target="_blank" rel="noreferrer">查看版本来源</a>}
             />
           )}
@@ -515,7 +515,7 @@ export function StandardDetailPage() {
 
         <aside className="normative-evidence-panel">
           <section>
-            <header><FileCheck2 size={17} /><span>证据来源</span></header>
+            <header><FileCheck2 size={17} /><span>官方来源</span></header>
             <div className="normative-evidence-list">
               {evidence.map((item) => (
                 <a href={item.source_url} target="_blank" rel="noreferrer" key={item.evidence_id}>
@@ -527,7 +527,7 @@ export function StandardDetailPage() {
             </div>
           </section>
           <section className="normative-review-gate">
-            <header><ShieldAlert size={17} /><span>专业复核门</span></header>
+            <header><ShieldAlert size={17} /><span>还需专业确认</span></header>
             <dl>
               <div><dt>法规证据</dt><dd>{label(document.evidence_status)}</dd></div>
               <div><dt>产品适用性</dt><dd className="text-warning">{label(document.applicability_status)}</dd></div>
@@ -594,9 +594,9 @@ export function ClauseDetailPage() {
         <ArrowLeft size={15} />返回 {document.identifier} 条款列表
       </Link>
       <PageHeader
-        eyebrow={`${document.identifier} · ${version.version_label} · ${clause.clause_type.toUpperCase()}`}
+        eyebrow={`${document.identifier} · ${version.version_label}`}
         title={`${clause.clause_ref} ${clause.title}`}
-        description="官方条款定位、最小释义与待复核工程解释分层展示；解释草稿不改变法规事实或项目 Gate。"
+        description="将已整理条款摘要、内部工程解释和待确认问题分开展示；摘要不是官方法规正文，解释草稿也不会改变法规事实或项目阶段决定。"
         action={<a className="button button--secondary" href={clause.source_url} target="_blank" rel="noreferrer">查看官方原文 <ArrowUpRight size={15} /></a>}
       />
       <BoundaryNotice compact />
@@ -605,7 +605,7 @@ export function ClauseDetailPage() {
         <div>
           <section className="panel clause-source-summary">
             <div className="panel__header">
-              <div><h2>来源条款摘要</h2><p>受版权与最小证据原则约束，这里保留可复核的释义，不复制完整法规正文。</p></div>
+              <div><h2>已整理条款摘要</h2><p>这里只保留便于核对的最小摘要，不等于官方法规正文；完整内容请打开官方原文。</p></div>
               <div className="change-heading__badges"><StatusBadge value={clause.evidence_status} /><StatusBadge value={clause.interpretation_status} /></div>
             </div>
             <p>{clause.source_summary}</p>
@@ -635,7 +635,7 @@ export function ClauseDetailPage() {
 
         <aside className="clause-detail-side">
           <section className="panel">
-            <div className="panel__header"><div><h2>条款元数据</h2><p>版本、状态和证据边界</p></div></div>
+            <div className="panel__header"><div><h2>条款信息</h2><p>版本、适用范围和确认状态</p></div></div>
             <dl className="field-grid field-grid--single">
               <div className="field"><dt>法规对象</dt><dd>{document.identifier}</dd></div>
               <div className="field"><dt>版本</dt><dd>{version.version_label}</dd></div>
@@ -645,10 +645,10 @@ export function ClauseDetailPage() {
             </dl>
           </section>
           <section className="panel">
-            <div className="panel__header"><div><h2>官方证据引用</h2><p>{evidence.length} 个可回溯入口</p></div></div>
+            <div className="panel__header"><div><h2>官方来源</h2><p>{evidence.length} 个可打开的原文入口</p></div></div>
             <ClauseEvidence evidence={evidence} />
           </section>
-          <div className="normative-readonly-receipt"><CalendarDays size={17} /><span><strong>只读产品切片</strong>核验日期 {dateOnly(document.verified_at)} · 外部写入 0</span></div>
+          <div className="normative-readonly-receipt"><CalendarDays size={17} /><span><strong>最近核对：{dateOnly(document.verified_at)}</strong>当前页面仅供查阅，不会修改官方来源。</span></div>
         </aside>
       </div>
     </Page>

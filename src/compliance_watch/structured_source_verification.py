@@ -31,10 +31,16 @@ MAX_FIELDS = 100
 MAX_SHEETS = 100
 MAX_PREVIEW_FIELDS = 8
 MAX_PREVIEW_RECORDS = 20
+MAX_CHECKLIST_ROWS = 100
 # Header detection examines at most 10 rows and samples only the following row.
 # Reading beyond row 11 would expose business cells to the process without
 # improving the persisted field contract.
 SHEET_READ_RANGE = "A1:AZ11"
+# Read one extra data row so the fixed 100-item contract can fail closed when
+# the sheet grows past the supported browsing window.  Column H is a schema
+# sentinel: the supported business contract is exactly A:G, so a newly added
+# eighth header or value must stop browsing until the source is reviewed.
+CHECKLIST_READ_RANGE = f"A1:H{MAX_CHECKLIST_ROWS + 2}"
 
 
 class LarkReadError(RuntimeError):
@@ -633,6 +639,129 @@ class LarkReadClient:
             "fields": list(field_names),
             "records": records,
             "has_more": bool(payload.get("has_more")),
+        }
+
+    def read_checklist_rows(
+        self,
+        source: dict[str, Any],
+        *,
+        expected_fields: list[str],
+    ) -> dict[str, Any]:
+        """Read one allowlisted Checklist Sheet through a fixed, bounded range.
+
+        This path is intentionally separate from generic record preview.  It
+        accepts no caller-controlled source, locator, range, or field names and
+        returns only scalar, credential-redacted display text.  Raw cells,
+        formulas, source tokens, and complex objects never leave this adapter.
+        """
+
+        if len(expected_fields) != 7 or any(
+            _safe_field_name(field) != field for field in expected_fields
+        ):
+            raise LarkReadError("checklist_expected_fields_invalid")
+
+        object_type, object_token = self._resolve(source)
+        if object_type != "sheet":
+            raise LarkReadError("checklist_source_not_sheet")
+        query = parse_qs(urlsplit(source["source_url"]).query, keep_blank_values=False)
+        query_target = _single_query_value(query, "sheet")
+        locator = source.get("locator", {})
+        locator_target = ""
+        if isinstance(locator, dict) and locator.get("sheet"):
+            locator_target = _token(
+                locator["sheet"], "checklist_sheet_locator_invalid"
+            )
+        if query_target and locator_target and query_target != locator_target:
+            raise LarkReadError("checklist_sheet_locator_conflict")
+        target = query_target or locator_target
+        if not target:
+            raise LarkReadError("checklist_sheet_locator_missing")
+
+        # The caller has already matched the owner-only manifest locator to the
+        # current registered source version.  Let the bounded cells read itself
+        # prove that the fixed sheet exists instead of spawning a redundant
+        # workbook metadata process before every browse or save-time recheck.
+        payload = self._process(
+            [
+                "sheets",
+                "+cells-get",
+                "--spreadsheet-token",
+                object_token,
+                "--sheet-id",
+                target,
+                "--range",
+                CHECKLIST_READ_RANGE,
+                "--include",
+                "value",
+            ]
+        )
+        ranges = payload.get("ranges")
+        if not isinstance(ranges, list) or len(ranges) != 1:
+            raise LarkReadError("checklist_sheet_range_invalid")
+        selected_range = ranges[0]
+        cells = selected_range.get("cells") if isinstance(selected_range, dict) else None
+        if not isinstance(cells, list) or not cells:
+            raise LarkReadError("checklist_sheet_cells_missing")
+        if bool(selected_range.get("truncated")) or len(cells) > MAX_CHECKLIST_ROWS + 2:
+            raise LarkReadError("checklist_sheet_rows_truncated")
+
+        header = cells[0]
+        if not isinstance(header, list):
+            raise LarkReadError("checklist_sheet_header_invalid")
+        observed_fields = [
+            _safe_field_name(cell.get("value") if isinstance(cell, dict) else None)
+            for cell in header[:7]
+        ]
+        if observed_fields != expected_fields or any(
+            isinstance(cell, dict) and cell.get("value") not in (None, "")
+            for cell in header[7:]
+        ):
+            raise LarkReadError("checklist_sheet_schema_changed")
+
+        rows: list[dict[str, Any]] = []
+        hidden_value_count = 0
+        truncated_value_count = 0
+        for row_number, row in enumerate(cells[1:], start=2):
+            if not isinstance(row, list):
+                raise LarkReadError("checklist_sheet_row_invalid")
+            if any(
+                isinstance(cell, dict) and cell.get("value") not in (None, "")
+                for cell in row[7:]
+            ):
+                raise LarkReadError("checklist_sheet_schema_changed")
+            values: list[str] = []
+            for column_index, cell in enumerate(row[:7]):
+                raw_value = cell.get("value") if isinstance(cell, dict) else None
+                if raw_value in (None, ""):
+                    values.append("")
+                elif column_index == 6:
+                    # Attachment cells frequently contain private URLs or rich
+                    # objects.  The browser only needs to know that supporting
+                    # material exists; the actual value stays in the source.
+                    hidden_value_count += 1
+                    values.append("请回原始资料查看")
+                elif isinstance(raw_value, (str, int, float, bool)):
+                    cleaned = safe_excerpt(raw_value, 500)
+                    if len(str(raw_value)) > len(cleaned):
+                        truncated_value_count += 1
+                    values.append(cleaned)
+                else:
+                    hidden_value_count += 1
+                    values.append("复杂内容，请打开原始资料")
+            values.extend([""] * (7 - len(values)))
+            if any(values):
+                rows.append({"row_number": row_number, "values": values})
+
+        if len(rows) > MAX_CHECKLIST_ROWS:
+            raise LarkReadError("checklist_sheet_rows_truncated")
+
+        return {
+            "fields": list(expected_fields),
+            "rows": rows,
+            "observed_at": now_iso(),
+            "hidden_value_count": hidden_value_count,
+            "truncated_value_count": truncated_value_count,
+            "has_more": False,
         }
 
 

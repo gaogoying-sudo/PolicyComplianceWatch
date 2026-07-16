@@ -8,6 +8,7 @@ const STATUS_LABELS: Record<string, string> = {
   healthy: "正常可用",
   success: "已完成",
   active: "使用中",
+  archived: "已归档",
   active_test: "试运行中",
   available: "可用",
   partial: "部分可用",
@@ -21,6 +22,7 @@ const STATUS_LABELS: Record<string, string> = {
   pending_review: "待人工判断",
   needs_review: "待复核",
   reviewed: "已复核",
+  previewed: "等待复核",
   approved: "已确认",
   rejected: "未通过",
   candidate: "候选",
@@ -41,6 +43,8 @@ const STATUS_LABELS: Record<string, string> = {
   ready_for_review: "等待复核",
   manual_ready: "可人工执行",
   stale: "需要重新核对",
+  scope_confirmed: "资料范围已确认",
+  metadata_only: "仅有资料信息",
   current: "当前版本",
   original: "正式公报",
   superseded: "已被替代",
@@ -51,6 +55,25 @@ const STATUS_LABELS: Record<string, string> = {
   authentic: "正式文本",
   not_started: "尚未开始",
   unchanged: "没有变化",
+  add: "新增内容",
+  delete: "删除内容",
+  replace: "内容变更",
+  added: "新增内容",
+  removed: "删除内容",
+  modified: "内容变更",
+  planned: "已计划",
+  scheduled: "已排期",
+  in_progress: "进行中",
+  in_execution: "执行中",
+  analysis_in_progress: "根因分析中",
+  corrective_action_in_progress: "整改中",
+  verification_pending: "等待验证",
+  not_attempted: "未尝试",
+  local_markdown: "本地预览",
+  feishu: "飞书",
+  email: "邮件",
+  completed: "已完成",
+  cancelled: "已取消",
 };
 
 export function statusLabel(value: unknown) {
@@ -75,6 +98,10 @@ export function SeverityBadge({ value }: { value: unknown }) {
   return <span className={`severity severity--${text.toLowerCase()}`}>{text}</span>;
 }
 
+export function LocalActorHelp() {
+  return <small>仅用于本机协作记录，不等于组织身份验证或正式电子签名。</small>;
+}
+
 export function LoadingState({ label = "正在读取资料…" }: { label?: string }) {
   return (
     <div className="state-panel" role="status">
@@ -85,13 +112,14 @@ export function LoadingState({ label = "正在读取资料…" }: { label?: stri
   );
 }
 
-export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
+export function ErrorState({ error, onRetry, message }: { error: unknown; onRetry?: () => void; message?: string }) {
   const offline = !navigator.onLine;
+  const detail = message ?? (error instanceof Error ? error.message : "当前资料入口返回了未知错误。");
   return (
     <div className="state-panel state-panel--error" role="alert">
       {offline ? <WifiOff size={22} /> : <AlertTriangle size={22} />}
-      <strong>{offline ? "当前离线" : "数据读取失败"}</strong>
-      <span>{error instanceof Error ? error.message : "当前资料入口返回了未知错误。"}</span>
+      <strong>数据读取失败</strong>
+      <span>{detail}{offline ? " 当前设备同时报告离线，请一并检查网络与本机服务。" : ""}</span>
       {onRetry ? <button onClick={onRetry}>重试</button> : null}
     </div>
   );

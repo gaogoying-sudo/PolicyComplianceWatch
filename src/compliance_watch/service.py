@@ -169,6 +169,50 @@ CURRENT_VERSION_ALIASES = (
     "created_at",
 )
 
+CHECKLIST_FIELDS = (
+    "域",
+    "模块",
+    "负责人",
+    "准备项",
+    "3.0完成情况明细",
+    "完成状态",
+    "附件或链接",
+)
+CHECKLIST_ASSET_SPECS = (
+    {
+        "source_key": "feishu_checklist_04",
+        "title": "04.Checklist",
+        "stage": "通用 Checklist",
+        "expected_item_count": None,
+        "row_contract": False,
+        "relationship_note": "当前只确认原始资料入口；尚未形成可逐项浏览的字段合同。",
+    },
+    {
+        "source_key": "feishu_checklist_dvt",
+        "title": "3.0 DVT 试产 Checklist",
+        "stage": "DVT",
+        "expected_item_count": 42,
+        "row_contract": True,
+        "relationship_note": "与 DVT2、EVT-2 共享同一 7 列、42 项历史骨架；并列展示不代表模板继承关系已确认。",
+    },
+    {
+        "source_key": "feishu_checklist_dvt2",
+        "title": "3.0 DVT2 试产 Checklist",
+        "stage": "DVT2",
+        "expected_item_count": 42,
+        "row_contract": True,
+        "relationship_note": "与 DVT、EVT-2 共享同一 7 列、42 项历史骨架；并列展示不代表模板继承关系已确认。",
+    },
+    {
+        "source_key": "feishu_checklist_evt2",
+        "title": "3.0 EVT-2 试产 Checklist",
+        "stage": "EVT-2",
+        "expected_item_count": 42,
+        "row_contract": True,
+        "relationship_note": "与 DVT、DVT2 共享同一 7 列、42 项历史骨架；并列展示不代表模板继承关系已确认。",
+    },
+)
+
 SOURCE_VERSION_FIELDS = (
     "source_id",
     "candidate_id",
@@ -928,6 +972,14 @@ class ComplianceWatchService:
         self.paths = paths or RuntimePaths.default()
         self.database = Database(self.paths)
         self.database.initialize()
+        self._lark_read_client: Optional[LarkReadClient] = None
+
+    def _lark_reader(self) -> LarkReadClient:
+        """Reuse the stateless read client and its validated CLI version."""
+
+        if self._lark_read_client is None:
+            self._lark_read_client = LarkReadClient()
+        return self._lark_read_client
 
     def list_candidates(
         self,
@@ -8476,6 +8528,667 @@ class ComplianceWatchService:
             )
         return self.certification_project_detail(project_id)
 
+    @staticmethod
+    def _checklist_asset_id(source_key: str) -> str:
+        return stable_id("cwcheckasset", source_key)
+
+    def _checklist_asset_spec(self, asset_id: str) -> dict[str, Any]:
+        spec = next(
+            (
+                candidate
+                for candidate in CHECKLIST_ASSET_SPECS
+                if self._checklist_asset_id(candidate["source_key"]) == asset_id
+            ),
+            None,
+        )
+        if spec is None:
+            raise KeyError("checklist_asset_not_found")
+        return spec
+
+    @staticmethod
+    def _checklist_source_content_fingerprint(
+        asset_id: str,
+        rows: list[dict[str, Any]],
+    ) -> str:
+        payload = {
+            "asset_id": asset_id,
+            "rows": rows,
+        }
+        return hashlib.sha256(json_dump(payload).encode("utf-8")).hexdigest()
+
+    def _checklist_asset_catalog_item(
+        self,
+        spec: dict[str, Any],
+        source: Optional[dict[str, Any]],
+    ) -> dict[str, Any]:
+        asset_id = self._checklist_asset_id(spec["source_key"])
+        availability = "unavailable"
+        availability_reason = "当前固定资料目录中找不到这份原件。"
+        row_browsing_available = False
+        if source is not None and not spec["row_contract"]:
+            availability = "metadata_only"
+            availability_reason = "已找到原始资料入口，但当前没有可安全逐项读取的字段合同。"
+        elif source is not None:
+            observed_fields = source["observed_fields"]
+            if (
+                source["health_status"] == "healthy"
+                and source["field_snapshot_status"] == "api_verified"
+                and tuple(observed_fields) == CHECKLIST_FIELDS
+            ):
+                availability = "ready"
+                availability_reason = "当前 7 列字段合同已核验，可只读浏览历史原件。"
+                row_browsing_available = True
+            else:
+                availability = "needs_review"
+                availability_reason = "当前字段或资料状态已变化，需要重新核对后才能逐项浏览。"
+
+        return {
+            "asset_id": asset_id,
+            "title": spec["title"],
+            "stage": spec["stage"],
+            "asset_type": "historical_original",
+            "availability": availability,
+            "availability_reason": availability_reason,
+            "row_browsing_available": row_browsing_available,
+            "expected_item_count": spec["expected_item_count"],
+            "field_names": list(CHECKLIST_FIELDS) if spec["row_contract"] else [],
+            "source_url": source["source_url"] if source is not None else None,
+            "source_checked_at": source["latest_observed_at"] if source is not None else None,
+            "source_modified_at": source["latest_source_modified_at"] if source is not None else None,
+            "relationship_note": spec["relationship_note"],
+            "template_status": "not_promoted",
+        }
+
+    def _checklist_source_states(self) -> dict[str, dict[str, Any]]:
+        """Load only the four allowlisted source states and current field contracts."""
+
+        source_keys = tuple(spec["source_key"] for spec in CHECKLIST_ASSET_SPECS)
+        placeholders = ",".join("?" for _ in source_keys)
+        rows = self.database.query(
+            f"""
+            SELECT r.source_id,r.source_key,r.health_status,r.field_snapshot_status,
+                   r.source_url,r.latest_observed_at,r.latest_source_modified_at,
+                   v.source_locator_json,snapshot.field_schema_json
+            FROM structured_source_registry AS r
+            JOIN structured_source_versions AS v
+              ON v.source_id=r.source_id AND v.version_no=r.current_version
+            LEFT JOIN structured_source_field_snapshots AS snapshot
+              ON snapshot.snapshot_id=(
+                  SELECT current_snapshot.snapshot_id
+                  FROM structured_source_field_snapshots AS current_snapshot
+                  WHERE current_snapshot.source_id=r.source_id
+                    AND current_snapshot.source_version_no=r.current_version
+                  ORDER BY current_snapshot.verified_at DESC,
+                           current_snapshot.created_at DESC,
+                           current_snapshot.snapshot_id DESC
+                  LIMIT 1
+              )
+            WHERE r.source_key IN ({placeholders})
+            """,
+            source_keys,
+        )
+        result: dict[str, dict[str, Any]] = {}
+        for row in rows:
+            field_schema = json_load(row.pop("field_schema_json", None), [])
+            source_locator = json_load(row.pop("source_locator_json", None), {})
+            result[str(row["source_key"])] = {
+                **row,
+                "source_locator": source_locator,
+                "observed_fields": [
+                    field["name"]
+                    for field in field_schema
+                    if isinstance(field, dict) and isinstance(field.get("name"), str)
+                ],
+            }
+        return result
+
+    def _manifest_source_for_locator(
+        self,
+        source_key: str,
+        current_locator: dict[str, Any],
+        *,
+        missing_message: str,
+        mismatch_message: str,
+    ) -> tuple[dict[str, Any], list[dict[str, Any]], int]:
+        """Resolve one owner-only source and require its current locator to match."""
+
+        sources = load_manifest(
+            self.paths.private_root / "structured-sources.v1.json"
+        )
+        source_index = next(
+            (
+                index
+                for index, source in enumerate(sources)
+                if source["source_key"] == source_key
+            ),
+            -1,
+        )
+        if source_index < 0:
+            raise ValueError(missing_message)
+        manifest_source = sources[source_index]
+        expected_locator = {
+            "url": manifest_source["source_url"],
+            **manifest_source.get("locator", {}),
+        }
+        if current_locator != expected_locator:
+            raise ValueError(mismatch_message)
+        return manifest_source, sources, source_index
+
+    def checklist_assets(self) -> dict[str, Any]:
+        """Return the fixed public Checklist catalog without live business rows."""
+
+        sources = self._checklist_source_states()
+        items = [
+            self._checklist_asset_catalog_item(spec, sources.get(spec["source_key"]))
+            for spec in CHECKLIST_ASSET_SPECS
+        ]
+        return {
+            "items": items,
+            "total": len(items),
+            "summary": {
+                "row_browsable": sum(
+                    1 for item in items if item["row_browsing_available"]
+                ),
+                "metadata_only": sum(
+                    1 for item in items if item["availability"] == "metadata_only"
+                ),
+                "needs_review": sum(
+                    1
+                    for item in items
+                    if item["availability"] == "needs_review"
+                ),
+                "unavailable": sum(
+                    1 for item in items if item["availability"] == "unavailable"
+                ),
+            },
+            "generated_at": now_iso(),
+            "boundary": {
+                "fixed_allowlist_only": True,
+                "live_rows_included": False,
+                "historical_originals_only": True,
+                "automatic_template_promotion": False,
+                "project_execution_enabled": False,
+                "upstream_write": False,
+                "external_write": False,
+                "business_values_persisted": False,
+            },
+        }
+
+    def checklist_asset_detail(
+        self,
+        asset_id: str,
+        *,
+        client: Optional[LarkReadClient] = None,
+    ) -> dict[str, Any]:
+        """Read one fixed Checklist Sheet live without persisting returned rows."""
+
+        spec = self._checklist_asset_spec(asset_id)
+
+        source = self._checklist_source_states().get(spec["source_key"])
+        asset = self._checklist_asset_catalog_item(spec, source)
+        boundary = {
+            "fixed_allowlist_only": True,
+            "live_read_only": True,
+            "max_rows": 100,
+            "historical_original": True,
+            "automatic_template_promotion": False,
+            "project_execution_enabled": False,
+            "source_tokens_exposed": False,
+            "raw_cells_exposed": False,
+            "upstream_write": False,
+            "external_write": False,
+            "business_values_persisted": False,
+        }
+        if not asset["row_browsing_available"] or source is None:
+            return {
+                "asset": asset,
+                "rows": [],
+                "summary": {
+                    "total_items": 0,
+                    "expected_item_count": spec["expected_item_count"],
+                    "item_count_matches_expected": False,
+                    "filled_status_count": 0,
+                    "blank_status_count": 0,
+                    "domains": [],
+                    "modules": [],
+                    "status_values": [],
+                    "warnings": ["row_browsing_unavailable"],
+                },
+                "receipt": {
+                    "status": "not_read",
+                    "row_count": 0,
+                    "field_count": 0,
+                    "hidden_value_count": 0,
+                    "truncated_value_count": 0,
+                    "read_at": now_iso(),
+                    "has_more": False,
+                    "content_fingerprint": None,
+                },
+                "boundary": boundary,
+            }
+
+        manifest_source, _, _ = self._manifest_source_for_locator(
+            spec["source_key"],
+            source["source_locator"],
+            missing_message="当前 Checklist 原件不在 owner-only 固定清单中",
+            mismatch_message="Checklist 原件清单尚未登记到当前版本，请先运行唯一入口登记命令",
+        )
+        reader = client or self._lark_reader()
+        live = reader.read_checklist_rows(
+            manifest_source,
+            expected_fields=list(CHECKLIST_FIELDS),
+        )
+        if (
+            live.get("fields") != list(CHECKLIST_FIELDS)
+            or not isinstance(live.get("rows"), list)
+            or live.get("has_more") is not False
+        ):
+            raise LarkReadError("checklist_live_contract_invalid")
+        keys = (
+            "domain",
+            "module",
+            "owner",
+            "preparation_item",
+            "completion_detail",
+            "completion_status",
+            "attachment_or_link",
+        )
+        rows: list[dict[str, Any]] = []
+        service_hidden_value_count = 0
+        for item in live["rows"]:
+            if not isinstance(item, dict) or not isinstance(item.get("row_number"), int):
+                raise LarkReadError("checklist_live_row_invalid")
+            values = item.get("values")
+            if (
+                not isinstance(values, list)
+                or len(values) != len(CHECKLIST_FIELDS)
+                or any(not isinstance(value, str) for value in values)
+            ):
+                raise LarkReadError("checklist_live_row_invalid")
+            safe_values = [safe_excerpt(value, 500) for value in values[:6]]
+            attachment = safe_excerpt(values[6], 500)
+            if attachment:
+                if attachment != "请回原始资料查看":
+                    service_hidden_value_count += 1
+                attachment = "请回原始资料查看"
+            safe_values.append(attachment)
+            row = dict(zip(keys, safe_values))
+            rows.append(
+                {
+                    "item_id": stable_id(
+                        "cwcheckitem",
+                        asset_id,
+                        item["row_number"],
+                        row["preparation_item"],
+                    ),
+                    "position": len(rows) + 1,
+                    **row,
+                }
+            )
+
+        expected_count = spec["expected_item_count"]
+        filled_status_count = sum(1 for row in rows if row["completion_status"])
+        warnings: list[str] = []
+        if expected_count is not None and len(rows) != expected_count:
+            warnings.append("item_count_changed")
+        if rows and filled_status_count == 0:
+            warnings.append("status_values_unfilled")
+
+        def options(field: str) -> list[str]:
+            return sorted(
+                {
+                    safe_excerpt(row[field], 120)
+                    for row in rows
+                    if row[field]
+                },
+                key=str.casefold,
+            )[:50]
+
+        content_fingerprint = self._checklist_source_content_fingerprint(
+            asset_id,
+            rows,
+        )
+        return {
+            "asset": asset,
+            "rows": rows,
+            "summary": {
+                "total_items": len(rows),
+                "expected_item_count": expected_count,
+                "item_count_matches_expected": (
+                    expected_count is not None and len(rows) == expected_count
+                ),
+                "filled_status_count": filled_status_count,
+                "blank_status_count": len(rows) - filled_status_count,
+                "domains": options("domain"),
+                "modules": options("module"),
+                "status_values": options("completion_status"),
+                "warnings": warnings,
+            },
+            "receipt": {
+                "status": "success",
+                "row_count": len(rows),
+                "field_count": len(CHECKLIST_FIELDS),
+                "hidden_value_count": (
+                    int(live["hidden_value_count"]) + service_hidden_value_count
+                ),
+                "truncated_value_count": int(live["truncated_value_count"]),
+                "read_at": live["observed_at"],
+                "has_more": bool(live["has_more"]),
+                "content_fingerprint": content_fingerprint,
+            },
+            "boundary": boundary,
+        }
+
+    def checklist_template_drafts(
+        self,
+        *,
+        limit: int = 100,
+        offset: int = 0,
+    ) -> dict[str, Any]:
+        total = int(
+            self.database.scalar("SELECT COUNT(*) FROM checklist_template_drafts")
+            or 0
+        )
+        rows = self.database.query(
+            """
+            SELECT draft_id,source_asset_id,title,purpose,intended_stage,scope_note,
+                   source_asset_title,maintainer_role,item_count,status,created_by,current_version,
+                   created_at,updated_at
+            FROM checklist_template_drafts
+            ORDER BY updated_at DESC,draft_id
+            LIMIT ? OFFSET ?
+            """,
+            (limit, offset),
+        )
+        return {
+            "items": [self._checklist_template_draft_summary(row) for row in rows],
+            "total": total,
+            "limit": limit,
+            "offset": offset,
+            "boundary": self._checklist_template_draft_boundary(),
+        }
+
+    def checklist_template_draft(self, draft_id: str) -> dict[str, Any]:
+        row = self.database.one(
+            """
+            SELECT * FROM checklist_template_drafts WHERE draft_id=?
+            """,
+            (draft_id,),
+        )
+        if not row:
+            raise KeyError("checklist_template_draft_not_found")
+        items = json_load(row["items_json"], [])
+        if not isinstance(items, list):
+            items = []
+        return {
+            "draft": self._checklist_template_draft_summary(row),
+            "items": items,
+            "boundary": self._checklist_template_draft_boundary(),
+        }
+
+    def _checklist_template_draft_summary(
+        self,
+        row: dict[str, Any],
+    ) -> dict[str, Any]:
+        return {
+            "draft_id": row["draft_id"],
+            "source_asset_id": row["source_asset_id"],
+            "source_asset_title": (
+                str(row.get("source_asset_title") or "历史 Checklist 原件")
+            ),
+            "title": row["title"],
+            "purpose": row["purpose"],
+            "intended_stage": row["intended_stage"],
+            "scope_note": row["scope_note"],
+            "maintainer_role": row["maintainer_role"],
+            "item_count": int(row["item_count"]),
+            "status": row["status"],
+            "created_by": row["created_by"],
+            "current_version": int(row["current_version"]),
+            "created_at": row["created_at"],
+            "updated_at": row["updated_at"],
+        }
+
+    @staticmethod
+    def _checklist_template_draft_boundary() -> dict[str, bool]:
+        return {
+            "local_private_draft": True,
+            "source_original_modified": False,
+            "historical_owner_copied": False,
+            "historical_execution_state_copied": False,
+            "attachment_copied": False,
+            "published": False,
+            "approved": False,
+            "project_copy_created": False,
+            "execution_enabled": False,
+            "upstream_write": False,
+            "external_write": False,
+        }
+
+    def create_checklist_template_draft(
+        self,
+        asset_id: str,
+        *,
+        source_content_fingerprint: str,
+        selected_item_ids: list[str],
+        title: str,
+        purpose: str,
+        intended_stage: str,
+        scope_note: str,
+        maintainer_role: str,
+        actor: str,
+        reason: str,
+        confirm_selected_items_reviewed: bool,
+        acknowledge_draft_only: bool,
+        client: Optional[LarkReadClient] = None,
+    ) -> dict[str, Any]:
+        if not confirm_selected_items_reviewed or not acknowledge_draft_only:
+            raise ValueError("保存模板草稿前必须完成两项人工确认")
+        if not re.fullmatch(r"[0-9a-f]{64}", source_content_fingerprint):
+            raise ValueError("原件内容校验值无效，请刷新后重试")
+        if not 1 <= len(selected_item_ids) <= 100:
+            raise ValueError("请选择 1–100 个检查项")
+        if any(
+            not re.fullmatch(r"cwcheckitem_[0-9a-f]{20}", item_id)
+            for item_id in selected_item_ids
+        ):
+            raise ValueError("检查项引用格式无效")
+        if len(set(selected_item_ids)) != len(selected_item_ids):
+            raise ValueError("选择的检查项不能重复")
+
+        cleaned = {
+            "title": safe_excerpt(title, 160).strip(),
+            "purpose": safe_excerpt(purpose, 1200).strip(),
+            "intended_stage": safe_excerpt(intended_stage, 80).strip(),
+            "scope_note": safe_excerpt(scope_note, 1200).strip(),
+            "maintainer_role": safe_excerpt(maintainer_role, 160).strip(),
+            "actor": safe_excerpt(actor, 120).strip(),
+            "reason": safe_excerpt(reason, 1000).strip(),
+        }
+        minimum_lengths = {
+            "title": 4,
+            "purpose": 8,
+            "intended_stage": 2,
+            "scope_note": 8,
+            "maintainer_role": 2,
+            "actor": 2,
+            "reason": 4,
+        }
+        missing = [
+            field
+            for field, minimum in minimum_lengths.items()
+            if len(cleaned[field]) < minimum
+        ]
+        if missing:
+            raise ValueError("模板草稿信息不完整：" + "、".join(missing))
+
+        request_payload = {
+            "source_asset_id": asset_id,
+            "source_content_fingerprint": source_content_fingerprint,
+            "selected_item_ids": sorted(selected_item_ids),
+            "title": cleaned["title"],
+            "purpose": cleaned["purpose"],
+            "intended_stage": cleaned["intended_stage"],
+            "scope_note": cleaned["scope_note"],
+            "maintainer_role": cleaned["maintainer_role"],
+        }
+        request_hash = hashlib.sha256(
+            json_dump(request_payload).encode("utf-8")
+        ).hexdigest()
+        replay = self.database.one(
+            "SELECT draft_id FROM checklist_template_drafts WHERE request_hash=?",
+            (request_hash,),
+        )
+        if replay:
+            return self.checklist_template_draft(str(replay["draft_id"]))
+
+        current = self.checklist_asset_detail(asset_id, client=client)
+        if current["receipt"]["status"] != "success":
+            raise ValueError("当前原件不可逐项读取，不能整理模板草稿")
+        if not current["summary"]["item_count_matches_expected"]:
+            raise ValueError("原件检查项数量已变化，请先核对原件")
+        current_fingerprint = current["receipt"]["content_fingerprint"]
+        if source_content_fingerprint != current_fingerprint:
+            raise ValueError("原件内容已变化，请刷新并重新核对所选检查项")
+
+        selected = set(selected_item_ids)
+        current_by_id = {row["item_id"]: row for row in current["rows"]}
+        unknown = sorted(selected - current_by_id.keys())
+        if unknown:
+            raise ValueError("所选检查项已变化，请刷新并重新选择")
+        items = [
+            {
+                "source_item_id": row["item_id"],
+                "source_position": row["position"],
+                "domain": row["domain"],
+                "module": row["module"],
+                "check_item": row["preparation_item"],
+            }
+            for row in current["rows"]
+            if row["item_id"] in selected
+        ]
+        payload = {
+            "source_asset_id": asset_id,
+            "source_content_fingerprint": current_fingerprint,
+            "title": cleaned["title"],
+            "purpose": cleaned["purpose"],
+            "intended_stage": cleaned["intended_stage"],
+            "scope_note": cleaned["scope_note"],
+            "maintainer_role": cleaned["maintainer_role"],
+            "items": items,
+        }
+        content_hash = hashlib.sha256(json_dump(payload).encode("utf-8")).hexdigest()
+        draft_id = stable_id("cwcheckdraft", asset_id, content_hash)
+        source_asset_title = str(current["asset"]["title"])
+        timestamp = now_iso()
+
+        with self.database.transaction() as connection:
+            existing = connection.execute(
+                """
+                SELECT draft_id FROM checklist_template_drafts
+                WHERE source_asset_id=? AND content_hash=?
+                """,
+                (asset_id, content_hash),
+            ).fetchone()
+            if existing:
+                draft_id = str(existing["draft_id"])
+            else:
+                items_json = json_dump(items)
+                connection.execute(
+                    """
+                    INSERT INTO checklist_template_drafts(
+                        draft_id,source_asset_id,source_asset_title,request_hash,
+                        source_content_fingerprint,title,
+                        purpose,intended_stage,scope_note,maintainer_role,items_json,
+                        item_count,content_hash,status,created_by,reason,current_version,
+                        created_at,updated_at
+                    ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                    """,
+                    (
+                        draft_id,
+                        asset_id,
+                        source_asset_title,
+                        request_hash,
+                        current_fingerprint,
+                        cleaned["title"],
+                        cleaned["purpose"],
+                        cleaned["intended_stage"],
+                        cleaned["scope_note"],
+                        cleaned["maintainer_role"],
+                        items_json,
+                        len(items),
+                        content_hash,
+                        "draft",
+                        cleaned["actor"],
+                        cleaned["reason"],
+                        1,
+                        timestamp,
+                        timestamp,
+                    ),
+                )
+                version_id = stable_id("cwcheckdraftv", draft_id, 1, content_hash)
+                connection.execute(
+                    """
+                    INSERT INTO checklist_template_draft_versions(
+                        draft_version_id,draft_id,version_no,source_asset_id,source_asset_title,
+                        source_content_fingerprint,title,purpose,intended_stage,
+                        scope_note,maintainer_role,items_json,item_count,content_hash,
+                        status,changed_by,reason,created_at
+                    ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                    """,
+                    (
+                        version_id,
+                        draft_id,
+                        1,
+                        asset_id,
+                        source_asset_title,
+                        current_fingerprint,
+                        cleaned["title"],
+                        cleaned["purpose"],
+                        cleaned["intended_stage"],
+                        cleaned["scope_note"],
+                        cleaned["maintainer_role"],
+                        items_json,
+                        len(items),
+                        content_hash,
+                        "draft",
+                        cleaned["actor"],
+                        cleaned["reason"],
+                        timestamp,
+                    ),
+                )
+                self.database.audit(
+                    stable_id("cwaudit", "checklist_template_draft_created", draft_id),
+                    "checklist_template_draft_created",
+                    cleaned["actor"],
+                    "checklist_template_draft",
+                    draft_id,
+                    {},
+                    {
+                        "status": "draft",
+                        "version_no": 1,
+                        "item_count": len(items),
+                    },
+                    {
+                        "source_asset_id": asset_id,
+                        "source_content_fingerprint": current_fingerprint,
+                        "content_hash": content_hash,
+                        "reason_hash": hashlib.sha256(
+                            cleaned["reason"].encode("utf-8")
+                        ).hexdigest(),
+                        "historical_owner_copied": False,
+                        "historical_execution_state_copied": False,
+                        "attachment_copied": False,
+                        "published": False,
+                        "project_copy_created": False,
+                        "execution_enabled": False,
+                        "upstream_write": False,
+                        "external_write": False,
+                    },
+                    connection=connection,
+                )
+        return self.checklist_template_draft(draft_id)
+
     def list_structured_sources(
         self,
         *,
@@ -8594,23 +9307,12 @@ class ComplianceWatchService:
         source_id: str,
     ) -> tuple[dict[str, Any], list[dict[str, Any]], int]:
         detail = self.structured_source_detail(source_id)
-        manifest_path = self.paths.private_root / "structured-sources.v1.json"
-        sources = load_manifest(manifest_path)
-        source_key = detail["source"]["source_key"]
-        source_index = next(
-            (index for index, item in enumerate(sources) if item["source_key"] == source_key),
-            -1,
+        _, sources, source_index = self._manifest_source_for_locator(
+            detail["source"]["source_key"],
+            detail["versions"][0]["source_locator"],
+            missing_message="当前结构化来源不在 owner-only 固定清单中",
+            mismatch_message="结构化来源清单尚未登记到当前版本，请先运行唯一入口登记命令",
         )
-        if source_index < 0:
-            raise ValueError("当前结构化来源不在 owner-only 固定清单中")
-        manifest_source = sources[source_index]
-        current_locator = detail["versions"][0]["source_locator"]
-        expected_locator = {
-            "url": manifest_source["source_url"],
-            **manifest_source.get("locator", {}),
-        }
-        if current_locator != expected_locator:
-            raise ValueError("结构化来源清单尚未登记到当前版本，请先运行唯一入口登记命令")
         return detail, sources, source_index
 
     @staticmethod
@@ -8636,7 +9338,7 @@ class ComplianceWatchService:
         source = sources[source_index]
         if self._has_sheet_locator(source):
             raise ValueError("当前来源已经有稳定子表定位，无需重新选择")
-        reader = client or LarkReadClient()
+        reader = client or self._lark_reader()
         live = reader.sheet_locator_candidates(source, source_id=source_id)
         return {
             "source_id": source_id,
@@ -8695,7 +9397,7 @@ class ComplianceWatchService:
 
         detail, sources, source_index = self._structured_source_manifest_state(source_id)
         source = sources[source_index]
-        reader = client or LarkReadClient()
+        reader = client or self._lark_reader()
         live = reader.sheet_locator_candidates(source, source_id=source_id)
         selected = next(
             (item for item in live["items"] if item["candidate_ref"] == candidate_ref),
@@ -9344,7 +10046,7 @@ class ComplianceWatchService:
         if any(not field_map.get(field) for field in cleaned_fields):
             raise ValueError("即时记录预览只能读取已确认语义映射的字段")
 
-        reader = client or LarkReadClient()
+        reader = client or self._lark_reader()
         raw = reader.preview_records(
             {
                 "source_id": source_id,

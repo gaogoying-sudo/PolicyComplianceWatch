@@ -9,7 +9,8 @@
 当前人用入口：
 
 - **法规检索**：按国家、市场、认证项目或标准号查当前版本和官方来源；
-- **认证经验库**：查设计 Checklist、测试整改、报告证书、审厂一致性和历史案例；
+- **Checklist 原件**：直接浏览 DVT、DVT2、EVT-2 历史检查项并回到原文；
+- **经验检索**：查测试整改、报告证书、审厂一致性和历史案例；
 - **认证项目**：看负责人、下一步、当前卡点、测试、整改和待签事项。
 
 ## 快速开始
@@ -80,6 +81,8 @@ python3 scripts/run_certification_refresh.py compliance-watch prune-backups \
 启动后访问：
 
 - 监管总览：`http://127.0.0.1:8765/compliance-watch/overview`
+- Checklist 原件：`http://127.0.0.1:8765/compliance-watch/checklists`
+- Checklist 模板草稿：`http://127.0.0.1:8765/compliance-watch/checklist-templates`
 - 法规周摘要：`http://127.0.0.1:8765/compliance-watch/digests/weekly`
 - 认证接管台：`http://127.0.0.1:8765/compliance-watch/certification-intake`
 - 系统运营健康：`http://127.0.0.1:8765/compliance-watch/system/operations`
@@ -87,13 +90,17 @@ python3 scripts/run_certification_refresh.py compliance-watch prune-backups \
 
 系统运营健康页实时只读汇总连接器覆盖、结构化来源核验、最近运行、备份保护和上游/外部副作用边界；原 Stitch 演示稿中的 uptime、AI token 吞吐和云数据库连接数没有本机事实源，因此不进入产品。
 
+Checklist 原件目录固定覆盖 `04.Checklist`、DVT、DVT2 和 EVT-2，不再依靠通用搜索排序推断资产数量。DVT、DVT2、EVT-2 当前各 42 项，可按关键词、领域、模块和完成状态临时只读浏览；附件地址与复杂值不会进入普通页面，行内容不落数据库、不写飞书，也不会自动升级为正式模板或项目执行副本。边界与失败语义见 [ADR-025](docs/decisions/ADR-025-ephemeral-checklist-original-browsing.md)。
+
+P3 第一条经验治理切片允许责任人从当前可浏览原件勾选检查项，人工填写用途、阶段、适用范围和维护角色，并保存为 owner-only 本机模板草稿。提交时服务端重新只读原件并校验内容是否变化；草稿只保留领域、模块和检查项，不复制历史负责人、完成情况、完成状态或附件。当前只提供草稿目录和详情回放，没有模板审核/发布、项目副本、执行或放行能力。决定与边界见 [ADR-026](docs/decisions/ADR-026-source-bound-local-checklist-template-drafts.md)。
+
 当前可体验认证候选工作簇筛选/最多三项只读比较/详情/晋升阻断、绑定候选证据快照的试点确认草稿、显式双确认的本机项目建档、认证项目列表/详情、项目级证据线索池、结构化记录快照的项目范围采用/驳回、G0–G6 四维状态、九签字和开放风险骨架、法规来源候选审核、来源/监控目标维护、配置版本、暂停/恢复、真实测试抓取预览、快照 Diff、人工研判、本地通知审核/固定目标 Outbox/独立范围审批/blocked 发送前复核、人工法规周摘要、标准/版本/条款/解释只读证据链、标准版本证据覆盖比较、结构化业务来源注册/API 字段核验/映射版本、既有 Knowledge Hub/工作管理事实层的只读知识检索、运行 receipt 列表与独立脱敏回放页，以及真实本机备份占用、保护原因、保留策略和人工删除候选预览。法规周摘要按周聚合真实变化、通知审核和运行状态，演练/误报/未研判事件固定不可选；人工最多选择五项并显式调序，服务端生成稳定内容哈希，但不自动排名、不持久化预览、不提供发送端点。通知 Outbox 只能从获批的非演练正文和固定 allowlist 目标建立，目标/范围审核与正文审核分离；当前仅有 `local_preview`，preflight 固定记录阻断原因、`external_write=0` 和 `readback=not_attempted`，没有 dispatch 路由。认证接管列表直接显示可回放样本数、候选特异文档总数与可读数，并允许用服务端白名单筛选“有候选特异文档 / 仅消息线索”；这只用于缩小人工核对范围，不生成评分或推荐。候选比较继续回放既有 API 的证据密度、近期性、方向覆盖和阻断条件；候选文档还必须在方向相交之外命中候选标题标识或非通用命中词，避免把全局认证资料重复显示为每个候选的特异证据。每张比较卡直接展开最多两份候选特异文档、原始回链和匹配依据；没有匹配时显示证据缺口而不推断资料不存在。筛选与比较选择保留在 URL 中，不生成综合分、不自动推荐、不写领域库。标准版本比较只对齐现有版本元数据与本机 `clause_ref` 索引；一侧索引缺失时明确阻断“新增/删除”判断，不生成法规变化或产品影响结论。项目证据池可由人工从知识检索、结构化飞书来源的不可变映射版本或 HTTPS 原文建立稳定引用；服务端重新解析脱敏 `source_ref`，不保存本机路径、上游主键或正文，且项目级关联不会批准 Gate、完成签字、创建风险或发送通知。知识/结构化引用当前只到知识块或映射版本；最小记录证据快照可在项目详情经双确认人工采用或驳回并保存不可变处置版本，但只形成项目范围关系，不能用于 Gate、签字或风险控制证据门，这些控制动作继续只接受 HTTPS 原始来源。认证接管台直接读取 owner-only 候选盘点，使用哈希候选键并隐藏原始群/消息 ID 字段；试点草稿只写本机私有库并保留不可变版本与审计，草稿本身不会创建项目。只有当前候选快照、草稿版本、项目负责人、确认人/原因和两项显式确认全部满足时才可建立本机项目；建档后 7 个 Gate 全部未评估、9 个签字点全部未分配、0 自动风险，`reported_gate` 不等于批准。草稿保存使用候选快照 hash 与版本双重并发门；证据变化后必须显式确认已重新核对，候选从当前投影消失后仍可回放脱敏历史，但不能继续保存。所有外部发送保持关闭，来源实体新增仍从人工接受候选开始，不提供物理删除；标准库中的解释保持草稿状态，且不声明任何公司产品已经适用。结构化来源字段核验只保存字段名/类型/revision/计数；只有责任人在即时预览后显式选择一条记录时，才会把 1–8 个脱敏限长值保存为 owner-only 不可变最小快照。知识检索只返回最小脱敏摘录、稳定引用和可用的原始来源链接，不建立第二套索引。备份保留策略没有默认推荐值或自动调度；未配置时全部备份固定保护，实际删除必须通过当前计划哈希和 CLI 显式确认。
 
 项目详情现可在本机登记版本化人工计划、样机测试计划与运行、不符合项和人工确认风险，受控推进风险升级/关闭/重开，分配或记录技术签字，并准备或决定 Gate。测试计划绑定当前配置基线、G2/G3、样机、依据、最差工况、排期和对象级 HTTPS 证据；运行绑定计划执行指纹并记录观察事实与结果。失败或部分通过只形成明确的人工 NCR 后续提示和总览阻断，不自动创建不符合项、生成根因、批准 Gate、完成签字或外发。所有控制动作要求操作人、原因、乐观并发令牌、显式确认和证据硬门；风险关闭必须提交本次 confirmed 证据，重开必须提交新事实证据，Gate 批准还要求前序 Gate 与人工选择的所需签字全部完成。风险转换和 Gate 决定均保留不可变履历。本机操作人文本只是审计标签，不是 SSO 或法定电子签名；签字/Gate 撤销仍未开放。
 
 结构化来源详情现提供字段语义人工确认门：只能把当前 API 字段快照中的原字段映射到来源合同声明的标准字段族，草稿/确认绑定来源版本和 schema fingerprint；字段合同变化后旧审核失效并要求显式重核。该审核只写本机私有库，不保存业务单元格、记录 ID 或行 locator，不确认任何业务状态，也不会让内部引用自动进入 Gate、签字或风险证据门。
 
-结构化 Sheet 缺少子表定位时，适配器只在工作簿恰好包含一个合法子表时自动发现并把 `sheet` locator 写入 owner-only 清单；多子表、非法元数据或显式 locator 冲突均保持 fail-closed，不按标题或顺序猜测。当前 12 个来源中 8 个已形成 API 字段合同，另 2 个多子表 Sheet 等待人工定位、2 个 Docx 保持元数据入口；该提升仍只保存字段名、类型、revision 和有限样本形状，不保存子表标题或业务值。
+结构化 Sheet 缺少子表定位时，适配器只在工作簿恰好包含一个合法子表时自动发现并把 `sheet` locator 写入 owner-only 清单；多子表、非法元数据或显式 locator 冲突均保持 fail-closed，不按标题或顺序猜测。当前 16 个来源中 11 个已形成 API 字段合同，另 5 个多子表或文档型来源保持元数据入口；该提升仍只保存字段名、类型、revision 和有限样本形状，不保存子表标题或业务值。
 
 对健康、`api_verified` 且字段语义已确认的 Bitable，详情页先提供受控即时记录预览：人工选择 1–8 个已确认字段、1–20 条记录并完成双确认后，服务端重核实时 schema，再只读返回限长脱敏值和绑定该次可见内容的哈希。预览本身不落库。在人工选定一条记录并再次确认最小留存与非放行边界、且选择 `confirmed` 时额外确认“记录归属已核对（尚未关联业务对象）”后，服务端会重新只读拉取同一受限窗口、重算 opaque `cwrecord_*` 和内容哈希并保存一个 `cwrowsnap_*` 最小证据快照；值漂移时固定要求重新预览，浏览器不能提交要持久化的显示值。schema v17 保证同一记录只有一个根和一个当前链头，并阻止更新、删除及 `INSERT OR REPLACE` 绕过；更正只能显式追加 supersedes 关系。schema v18 允许责任人在 active 项目中对当前快照做 `adopted / rejected` 项目范围处置，并以项目并发令牌、双确认和不可变版本保护改判历史；旧快照不会自动继承到新链头。schema v19 只从同一项目已采用、来自不同数据源的当前快照中生成确定性重复候选，并在项目页提供双栏人工解析、回放锚点和不可变履历；值相同不会自动合并，`same_object` 也不会修改或删除任一快照。schema v20 在项目页新增版本化产品配置基线草稿：责任人只能从项目既有型号范围选择适用型号并人工填写硬件、结构、软件、BOM、线束、附件或标签值；已采用快照只作为不可变回放引用，不会自动填入声明值。基线只有 `draft / ready_for_review`，引用后来被驳回或更正时派生为 `partial / stale`，不提供技术接受、量产放行或控制证据资格。原始 record ID、未选字段、复杂对象原值和完整行始终不保存；项目采用、重复解析和配置基线均不能进入 Gate、签字或风险控制证据门。当前真实库的项目、字段语义审核、记录证据快照、项目记录处置、重复解析和配置基线均为 0，因此没有代用户填写、读取、保存、采用、解析或放行真实业务配置。
 
@@ -144,6 +151,8 @@ schema v29 在项目详情新增版本化样机测试计划与运行：排期和
 关键架构决定见 [ADR-001](docs/decisions/ADR-001-read-only-certification-projection.md)、[ADR-002](docs/decisions/ADR-002-compliance-watch-vertical-slice.md)、[ADR-003](docs/decisions/ADR-003-federated-structured-certification-sources.md)、[ADR-004](docs/decisions/ADR-004-controlled-certification-project-establishment.md)、[ADR-005](docs/decisions/ADR-005-fail-closed-project-control-actions.md)、[ADR-006](docs/decisions/ADR-006-controlled-risk-lifecycle.md)、[ADR-007](docs/decisions/ADR-007-opaque-project-evidence-source-refs.md)、[ADR-008](docs/decisions/ADR-008-versioned-structured-source-semantic-mapping-review.md)、[ADR-009](docs/decisions/ADR-009-ephemeral-structured-source-record-preview.md)、[ADR-010](docs/decisions/ADR-010-manual-backup-retention-planning.md)、[ADR-011](docs/decisions/ADR-011-controlled-structured-record-evidence-snapshots.md)、[ADR-012](docs/decisions/ADR-012-controlled-project-record-evidence-disposition.md)、[ADR-013](docs/decisions/ADR-013-human-resolved-cross-source-record-duplicates.md)、[ADR-014](docs/decisions/ADR-014-versioned-project-configuration-baseline-drafts.md)、[ADR-015](docs/decisions/ADR-015-version-bound-configuration-baseline-technical-reviews.md)、[ADR-016](docs/decisions/ADR-016-version-bound-controlled-engineering-artifact-references.md)、[ADR-017](docs/decisions/ADR-017-manual-adjacent-configuration-version-change-assessments.md)、[ADR-018](docs/decisions/ADR-018-version-bound-manual-signoff-support-mapping.md)、[ADR-019](docs/decisions/ADR-019-versioned-technical-signoff-capability-coverage.md)、[ADR-020](docs/decisions/ADR-020-local-notification-outbox-and-dispatch-preflight.md)、[ADR-021](docs/decisions/ADR-021-versioned-manual-certification-project-work-plan.md) 与 [ADR-022](docs/decisions/ADR-022-versioned-manual-project-nonconformity-control.md)。
 
 样机测试计划与运行的版本、证据和副作用边界见 [ADR-023](docs/decisions/ADR-023-versioned-project-test-execution.md)。
+
+人用法规检索与经验产品重心见 [ADR-024](docs/decisions/ADR-024-human-facing-regulatory-search-and-experience-core.md)；固定 Checklist 原件目录与临时只读行浏览见 [ADR-025](docs/decisions/ADR-025-ephemeral-checklist-original-browsing.md)；绑定当前原件的本机模板草稿见 [ADR-026](docs/decisions/ADR-026-source-bound-local-checklist-template-drafts.md)。
 
 ## 验证
 

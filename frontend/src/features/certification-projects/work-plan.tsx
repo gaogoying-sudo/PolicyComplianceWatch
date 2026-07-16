@@ -345,7 +345,7 @@ function WorkItemForm({
       </div>
       {error ? <div className="inline-feedback inline-feedback--error" role="alert">{error}</div> : null}
       <div className="project-control-actions">
-        <span>{item ? `提交绑定项目令牌与行动项 v${item.current_version}` : "提交后建立不可变 v1 履历"}</span>
+        <span>{item ? `将更新行动项第 ${item.current_version + 1} 次记录` : "提交后建立首条修改记录"}</span>
         <button type="button" className="button button--primary" disabled={!canSubmit || pending} onClick={submit}>
           {pending ? "保存中…" : item ? "保存修订" : "建立计划项"}
         </button>
@@ -384,7 +384,7 @@ export function ProjectWorkPlan({
       <div className="panel__header">
         <div>
           <h2>项目行动计划</h2>
-          <p>独立记录 WBS、里程碑、交付物、责任、截止和依赖；完成项不会自动改变 Gate 或技术签字。</p>
+          <p>记录行动、里程碑、交付物、责任人、截止和依赖；完成行动不会自动改变项目阶段或技术签字。</p>
         </div>
         <button className="button button--ghost" type="button" disabled={projectStatus !== "active"} onClick={() => setEditingId((value) => value === "new" ? "" : "new")}>
           <Plus size={15} />建立计划项
@@ -444,7 +444,7 @@ export function ProjectWorkPlan({
                 ) : null}
                 <div className="project-work-item__actions">
                   <details>
-                    <summary>不可变履历 · {item.versions.length}</summary>
+                    <summary>修改历史 · {item.versions.length}</summary>
                     <div>{item.versions.map((version) => <span key={version.work_item_version_id}><strong>v{version.version_no} · {statusLabels[version.status]}</strong><small>{version.changed_by} · {formatDate(version.created_at)}</small></span>)}</div>
                   </details>
                   <button type="button" className="project-manage-button" disabled={projectStatus !== "active" || item.status === "completed" || item.status === "cancelled"} onClick={() => setEditingId((value) => value === item.work_item_id ? "" : item.work_item_id)}><PencilLine size={14} />管理</button>
@@ -457,7 +457,7 @@ export function ProjectWorkPlan({
           ))}
         </div>
       ) : (
-        <EmptyState title="尚无项目行动计划" body="项目建档不自动生成 WBS。由责任人先建立一个明确的下一动作，并核对责任、截止、Gate 与前置依赖。" />
+        <EmptyState title="尚无项目行动计划" body="项目建档不会自动生成行动计划。由责任人先建立一个明确的下一动作，并核对责任、截止、当前阶段与前置依赖。" />
       )}
     </section>
   );

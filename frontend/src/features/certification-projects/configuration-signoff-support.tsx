@@ -12,7 +12,7 @@ import {
   type CertificationProjectConfigurationBaselineSignoffSupportBody,
   type CertificationProjectDetailResponse,
 } from "../../api/client";
-import { ErrorState } from "../../components/ui";
+import { ErrorState, LocalActorHelp } from "../../components/ui";
 
 type Baseline = CertificationProjectDetailResponse["configuration_baselines"][number];
 type Signoff = CertificationProjectDetailResponse["technical_signoffs"][number];
@@ -127,7 +127,7 @@ export function ConfigurationSignoffSupport({
     setError(null);
     const review = baseline.technical_review;
     if (projectStatus !== "active" || !review || review.binding_state !== "current") {
-      setError(new Error("只有 active 项目的当前专业复核可以建立签字支持映射。"));
+      setError(new Error("只有进行中项目的当前专业复核可以建立签字支持关系。"));
       return;
     }
     if (!selectedSignoff) {
@@ -143,7 +143,7 @@ export function ConfigurationSignoffSupport({
       return;
     }
     if (professionalRole.trim().length < 2 || actor.trim().length < 2 || reason.trim().length < 4) {
-      setError(new Error("请填写专业角色、操作人和至少 4 个字符的映射原因。"));
+      setError(new Error("请填写专业角色、操作人和至少 4 个字符的记录原因。"));
       return;
     }
     if (!scopeConfirmed || !boundaryConfirmed) {
@@ -173,7 +173,7 @@ export function ConfigurationSignoffSupport({
         },
       );
       onChanged(updated);
-      onClose(`已记录“${selectedSignoff.signoff_label}”人工支持映射；签字状态与 Gate 未改变`);
+      onClose(`已记录“${selectedSignoff.signoff_label}”支持关系；签字状态与项目阶段未改变`);
     } catch (mutationError) {
       setError(mutationError);
     } finally {
@@ -185,8 +185,8 @@ export function ConfigurationSignoffSupport({
     <section className="project-configuration-signoff-support">
       <header>
         <div>
-          <span><Link2 /><strong>九签字支持映射</strong></span>
-          <small>人工说明当前专业复核可支持的独立签字范围；映射本身不是签字证据或 Gate 决定。</small>
+          <span><Link2 /><strong>专业复核对九签字的支持关系</strong></span>
+          <small>人工说明当前专业复核可以支持哪些独立签字范围；本关系不是正式签字或项目阶段决定。</small>
         </div>
         <button
           className="project-manage-button"
@@ -199,7 +199,7 @@ export function ConfigurationSignoffSupport({
           }
           onClick={onOpen}
         >
-          <Link2 />{baseline.signoff_supports.length ? "建立或更新映射" : "建立人工映射"}
+          <Link2 />{baseline.signoff_supports.length ? "更新支持关系" : "建立支持关系"}
         </button>
       </header>
 
@@ -214,7 +214,7 @@ export function ConfigurationSignoffSupport({
                 </span>
                 <span className={`badge badge--${dispositionTone(support)}`}>
                   {support.binding_state === "stale"
-                    ? "映射已失效"
+                    ? "支持关系已失效"
                     : dispositionLabels[support.support_disposition]}
                 </span>
               </header>
@@ -226,11 +226,11 @@ export function ConfigurationSignoffSupport({
                 <em>{support.mapped_by} · {support.professional_role}</em>
               </div>
               <details>
-                <summary><History />支持映射不可变履历 · {support.versions.length}</summary>
+                <summary><History />支持关系历史 · {support.versions.length}</summary>
                 <ol>
                   {support.versions.map((version) => (
                     <li key={version.support_version_id}>
-                      <strong>映射 v{version.version_no} · {dispositionLabels[version.support_disposition]}</strong>
+                      <strong>第 {version.version_no} 次记录 · {dispositionLabels[version.support_disposition]}</strong>
                       <span>{version.support_scope}</span>
                       <small>限制：{version.limitations} · 专业复核 v{version.review_version_no} · {formatDate(version.created_at)}</small>
                     </li>
@@ -243,7 +243,7 @@ export function ConfigurationSignoffSupport({
       ) : (
         <div className="project-configuration-signoff-support-empty">
           <ShieldCheck />
-          <span><strong>尚无人工支持映射</strong><small>专业复核已单独保留；责任人仍需明确它与九个签字点之间的支持范围和限制。</small></span>
+          <span><strong>尚未说明对九签字的支持关系</strong><small>专业复核已单独保留；责任人仍需明确它与九个签字点之间的支持范围和限制。</small></span>
         </div>
       )}
 
@@ -252,7 +252,7 @@ export function ConfigurationSignoffSupport({
           <header>
             <div>
               <strong>绑定当前专业复核 v{baseline.technical_review?.current_version}</strong>
-              <small>基线或专业复核修订后，本映射自动失效并要求重新核对。</small>
+              <small>基线或专业复核修订后，本支持关系会失效并要求重新核对。</small>
             </div>
             <button type="button" className="button button--ghost" onClick={() => onClose()}>取消</button>
           </header>
@@ -309,23 +309,23 @@ export function ConfigurationSignoffSupport({
           </label>
           <div className="form-grid form-grid--two">
             <label className="form-field"><span>本次专业角色 *</span><input required minLength={2} maxLength={160} value={professionalRole} onChange={(event) => { setProfessionalRole(event.target.value); resetConfirmations(); }} /></label>
-            <label className="form-field"><span>映射人 / 操作人 *</span><input required minLength={2} maxLength={120} value={actor} onChange={(event) => { setActor(event.target.value); resetConfirmations(); }} /><small>本机审计标签，不是登录身份或电子签名。</small></label>
+            <label className="form-field"><span>操作人 *</span><input required minLength={2} maxLength={120} value={actor} onChange={(event) => { setActor(event.target.value); resetConfirmations(); }} /><LocalActorHelp /></label>
           </div>
-          <label className="form-field"><span>映射原因 *</span><input required minLength={4} maxLength={1000} value={reason} onChange={(event) => { setReason(event.target.value); resetConfirmations(); }} placeholder="说明本次建立或改判映射的原因" /></label>
+          <label className="form-field"><span>记录原因 *</span><input required minLength={4} maxLength={1000} value={reason} onChange={(event) => { setReason(event.target.value); resetConfirmations(); }} placeholder="说明本次建立或修改支持关系的原因" /></label>
           <label className="project-control-confirm">
             <input type="checkbox" checked={scopeConfirmed} onChange={(event) => setScopeConfirmed(event.target.checked)} />
             <span><strong>我确认已逐项核对当前专业复核与所选技术签字范围</strong><small>支持范围和限制由责任人人工填写，系统不自动推荐或推断。</small></span>
           </label>
           <label className="project-control-confirm">
             <input type="checkbox" checked={boundaryConfirmed} onChange={(event) => setBoundaryConfirmed(event.target.checked)} />
-            <span><strong>我确认本映射不完成技术签字、不增加签字证据，也不批准 Gate</strong><small>正式签字仍必须由已分配签字人在独立工作台提交结论和对象级证据。</small></span>
+            <span><strong>我确认本支持关系不完成技术签字，也不批准项目阶段</strong><small>正式签字仍必须由已分配签字人单独提交结论和原始资料。</small></span>
           </label>
           {error ? <ErrorState error={error} /> : null}
           <footer>
             <button className="button button--primary" disabled={pending || !scopeConfirmed || !boundaryConfirmed}>
-              <Link2 />{pending ? "正在记录…" : "保存人工支持映射"}
+              <Link2 />{pending ? "正在记录…" : "保存支持关系"}
             </button>
-            <span>项目令牌 {formatDate(projectUpdatedAt)} · 映射版本 {existingSupport?.current_version ?? 0}</span>
+            <span>提交前会再次确认项目和当前支持关系未被其他人改动</span>
           </footer>
         </form>
       ) : null}

@@ -1,6 +1,5 @@
 import {
   Boxes,
-  CheckCircle2,
   ExternalLink,
   FileText,
   History,
@@ -19,9 +18,10 @@ import {
   type CertificationProjectConfigurationBaselineTechnicalReviewBody,
   type CertificationProjectDetailResponse,
 } from "../../api/client";
-import { EmptyState, ErrorState } from "../../components/ui";
+import { EmptyState, ErrorState, LocalActorHelp } from "../../components/ui";
 import { BaselineChangeAssessment } from "./configuration-change-assessment";
 import { ConfigurationSignoffSupport } from "./configuration-signoff-support";
+import { MutationReceipt } from "./shared";
 
 type Baseline = CertificationProjectDetailResponse["configuration_baselines"][number];
 type RecordEvidence = CertificationProjectDetailResponse["structured_record_evidence"][number];
@@ -76,7 +76,7 @@ const controlledArtifactStateLabels: Record<Baseline["controlled_artifact_state"
 };
 
 const evidenceStateLabels: Record<Baseline["evidence_state"], string> = {
-  unlinked: "未关联来源快照",
+  unlinked: "未关联资料记录",
   ready: "当前证据可回放",
   partial: "部分来源已失效",
   stale: "来源已失效",
@@ -161,7 +161,7 @@ function BaselineTechnicalReviewForm({
       baseline.evidence_state !== "ready" ||
       baseline.controlled_artifact_state !== "ready"
     ) {
-      setError(new Error("只有记录快照和受控工程资料均可回放的待复核基线可以记录专业复核。"));
+      setError(new Error("只有资料记录和受控工程资料均可查看的待复核基线可以记录专业复核。"));
       return;
     }
     if (conclusion.trim().length < 8) {
@@ -223,7 +223,7 @@ function BaselineTechnicalReviewForm({
       );
       onChanged(updated);
       onClose(
-        `已记录 ${baseline.baseline_name} 的专业${decision === "accepted" ? "接受" : "驳回"}复核；九签字与 Gate 未改变`,
+        `已记录 ${baseline.baseline_name} 的专业${decision === "accepted" ? "接受" : "驳回"}复核；九个技术签字和项目阶段未改变`,
       );
     } catch (mutationError) {
       setError(mutationError);
@@ -237,7 +237,7 @@ function BaselineTechnicalReviewForm({
       <header>
         <div>
           <strong>专业复核 · 绑定基线 v{baseline.current_version}</strong>
-          <small>结论只对当前不可变版本和当前来源证据有效；修订或证据失效后自动变为 stale。</small>
+          <small>结论只对当前保存版本和当前来源资料有效；修订或资料失效后需要重新复核。</small>
         </div>
         <button type="button" className="button button--ghost" onClick={() => onClose()}>取消</button>
       </header>
@@ -279,14 +279,14 @@ function BaselineTechnicalReviewForm({
       </label>
       <label className="project-control-confirm">
         <input type="checkbox" checked={identityBoundaryConfirmed} onChange={(event) => setIdentityBoundaryConfirmed(event.target.checked)} />
-        <span><strong>我确认本机操作人标签不是 SSO、密码学或法定电子签名</strong><small>在身份授权能力建立前，该记录只作为 owner-only 本机复核履历。</small></span>
+        <span><strong>我确认当前操作人文字只用于本机协作记录</strong><small>它不等于组织身份验证、正式电子签名或法定签字。</small></span>
       </label>
       {error ? <ErrorState error={error} /> : null}
       <footer>
         <button className="button button--primary" disabled={pending || !responsibilityConfirmed || !identityBoundaryConfirmed}>
           <ShieldCheck size={16} />{pending ? "正在记录…" : "记录专业复核"}
         </button>
-        <span>项目令牌 {formatDate(projectUpdatedAt)} · 复核版本 {currentReview?.current_version ?? 0}</span>
+        <span>提交前会再次确认项目和复核内容未被其他人改动</span>
       </footer>
     </form>
   );
@@ -586,7 +586,7 @@ export function ProjectConfigurationBaselines({
       reviewStatus === "ready_for_review" &&
       !cleanedItems.some((item) => item.snapshot_ids.length > 0)
     ) {
-      setError(new Error("标记待复核前，至少关联一份当前且已由项目采用的记录快照。"));
+      setError(new Error("标记待复核前，至少关联一份当前且已由项目采用的资料记录。"));
       return;
     }
     if (
@@ -633,7 +633,7 @@ export function ProjectConfigurationBaselines({
       setReceipt(
         editingBaseline
           ? `配置基线已追加 v${editingBaseline.current_version + 1}；历史版本未覆盖`
-          : "配置基线草稿 v1 已建立；未产生技术放行或外部写入",
+          : "配置基线草稿 v1 已建立；尚未形成技术放行，也不会改动原始资料",
       );
       setFormOpen(false);
       resetForm();
@@ -649,7 +649,7 @@ export function ProjectConfigurationBaselines({
       <div className="panel__header">
         <div>
           <h2>产品配置基线</h2>
-          <p>人工记录项目型号对应的硬件、结构、软件、BOM、线束、附件与标签；来源快照只作回放引用，不自动填值。</p>
+          <p>人工记录项目型号对应的硬件、结构、软件、BOM、线束、附件与标签；来源资料只供核对，不会自动填值。</p>
         </div>
         <button
           className="button button--ghost"
@@ -681,12 +681,7 @@ export function ProjectConfigurationBaselines({
         </div>
       </div>
 
-      {receipt ? (
-        <div className="inline-receipt" role="status" aria-live="polite">
-          <CheckCircle2 />
-          <div><strong>{receipt}</strong><span>项目并发令牌已更新；上游写入与外部发送均为 0。</span></div>
-        </div>
-      ) : null}
+      {receipt ? <MutationReceipt detail="本次更新已保存在本机；不会改动原始资料或发送消息。">{receipt}</MutationReceipt> : null}
 
       {baselines.length ? (
         <div className="project-configuration-list">
@@ -724,7 +719,7 @@ export function ProjectConfigurationBaselines({
               {baseline.evidence_state === "partial" || baseline.evidence_state === "stale" ? (
                 <div className="project-configuration-stale">
                   <TriangleAlert />
-                  <span>关联快照已被驳回或更正；原版本保留，但必须修订并重新核对后才能恢复当前证据状态。</span>
+                  <span>关联资料已被驳回或更正；原记录仍保留，但必须修订并重新核对后才能恢复当前资料状态。</span>
                 </div>
               ) : null}
               <div className="project-configuration-items">
@@ -736,7 +731,7 @@ export function ProjectConfigurationBaselines({
                     {item.note ? <small>{item.note}</small> : null}
                     {item.snapshot_refs.length ? (
                       <span className="project-configuration-ref">
-                        <Link2 />{item.snapshot_refs.length} 份来源快照 · {item.snapshot_refs.every((ref) => ref.eligible) ? "当前可回放" : "需要重核"}
+                        <Link2 />{item.snapshot_refs.length} 份来源资料 · {item.snapshot_refs.every((ref) => ref.eligible) ? "当前可查看" : "需要重核"}
                       </span>
                     ) : null}
                   </div>
@@ -794,7 +789,7 @@ export function ProjectConfigurationBaselines({
                     ))}
                   </div>
                   <details>
-                    <summary><History />专业复核不可变履历 · {baseline.technical_review.versions.length}</summary>
+                    <summary><History />专业复核历史 · {baseline.technical_review.versions.length}</summary>
                     <ol>
                       {baseline.technical_review.versions.map((version) => (
                         <li key={version.review_version_id}>
@@ -850,7 +845,7 @@ export function ProjectConfigurationBaselines({
                 />
               ) : null}
               <details className="project-configuration-history">
-                <summary><History />不可变版本履历 · {baseline.versions.length}</summary>
+                <summary><History />基线修改历史 · {baseline.versions.length}</summary>
                 <ol>
                   {baseline.versions.map((version) => (
                     <li key={version.version_id}>
@@ -867,7 +862,7 @@ export function ProjectConfigurationBaselines({
       ) : !formOpen ? (
         <EmptyState
           title="尚无产品配置基线"
-          body="这是首个 Phase 2 业务对象入口。请由责任人依据受控设计资料人工填写；系统不会从飞书记录快照复制或推断配置值。"
+          body="请由责任人依据受控设计资料人工填写；系统不会从飞书表格记录复制或推断配置值。"
         />
       ) : null}
 
@@ -901,7 +896,7 @@ export function ProjectConfigurationBaselines({
                 onChange={(event) => { setReviewStatus(event.target.value as ReviewStatus); invalidateConfirmation(); }}
               >
                 <option value="draft">草稿</option>
-                <option value="ready_for_review" disabled={adoptedSnapshots.length === 0}>待责任人复核（需当前已采用快照）</option>
+                <option value="ready_for_review" disabled={adoptedSnapshots.length === 0}>待责任人复核（需当前已采用资料）</option>
               </select>
             </label>
           </div>
@@ -971,7 +966,7 @@ export function ProjectConfigurationBaselines({
                     aria-label={`配置项 ${index + 1} 人工声明值`}
                     value={item.declared_value}
                     onChange={(event) => updateItem(item.localKey, { declared_value: event.target.value })}
-                    placeholder="从受控资料核对后人工输入；不会从快照自动填充"
+                    placeholder="从受控资料核对后人工输入；不会自动填充"
                   />
                 </label>
                 <label className="form-field">
@@ -985,26 +980,26 @@ export function ProjectConfigurationBaselines({
                   />
                 </label>
                 <div className="project-configuration-snapshots">
-                  <strong>来源快照引用（可选）</strong>
+                  <strong>关联来源资料（可选）</strong>
                   {adoptedSnapshots.length ? (
                     <div>
-                      {adoptedSnapshots.map((snapshot: RecordEvidence) => (
+                      {adoptedSnapshots.map((snapshot: RecordEvidence, snapshotIndex: number) => (
                         <label key={snapshot.snapshot_id}>
                           <input
                             type="checkbox"
-                            aria-label={`配置项 ${index + 1} 引用快照 ${snapshot.snapshot_id}`}
+                            aria-label={`配置项 ${index + 1} 引用资料 ${snapshotIndex + 1} ${snapshot.source_display_name} ${formatDate(snapshot.created_at)}`}
                             checked={item.snapshot_ids.includes(snapshot.snapshot_id)}
                             onChange={() => toggleSnapshot(item.localKey, snapshot.snapshot_id)}
                           />
                           <span>
-                            <strong>{snapshot.source_display_name}</strong>
+                            <strong>资料 {snapshotIndex + 1} · {snapshot.source_display_name}</strong>
                             <small>{snapshot.cells.length} 个最小字段 · {formatDate(snapshot.created_at)}</small>
                           </span>
                         </label>
                       ))}
                     </div>
                   ) : (
-                    <small>当前没有已由项目采用的记录快照；可以保存草稿，但不能标记为待复核。</small>
+                    <small>当前没有已由项目采用的资料记录；可以保存草稿，但不能标记为待复核。</small>
                   )}
                 </div>
               </fieldset>
@@ -1151,7 +1146,7 @@ export function ProjectConfigurationBaselines({
             <label className="form-field">
               <span>操作人 *</span>
               <input required minLength={2} maxLength={120} value={actor} onChange={(event) => { setActor(event.target.value); invalidateConfirmation(); }} />
-              <small>本机审计标签，不是 SSO 或法定电子签名。</small>
+              <LocalActorHelp />
             </label>
             <label className="form-field">
               <span>保存原因 *</span>
@@ -1160,7 +1155,7 @@ export function ProjectConfigurationBaselines({
           </div>
           <label className="project-control-confirm">
             <input type="checkbox" checked={valuesManuallyEntered} onChange={(event) => setValuesManuallyEntered(event.target.checked)} />
-            <span><strong>我确认所有配置值均由人工核对后录入</strong><small>系统没有从来源快照 cells、检索摘录或 AI 判断自动生成声明值。</small></span>
+            <span><strong>我确认所有配置值均由人工核对后录入</strong><small>系统没有从表格字段、检索摘录或 AI 判断自动生成声明值。</small></span>
           </label>
           <label className="project-control-confirm">
             <input type="checkbox" checked={controlledArtifactsReviewed} onChange={(event) => setControlledArtifactsReviewed(event.target.checked)} />
@@ -1175,7 +1170,7 @@ export function ProjectConfigurationBaselines({
             <button className="button button--primary" disabled={pending || !valuesManuallyEntered || !controlledArtifactsReviewed || !notTechnicalRelease}>
               {pending ? "正在保存…" : editingBaseline ? "追加基线修订" : "建立配置基线草稿"}
             </button>
-            <span>项目令牌 {formatDate(projectUpdatedAt)}</span>
+            <span>提交前会再次确认项目未被其他人改动</span>
           </footer>
         </form>
       ) : null}

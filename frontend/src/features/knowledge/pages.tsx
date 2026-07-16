@@ -11,7 +11,7 @@ import {
   TestTube2,
 } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { api, type KnowledgeSearchResponse } from "../../api/client";
 import { EmptyState, ErrorState, LoadingState, PageHeader } from "../../components/ui";
 import { useResource } from "../../hooks/useResource";
@@ -168,6 +168,7 @@ export function KnowledgeSearchPage() {
         eyebrow="Checklist 与认证经验"
         title="先看已有 Checklist，再找过去怎么做"
         description="直接查看已经沉淀的设计检查、试产验证和认证资料，也可以继续检索测试整改、报告证书、审厂和历史项目经验。"
+        action={<Link className="button button--primary" to="/compliance-watch/checklists"><ListChecks size={16} />浏览 Checklist 原件</Link>}
       />
 
       <div className="knowledge-boundary">

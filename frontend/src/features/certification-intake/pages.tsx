@@ -30,7 +30,7 @@ import {
   type CertificationIntakeReviewBody,
   type CertificationIntakeReviewResponse,
 } from "../../api/client";
-import { EmptyState, ErrorState, LoadingState, PageHeader } from "../../components/ui";
+import { EmptyState, ErrorState, LoadingState, PageHeader, statusLabel } from "../../components/ui";
 import { useResource } from "../../hooks/useResource";
 
 const PAGE_SIZE = 40;
@@ -55,6 +55,16 @@ const signalLabels: Record<string, string> = {
 const documentCoverageLabels: Record<string, string> = {
   specific_documents: "有候选特异文档",
   message_only: "仅消息线索",
+};
+
+const availabilityLabels: Record<string, string> = {
+  healthy: "资料可用",
+  available: "资料可用",
+  partial: "资料可能不完整",
+  degraded: "部分资料受限",
+  missing: "尚缺资料",
+  unavailable: "暂时无法读取",
+  critical: "资料需要先复核",
 };
 
 const fieldLabels: Record<string, string> = {
@@ -356,9 +366,9 @@ export function CertificationIntakePage() {
   return (
     <Page className="page--wide intake-page">
       <PageHeader
-        eyebrow="CERTIFICATION INTAKE · PHASE 1"
-        title="认证接管台"
-        description="把本地同步范围内的高信号群聊与文档候选整理成可审阅工作簇，为人工选择首个试点和建立正式项目台账准备证据。"
+        eyebrow="待整理线索"
+        title="把群聊和文档整理成可确认的项目线索"
+        description="先筛选可能相关的认证事项，对照原始消息和文档，再由人确认哪些应进入正式项目。"
       />
       <IntakeBoundary coverage={data.coverage} />
 
@@ -375,17 +385,17 @@ export function CertificationIntakePage() {
           {data.coverage.upstream_health === "healthy" ? <ShieldCheck /> : <ShieldAlert />}
         </span>
         <div>
-          <strong>首个真实项目尚未选定</strong>
+          <strong>还需要选择并确认首个真实项目</strong>
           <p>
-            候选投影健康门 <b>{data.coverage.upstream_health}</b>（观察于 {observedAt(data.coverage.upstream_health_observed_at)}）；
-            实时连接器 <b>{liveConnector?.status ?? "unavailable"} / {liveConnector?.coverage_status ?? "missing"}</b>
-            （核对于 {observedAt(liveConnector?.checked_at)}）。前者是原始业务门，后者是统一连接器状态；自动晋升仍关闭。
+            线索资料：<b>{availabilityLabels[data.coverage.upstream_health] ?? statusLabel(data.coverage.upstream_health)}</b>（{observedAt(data.coverage.upstream_health_observed_at)}）；
+            当前可读范围：<b>{availabilityLabels[liveConnector?.coverage_status ?? "missing"] ?? statusLabel(liveConnector?.coverage_status)}</b>
+            （{observedAt(liveConnector?.checked_at)}）。资料不全时仍可人工核对已有线索，但不会自动建档。
           </p>
         </div>
         <dl>
-          <div><dt>结构化入口</dt><dd>{data.source_registry.total}</dd></div>
-          <div><dt>API 字段已核验</dt><dd>{data.source_registry.api_verified}</dd></div>
-          <div><dt>映射版本</dt><dd>{data.source_registry.mapping_versions}</dd></div>
+          <div><dt>已登记资料入口</dt><dd>{data.source_registry.total}</dd></div>
+          <div><dt>已核验资料入口</dt><dd>{data.source_registry.api_verified}</dd></div>
+          <div><dt>历史整理记录</dt><dd>{data.source_registry.mapping_versions}</dd></div>
         </dl>
       </section>
 
@@ -466,7 +476,7 @@ export function CertificationIntakePage() {
                         <strong>{candidate.hit_count} 条命中 · {candidate.sample_count} 条样本</strong>
                         <span className="cell-subtitle">候选特异文档 {candidate.ready_specific_document_count}/{candidate.specific_document_count} 份可读</span>
                       </td>
-                      <td><strong>{dateOnly(candidate.latest_hit)}</strong><span className="cell-subtitle">状态 {candidate.evidence_status}</span></td>
+                      <td><strong>{dateOnly(candidate.latest_hit)}</strong><span className="cell-subtitle">{candidate.evidence_status === "candidate" ? "候选线索，待人工确认" : statusLabel(candidate.evidence_status)}</span></td>
                       <td><span className="badge badge--critical">阻断</span><span className="cell-subtitle">等待人工归并</span></td>
                       <td><Link className="row-action" aria-label={`审阅 ${candidate.title}`} to={`/compliance-watch/certification-intake/${encodeURIComponent(candidate.candidate_id)}`}><ArrowUpRight size={15} /></Link></td>
                     </tr>
@@ -480,7 +490,7 @@ export function CertificationIntakePage() {
         )}
         <footer className="intake-pagination">
           <button className="button button--secondary" type="button" disabled={offset === 0} onClick={() => updateParams({ offset: String(Math.max(0, offset - PAGE_SIZE)) })}><ChevronLeft size={15} />上一页</button>
-          <span>生成于 {dateOnly(data.coverage.generated_at)} · 上游只读 · 外部写入 0</span>
+          <span>资料更新于 {dateOnly(data.coverage.generated_at)} · 查看不会修改原始资料</span>
           <button className="button button--secondary" type="button" disabled={offset + data.items.length >= data.total} onClick={() => updateParams({ offset: String(offset + PAGE_SIZE) })}>下一页<ChevronRight size={15} /></button>
         </footer>
       </section>
@@ -526,7 +536,7 @@ export function CertificationIntakeDetailPage() {
                   <li key={`${sample.occurred_at ?? "unknown"}-${index}`}>
                     <span className="intake-evidence-list__rail">{index + 1}</span>
                     <article>
-                      <header><time>{sample.occurred_at || "时间未同步"}</time><span className="badge badge--neutral">{sample.evidence_status}</span></header>
+                      <header><time>{sample.occurred_at || "时间未同步"}</time><span className="badge badge--neutral">{statusLabel(sample.evidence_status)}</span></header>
                       <p>{sample.excerpt}</p>
                       <footer>
                         <div>{sample.categories.map((category) => <CategoryBadge value={category} key={category} />)}</div>
@@ -548,7 +558,7 @@ export function CertificationIntakeDetailPage() {
                     <span><BookOpenCheck size={17} /></span>
                     <div>
                       <strong>{document.title}</strong>
-                      <small>{dateOnly(document.updated_at)} · {document.body_status} · {document.relation_basis === "candidate_title_overlap" ? "候选标题标识重叠" : "候选特异词重叠"}</small>
+                      <small>{dateOnly(document.updated_at)} · {statusLabel(document.body_status)} · {document.relation_basis === "candidate_title_overlap" ? "标题与当前线索相符" : "内容特征与当前线索相符"}</small>
                       <div>{document.categories.map((category) => <CategoryBadge value={category} key={category} />)}</div>
                     </div>
                     {document.source_url ? <a className="row-action" aria-label={`打开 ${document.title}`} href={document.source_url} target="_blank" rel="noreferrer"><ArrowUpRight size={15} /></a> : null}
@@ -564,7 +574,7 @@ export function CertificationIntakeDetailPage() {
             <div className="panel__header"><div><h2>晋升阻断条件</h2><p>全部解除后才能进入正式认证项目台账。</p></div><ShieldAlert size={18} /></div>
             <ul>
               {data.promotion_gate.reasons.map((reason) => (
-                <li key={reason.code}><CircleSlash2 size={15} /><span><strong>{reason.label}</strong><small>{reason.code}</small></span></li>
+                <li key={reason.code}><CircleSlash2 size={15} /><span><strong>{reason.label}</strong></span></li>
               ))}
             </ul>
           </section>
@@ -575,19 +585,19 @@ export function CertificationIntakeDetailPage() {
           </section>
 
           <section className="panel intake-source-readiness">
-            <div className="panel__header"><div><h2>业务来源准备度</h2><p>这是全局入口状态，不代表已绑定到当前工作簇。</p></div><Layers3 size={18} /></div>
+            <div className="panel__header"><div><h2>资料入口情况</h2><p>以下是全部资料入口的当前情况，不代表已经属于本条项目线索。</p></div><Layers3 size={18} /></div>
             <dl>
-              <div><dt>已登记入口</dt><dd>{data.source_registry.total}</dd></div>
-              <div><dt>来源原型</dt><dd>{data.source_registry.archetypes}</dd></div>
-              <div><dt>映射版本</dt><dd>{data.source_registry.mapping_versions}</dd></div>
-              <div><dt>API 字段已核验</dt><dd>{data.source_registry.api_verified}</dd></div>
+              <div><dt>已登记资料入口</dt><dd>{data.source_registry.total}</dd></div>
+              <div><dt>资料类型</dt><dd>{data.source_registry.archetypes}</dd></div>
+              <div><dt>历史整理记录</dt><dd>{data.source_registry.mapping_versions}</dd></div>
+              <div><dt>已核验资料入口</dt><dd>{data.source_registry.api_verified}</dd></div>
             </dl>
-            <Link className="button button--secondary" to="/compliance-watch/system/structured-sources">查看来源合同 <ArrowUpRight size={15} /></Link>
+            <Link className="button button--secondary" to="/compliance-watch/system/structured-sources">查看资料入口 <ArrowUpRight size={15} /></Link>
           </section>
 
           <div className="intake-private-note">
             <ShieldCheck size={17} />
-            <span><strong>本机私有视图</strong>原始群名、最小摘录和来源链接只通过 loopback API 展示；未复制群聊正文，外部写入为 0。</span>
+            <span><strong>敏感资料只在本机展示</strong>只显示核对所需的最小摘录和原始链接；不复制完整群聊，不会修改原始资料。</span>
           </div>
         </aside>
       </div>
@@ -786,24 +796,24 @@ export function CertificationIntakeReviewPage() {
     <Page className="page--wide intake-page">
       <Link className="back-link" to={backTarget}><ArrowLeft size={15} />{backLabel}</Link>
       <PageHeader
-        eyebrow="PILOT REVIEW DRAFT · LOCAL ONLY"
+        eyebrow="试点项目确认"
         title="试点确认草稿"
         description={candidateMissing
-          ? `回放“${data.candidate.title}”上次保存的脱敏历史草稿。候选已不在当前 intake 投影中，本页不能编辑、保存或晋升。`
+          ? `回看“${data.candidate.title}”上次保存的脱敏历史草稿。这条线索已不在当前资料范围中，本页不能编辑、保存或建档。`
           : projectEstablished
-            ? `“${data.candidate.title}”已经建立本机认证项目。草稿和来源快照保持只读，后续从项目控制面继续。`
-            : `为“${data.candidate.title}”明确填写试点选择所需字段。系统不从群聊猜测产品、责任或技术结论；只有显式确认动作才会创建本机项目。`}
+            ? `“${data.candidate.title}”已经建立认证项目。草稿和建档时资料保持只读，后续请从认证项目页继续。`
+            : `为“${data.candidate.title}”填写已经人工核对的产品、型号、市场、当前阶段和资料范围。群聊不会自动推断这些信息；只有明确确认后才会建立项目。`}
       />
 
       <div className="intake-boundary intake-boundary--review">
         <ShieldCheck size={19} />
-        <div><strong>{projectEstablished ? "本机项目已经建立" : "本机私有草稿，不是晋升动作"}</strong><span>{projectEstablished ? "已确认范围转为项目控制记录；Gate 与技术签字仍全部保持未评估，外部写入 0。" : "每次保存绑定当前候选证据快照，形成不可变版本与审计记录；上游写入和外部发送均为 0。"}</span></div>
-        <span className={`badge badge--${projectEstablished ? "success" : "warning"}`}>{projectEstablished ? "已建档" : "正式晋升关闭"}</span>
+        <div><strong>{projectEstablished ? "项目已经建立" : "当前只是本地草稿，尚未建档"}</strong><span>{projectEstablished ? "已确认范围转为项目记录；各阶段与九个技术签字仍全部待评估。" : "每次保存都对应当时的候选资料并保留历史；不会改动原始资料或发送消息。"}</span></div>
+        <span className={`badge badge--${projectEstablished ? "success" : "warning"}`}>{projectEstablished ? "已建档" : "需要人工确认"}</span>
       </div>
 
       <div className="intake-review-grid">
         <form className="form-panel" onSubmit={(event) => { event.preventDefault(); void save("draft"); }}>
-          {candidateMissing ? <div className="intake-archived-notice"><History size={18} /><div><strong>候选已从当前 intake 投影消失</strong><span>以下内容是上次保存的脱敏历史快照，只可回放，不能编辑、保存或晋升。</span></div></div> : null}
+          {candidateMissing ? <div className="intake-archived-notice"><History size={18} /><div><strong>这条线索已不在当前资料范围中</strong><span>以下内容是上次保存的脱敏历史记录，只能查看，不能编辑、保存或建档。</span></div></div> : null}
           <fieldset className="intake-review-fields" disabled={candidateMissing || projectEstablished}>
           <div className="form-section">
             <div className="form-section__title"><span>01</span><div><h2>试点范围</h2><p>只填写人工已经核对的范围；空白字段保持空白。</p></div></div>
@@ -812,11 +822,11 @@ export function CertificationIntakeReviewPage() {
               <label className="form-field"><span>产品型号 *</span><input maxLength={1200} value={draft.product_models} onChange={(event) => update("product_models", event.target.value)} placeholder="多个型号用逗号分隔" /></label>
               <label className="form-field"><span>目标市场 *</span><input maxLength={1200} value={draft.target_markets} onChange={(event) => update("target_markets", event.target.value)} placeholder="例如 EU, CN" /></label>
             </div>
-            {staleReview && !candidateMissing ? <label className="intake-stale-ack"><input type="checkbox" checked={staleAcknowledged} onChange={(event) => setStaleAcknowledged(event.target.checked)} /><span><strong>我已重新打开并核对候选证据</strong><small>确认后才能将草稿从旧快照重新绑定到当前快照；旧/新 hash 与原因会进入本机审计。</small></span></label> : null}
+            {staleReview && !candidateMissing ? <label className="intake-stale-ack"><input type="checkbox" checked={staleAcknowledged} onChange={(event) => setStaleAcknowledged(event.target.checked)} /><span><strong>我已重新打开并核对候选资料</strong><small>确认后才能让草稿使用当前最新资料；旧版内容和本次原因仍会保留。</small></span></label> : null}
           </div>
 
           <div className="form-section">
-            <div className="form-section__title"><span>02</span><div><h2>当前 Gate 与证据边界</h2><p>Gate 是人工报告状态，不推断前序 Gate 已批准。</p></div></div>
+            <div className="form-section__title"><span>02</span><div><h2>当前阶段与资料范围</h2><p>当前 Gate 只是人工报告的阶段，不代表该阶段或前序阶段已批准。</p></div></div>
             <div className="form-grid form-grid--two">
               <label className="form-field"><span>当前 Gate *</span><select value={draft.current_gate} onChange={(event) => update("current_gate", event.target.value as ReviewDraft["current_gate"])}><option value="unassessed">尚未评估</option>{["G0", "G1", "G2", "G3", "G4", "G5", "G6"].map((gate) => <option value={gate} key={gate}>{gate}</option>)}</select></label>
               <label className="form-field"><span>候选项目责任人</span><input maxLength={160} value={draft.project_owner} onChange={(event) => update("project_owner", event.target.value)} placeholder="仅填写已确认人员；可留空" /><small>填写后仍不等于技术签字。</small></label>
@@ -834,7 +844,7 @@ export function CertificationIntakeReviewPage() {
           </fieldset>
 
           {mutationError ? <ErrorState error={mutationError} /> : null}
-          {savedVersion ? <div className="inline-receipt"><CheckCircle2 size={18} /><div><strong>草稿 v{savedVersion} 已保存</strong><span>版本、审计和候选快照绑定已写入本机私有库；外部写入 0。</span></div></div> : null}
+          {savedVersion ? <div className="inline-receipt"><CheckCircle2 size={18} /><div><strong>草稿 v{savedVersion} 已保存</strong><span>本次使用的候选资料和修改历史已保存在本机；不会改动原始资料。</span></div></div> : null}
           <div className="form-actions form-actions--split">
             <span className="intake-review-action-note">“标记为待人工确认”只改变草稿准备状态，不代表已确认，也不创建正式项目。</span>
             <div>{projectEstablished && data.boundary.project_id ? <Link className="button button--primary" to={`/compliance-watch/projects/${encodeURIComponent(data.boundary.project_id)}`}><FolderCheck size={16} />进入认证项目</Link> : <><Link className="button button--ghost" to={backTarget}>{candidateMissing ? "返回认证接管台" : "取消"}</Link><button className="button button--secondary" type="submit" disabled={saveDisabled}><Save size={16} />{pending ? "正在保存…" : "保存草稿"}</button><button className="button button--primary" type="button" disabled={readyDisabled} onClick={() => void save("ready_for_confirmation")}><ClipboardCheck size={16} />标记为待人工确认</button></>}</div>
@@ -843,7 +853,7 @@ export function CertificationIntakeReviewPage() {
 
         <aside className="intake-review-side">
           <section className="panel intake-establish-panel">
-            <div className="panel__header"><div><h2>本机项目建档</h2><p>这是显式、可审计动作；只创建控制骨架，不批准 Gate 或技术签字。</p></div><FolderCheck size={17} /></div>
+            <div className="panel__header"><div><h2>建立认证项目</h2><p>只创建项目范围和后续工作入口；不会批准任何项目阶段或完成技术签字。</p></div><FolderCheck size={17} /></div>
             {projectEstablished && data.boundary.project_id ? (
               <div className="intake-establish-complete"><CheckCircle2 size={18} /><div><strong>项目已经建立</strong><span>草稿已冻结；后续从项目页面查看 G0–G6、九签字和开放风险。</span><Link className="button button--primary" to={`/compliance-watch/projects/${encodeURIComponent(data.boundary.project_id)}`}>进入认证项目</Link></div></div>
             ) : data.selection_gate.local_project_establishment_eligible ? (
@@ -861,9 +871,9 @@ export function CertificationIntakeReviewPage() {
           </section>
 
           <section className="panel intake-review-gate">
-            <div className="panel__header"><div><h2>选择准备度</h2><p>由后端按同一字段合同计算。</p></div><span className={`badge badge--${data.selection_gate.ready_for_confirmation ? "success" : "warning"}`}>{candidateMissing ? "历史只读" : selectionStatusLabels[data.selection_gate.status] ?? data.selection_gate.status}</span></div>
+            <div className="panel__header"><div><h2>建档准备情况</h2><p>根据当前已填写的必要信息判断还缺什么。</p></div><span className={`badge badge--${data.selection_gate.ready_for_confirmation ? "success" : "warning"}`}>{candidateMissing ? "历史只读" : selectionStatusLabels[data.selection_gate.status] ?? statusLabel(data.selection_gate.status)}</span></div>
             {candidateMissing
-              ? <p className="intake-review-ready intake-review-archived"><History size={16} />候选已不在当前投影中，不再评估当前选择准备度；字段仅用于历史回放。</p>
+              ? <p className="intake-review-ready intake-review-archived"><History size={16} />这条线索已不在当前资料范围中，不再评估是否可建档；当前内容只用于查看历史。</p>
               : data.selection_gate.missing_fields.length
                 ? <ul>{data.selection_gate.missing_fields.map((field) => <li key={field}><CircleSlash2 size={14} />{fieldLabels[field] ?? field}</li>)}</ul>
                 : <p className="intake-review-ready"><CheckCircle2 size={16} />最小试点范围字段已齐；项目责任和技术签字仍以下方阻断为准。</p>}
@@ -875,8 +885,8 @@ export function CertificationIntakeReviewPage() {
           </section>
 
           <section className="panel intake-review-history">
-            <div className="panel__header"><div><h2>不可变版本</h2><p>{data.versions.length} 个本机审计快照</p></div><History size={17} /></div>
-            {data.versions.length ? <div>{data.versions.map((version) => <article key={version.version_id}><header><strong>v{version.version_no} · {selectionStatusLabels[version.payload.status] ?? version.payload.status}</strong><time>{dateOnly(version.created_at)}</time></header><p>{version.reason}</p><small>{version.changed_by} · {version.payload.current_gate} · {version.payload.product || "产品未填"}</small></article>)}</div> : <EmptyState title="尚无草稿版本" body="首次保存后才会建立本机版本与审计记录。" />}
+            <div className="panel__header"><div><h2>草稿保存历史</h2><p>{data.versions.length} 次本机保存记录</p></div><History size={17} /></div>
+            {data.versions.length ? <div>{data.versions.map((version) => <article key={version.version_id}><header><strong>v{version.version_no} · {selectionStatusLabels[version.payload.status] ?? statusLabel(version.payload.status)}</strong><time>{dateOnly(version.created_at)}</time></header><p>{version.reason}</p><small>{version.changed_by} · {version.payload.current_gate} · {version.payload.product || "产品未填"}</small></article>)}</div> : <EmptyState title="尚无草稿历史" body="首次保存后，这里会显示修改时间、操作人和原因。" />}
           </section>
         </aside>
       </div>

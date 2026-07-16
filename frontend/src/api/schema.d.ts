@@ -651,6 +651,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/checklist-assets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Checklist Assets */
+        get: operations["checklist_assets_api_v1_checklist_assets_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/checklist-assets/{asset_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Checklist Asset Detail */
+        get: operations["checklist_asset_detail_api_v1_checklist_assets__asset_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/checklist-assets/{asset_id}/template-drafts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Checklist Template Draft */
+        post: operations["create_checklist_template_draft_api_v1_checklist_assets__asset_id__template_drafts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/checklist-template-drafts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Checklist Template Drafts */
+        get: operations["checklist_template_drafts_api_v1_checklist_template_drafts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/checklist-template-drafts/{draft_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Checklist Template Draft */
+        get: operations["checklist_template_draft_api_v1_checklist_template_drafts__draft_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/structured-sources": {
         parameters: {
             query?: never;
@@ -5229,6 +5314,406 @@ export interface components {
             /** Promotion Blockers */
             promotion_blockers: components["schemas"]["PromotionGateReasonResponse"][];
         };
+        /** ChecklistAssetCatalogBoundaryResponse */
+        ChecklistAssetCatalogBoundaryResponse: {
+            /**
+             * Fixed Allowlist Only
+             * @constant
+             */
+            fixed_allowlist_only: true;
+            /**
+             * Live Rows Included
+             * @constant
+             */
+            live_rows_included: false;
+            /**
+             * Historical Originals Only
+             * @constant
+             */
+            historical_originals_only: true;
+            /**
+             * Automatic Template Promotion
+             * @constant
+             */
+            automatic_template_promotion: false;
+            /**
+             * Project Execution Enabled
+             * @constant
+             */
+            project_execution_enabled: false;
+            /**
+             * Upstream Write
+             * @constant
+             */
+            upstream_write: false;
+            /**
+             * External Write
+             * @constant
+             */
+            external_write: false;
+            /**
+             * Business Values Persisted
+             * @constant
+             */
+            business_values_persisted: false;
+        };
+        /** ChecklistAssetCatalogResponse */
+        ChecklistAssetCatalogResponse: {
+            /** Items */
+            items: components["schemas"]["ChecklistAssetResponse"][];
+            /**
+             * Total
+             * @constant
+             */
+            total: 4;
+            summary: components["schemas"]["ChecklistAssetCatalogSummaryResponse"];
+            /** Generated At */
+            generated_at: string;
+            boundary: components["schemas"]["ChecklistAssetCatalogBoundaryResponse"];
+        };
+        /** ChecklistAssetCatalogSummaryResponse */
+        ChecklistAssetCatalogSummaryResponse: {
+            /** Row Browsable */
+            row_browsable: number;
+            /** Metadata Only */
+            metadata_only: number;
+            /** Needs Review */
+            needs_review: number;
+            /** Unavailable */
+            unavailable: number;
+        };
+        /** ChecklistAssetDetailBoundaryResponse */
+        ChecklistAssetDetailBoundaryResponse: {
+            /**
+             * Fixed Allowlist Only
+             * @constant
+             */
+            fixed_allowlist_only: true;
+            /**
+             * Live Read Only
+             * @constant
+             */
+            live_read_only: true;
+            /**
+             * Max Rows
+             * @constant
+             */
+            max_rows: 100;
+            /**
+             * Historical Original
+             * @constant
+             */
+            historical_original: true;
+            /**
+             * Automatic Template Promotion
+             * @constant
+             */
+            automatic_template_promotion: false;
+            /**
+             * Project Execution Enabled
+             * @constant
+             */
+            project_execution_enabled: false;
+            /**
+             * Source Tokens Exposed
+             * @constant
+             */
+            source_tokens_exposed: false;
+            /**
+             * Raw Cells Exposed
+             * @constant
+             */
+            raw_cells_exposed: false;
+            /**
+             * Upstream Write
+             * @constant
+             */
+            upstream_write: false;
+            /**
+             * External Write
+             * @constant
+             */
+            external_write: false;
+            /**
+             * Business Values Persisted
+             * @constant
+             */
+            business_values_persisted: false;
+        };
+        /** ChecklistAssetDetailResponse */
+        ChecklistAssetDetailResponse: {
+            asset: components["schemas"]["ChecklistAssetResponse"];
+            /** Rows */
+            rows: components["schemas"]["ChecklistAssetRowResponse"][];
+            summary: components["schemas"]["ChecklistAssetDetailSummaryResponse"];
+            receipt: components["schemas"]["ChecklistAssetReadReceiptResponse"];
+            boundary: components["schemas"]["ChecklistAssetDetailBoundaryResponse"];
+        };
+        /** ChecklistAssetDetailSummaryResponse */
+        ChecklistAssetDetailSummaryResponse: {
+            /** Total Items */
+            total_items: number;
+            /** Expected Item Count */
+            expected_item_count?: number | null;
+            /** Item Count Matches Expected */
+            item_count_matches_expected: boolean;
+            /** Filled Status Count */
+            filled_status_count: number;
+            /** Blank Status Count */
+            blank_status_count: number;
+            /** Domains */
+            domains: string[];
+            /** Modules */
+            modules: string[];
+            /** Status Values */
+            status_values: string[];
+            /** Warnings */
+            warnings: ("row_browsing_unavailable" | "item_count_changed" | "status_values_unfilled")[];
+        };
+        /** ChecklistAssetReadReceiptResponse */
+        ChecklistAssetReadReceiptResponse: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "success" | "not_read";
+            /** Row Count */
+            row_count: number;
+            /** Field Count */
+            field_count: number;
+            /** Hidden Value Count */
+            hidden_value_count: number;
+            /** Truncated Value Count */
+            truncated_value_count: number;
+            /** Read At */
+            read_at: string;
+            /**
+             * Has More
+             * @constant
+             */
+            has_more: false;
+            /** Content Fingerprint */
+            content_fingerprint?: string | null;
+        };
+        /** ChecklistAssetResponse */
+        ChecklistAssetResponse: {
+            /** Asset Id */
+            asset_id: string;
+            /** Title */
+            title: string;
+            /** Stage */
+            stage: string;
+            /**
+             * Asset Type
+             * @constant
+             */
+            asset_type: "historical_original";
+            /**
+             * Availability
+             * @enum {string}
+             */
+            availability: "ready" | "metadata_only" | "needs_review" | "unavailable";
+            /** Availability Reason */
+            availability_reason: string;
+            /** Row Browsing Available */
+            row_browsing_available: boolean;
+            /** Expected Item Count */
+            expected_item_count?: number | null;
+            /** Field Names */
+            field_names: string[];
+            /** Source Url */
+            source_url?: string | null;
+            /** Source Checked At */
+            source_checked_at?: string | null;
+            /** Source Modified At */
+            source_modified_at?: string | null;
+            /** Relationship Note */
+            relationship_note: string;
+            /**
+             * Template Status
+             * @constant
+             */
+            template_status: "not_promoted";
+        };
+        /** ChecklistAssetRowResponse */
+        ChecklistAssetRowResponse: {
+            /** Item Id */
+            item_id: string;
+            /** Position */
+            position: number;
+            /** Domain */
+            domain: string;
+            /** Module */
+            module: string;
+            /** Owner */
+            owner: string;
+            /** Preparation Item */
+            preparation_item: string;
+            /** Completion Detail */
+            completion_detail: string;
+            /** Completion Status */
+            completion_status: string;
+            /** Attachment Or Link */
+            attachment_or_link: string;
+        };
+        /** ChecklistTemplateDraftBoundaryResponse */
+        ChecklistTemplateDraftBoundaryResponse: {
+            /**
+             * Local Private Draft
+             * @constant
+             */
+            local_private_draft: true;
+            /**
+             * Source Original Modified
+             * @constant
+             */
+            source_original_modified: false;
+            /**
+             * Historical Owner Copied
+             * @constant
+             */
+            historical_owner_copied: false;
+            /**
+             * Historical Execution State Copied
+             * @constant
+             */
+            historical_execution_state_copied: false;
+            /**
+             * Attachment Copied
+             * @constant
+             */
+            attachment_copied: false;
+            /**
+             * Published
+             * @constant
+             */
+            published: false;
+            /**
+             * Approved
+             * @constant
+             */
+            approved: false;
+            /**
+             * Project Copy Created
+             * @constant
+             */
+            project_copy_created: false;
+            /**
+             * Execution Enabled
+             * @constant
+             */
+            execution_enabled: false;
+            /**
+             * Upstream Write
+             * @constant
+             */
+            upstream_write: false;
+            /**
+             * External Write
+             * @constant
+             */
+            external_write: false;
+        };
+        /** ChecklistTemplateDraftCreateAction */
+        ChecklistTemplateDraftCreateAction: {
+            /** Source Content Fingerprint */
+            source_content_fingerprint: string;
+            /** Selected Item Ids */
+            selected_item_ids: string[];
+            /** Title */
+            title: string;
+            /** Purpose */
+            purpose: string;
+            /** Intended Stage */
+            intended_stage: string;
+            /** Scope Note */
+            scope_note: string;
+            /** Maintainer Role */
+            maintainer_role: string;
+            /** Actor */
+            actor: string;
+            /** Reason */
+            reason: string;
+            /**
+             * Confirm Selected Items Reviewed
+             * @constant
+             */
+            confirm_selected_items_reviewed: true;
+            /**
+             * Acknowledge Draft Only
+             * @constant
+             */
+            acknowledge_draft_only: true;
+        };
+        /** ChecklistTemplateDraftDetailResponse */
+        ChecklistTemplateDraftDetailResponse: {
+            draft: components["schemas"]["ChecklistTemplateDraftSummaryResponse"];
+            /** Items */
+            items: components["schemas"]["ChecklistTemplateDraftItemResponse"][];
+            boundary: components["schemas"]["ChecklistTemplateDraftBoundaryResponse"];
+        };
+        /** ChecklistTemplateDraftItemResponse */
+        ChecklistTemplateDraftItemResponse: {
+            /** Source Item Id */
+            source_item_id: string;
+            /** Source Position */
+            source_position: number;
+            /** Domain */
+            domain: string;
+            /** Module */
+            module: string;
+            /** Check Item */
+            check_item: string;
+        };
+        /** ChecklistTemplateDraftListResponse */
+        ChecklistTemplateDraftListResponse: {
+            /** Items */
+            items: components["schemas"]["ChecklistTemplateDraftSummaryResponse"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            boundary: components["schemas"]["ChecklistTemplateDraftBoundaryResponse"];
+        };
+        /** ChecklistTemplateDraftSummaryResponse */
+        ChecklistTemplateDraftSummaryResponse: {
+            /** Draft Id */
+            draft_id: string;
+            /** Source Asset Id */
+            source_asset_id: string;
+            /** Source Asset Title */
+            source_asset_title: string;
+            /** Title */
+            title: string;
+            /** Purpose */
+            purpose: string;
+            /** Intended Stage */
+            intended_stage: string;
+            /** Scope Note */
+            scope_note: string;
+            /** Maintainer Role */
+            maintainer_role: string;
+            /** Item Count */
+            item_count: number;
+            /**
+             * Status
+             * @constant
+             */
+            status: "draft";
+            /** Created By */
+            created_by: string;
+            /**
+             * Current Version
+             * @constant
+             */
+            current_version: 1;
+            /** Created At */
+            created_at: string;
+            /** Updated At */
+            updated_at: string;
+        };
         /** ClauseInterpretationResponse */
         ClauseInterpretationResponse: {
             /** Interpretation Id */
@@ -8587,6 +9072,155 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    checklist_assets_api_v1_checklist_assets_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecklistAssetCatalogResponse"];
+                };
+            };
+        };
+    };
+    checklist_asset_detail_api_v1_checklist_assets__asset_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                asset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecklistAssetDetailResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_checklist_template_draft_api_v1_checklist_assets__asset_id__template_drafts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                asset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChecklistTemplateDraftCreateAction"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecklistTemplateDraftDetailResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    checklist_template_drafts_api_v1_checklist_template_drafts_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecklistTemplateDraftListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    checklist_template_draft_api_v1_checklist_template_drafts__draft_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecklistTemplateDraftDetailResponse"];
                 };
             };
             /** @description Validation Error */

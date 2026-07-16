@@ -20,6 +20,41 @@ async function expectNoHorizontalOverflow(page: Page, route: string) {
   ).toBeLessThanOrEqual(dimensions.clientWidth + 1);
 }
 
+const humanFacingMachineTerms = [
+  "schema",
+  "hash",
+  "receipt",
+  "locator",
+  "payload",
+  "outbox",
+  "dispatch",
+  "readback",
+  "external_write",
+  "api",
+  "checkpoint",
+  "projection",
+  "orchestration",
+  "fail-closed",
+  "外部写入",
+  "证据链",
+  "控制面",
+  "元数据",
+  "切片",
+] as const;
+
+const projectWorkspaceMachineTerms = [
+  ...humanFacingMachineTerms,
+  "owner-only",
+  "项目令牌",
+  "不可变",
+  "版本化",
+  "结构化",
+  "快照",
+  "映射",
+  "wbs",
+  "ncr",
+] as const;
+
 test("workbench leads with human tasks and global search opens the experience library", async ({ page }) => {
   const overviewResponse = page.waitForResponse((response) =>
     response.url().endsWith("/api/v1/overview"),
@@ -50,7 +85,7 @@ test("workbench leads with human tasks and global search opens the experience li
   await expect(page.getByText("安全模式", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { level: 1, name: "今天要处理什么？" })).toBeVisible();
   await expect(page.getByRole("link", { name: /查法规与标准/ })).toBeVisible();
-  await expect(page.getByRole("link", { name: /看 Checklist 与经验/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /看 Checklist 原件/ })).toHaveAttribute("href", "/compliance-watch/checklists");
   await expect(page.getByRole("heading", { level: 2, name: "当前工作进展" })).toBeVisible();
   expect(await page.getByText("部分受限", { exact: true }).count()).toBeGreaterThan(0);
   await expect(page.getByText("误报", { exact: true })).toBeVisible();
@@ -183,7 +218,7 @@ test("weekly digest keeps curation manual and generates only a hash-bound local 
   });
 
   await openProductRoute(page, "/compliance-watch/digests/weekly?week=2026-07-13");
-  await expect(page.getByText("人工选取 · 不自动排名 · 不外发")).toBeVisible();
+  await expect(page.getByText("由人选择顺序，不会自动发布")).toBeVisible();
   await expect(page.locator(".weekly-digest-candidate", { hasText: "Controlled simulation evidence" }).getByRole("button", { name: "加入摘要" })).toBeDisabled();
   await page.locator(".weekly-digest-candidate", { hasText: "First verified regulatory update" }).getByRole("button", { name: "加入摘要" }).click();
   await page.locator(".weekly-digest-candidate", { hasText: "Second verified regulatory update" }).getByRole("button", { name: "加入摘要" }).click();
@@ -191,23 +226,23 @@ test("weekly digest keeps curation manual and generates only a hash-bound local 
   const previewResponse = page.waitForResponse((response) =>
     response.url().endsWith("/api/v1/digests/weekly/preview"),
   );
-  await page.getByRole("button", { name: "生成绑定哈希预览" }).click();
+  await page.getByRole("button", { name: "生成回顾预览" }).click();
   expect((await previewResponse).ok()).toBeTruthy();
 
   expect(previewRequest?.selected_event_ids).toEqual([secondId, firstId]);
   await expect(page.getByTestId("weekly-digest-preview")).toBeVisible();
-  await expect(page.getByText(contentHash)).toBeVisible();
-  await expect(page.getByText("当前没有发送或审批端点")).toBeVisible();
+  await expect(page.getByText(contentHash)).toHaveCount(0);
+  await expect(page.getByText("这份预览不会保存或发送", { exact: false })).toBeVisible();
   await expect(page.getByRole("button", { name: /发布广播/ })).toHaveCount(0);
 });
 
-test("notification outbox separates content approval, target review, and blocked preflight", async ({ page }) => {
+test("notification scope separates content approval, target review, and blocked sending", async ({ page }) => {
   const eventId = `cwevent_${"4".repeat(20)}`;
   const notificationId = `cwnotify_${"5".repeat(20)}`;
   const outboxId = `cwoutbox_${"6".repeat(20)}`;
   const payloadHash = "a".repeat(64);
   const targetFingerprint = "b".repeat(64);
-  const currentTargetFingerprint = targetFingerprint;
+  let currentTargetFingerprint = targetFingerprint;
   let outboxStatus: "draft" | "reviewed" | "approved" = "draft";
   let outboxVersion = 1;
   let approvals: Array<Record<string, unknown>> = [];
@@ -217,7 +252,12 @@ test("notification outbox separates content approval, target review, and blocked
   let nonPreflightDispatchCalls = 0;
 
   function outboxResponse() {
-    const reasonCode = outboxStatus === "approved" ? "local_preview_not_dispatchable" : "outbox_not_approved";
+    const targetConfigCurrent = currentTargetFingerprint === targetFingerprint;
+    const reasonCode = !targetConfigCurrent
+      ? "target_config_changed"
+      : outboxStatus === "approved"
+        ? "local_preview_not_dispatchable"
+        : "outbox_not_approved";
     return {
       outbox_id: outboxId,
       notification_id: notificationId,
@@ -247,7 +287,7 @@ test("notification outbox separates content approval, target review, and blocked
           event_not_simulation: true,
           outbox_approved: outboxStatus === "approved",
           target_config_valid: true,
-          target_config_current: true,
+          target_config_current: targetConfigCurrent,
           target_enabled: true,
           external_channel: false,
           delivery_authorized: false,
@@ -337,11 +377,11 @@ test("notification outbox separates content approval, target review, and blocked
   });
 
   await openProductRoute(page, `/compliance-watch/changes/${eventId}/notification-preview`);
-  const preparePanel = page.locator(".detail-layout__side .panel").filter({ has: page.getByRole("heading", { name: "准备 Outbox", exact: true }) });
+  const preparePanel = page.locator(".detail-layout__side .panel").filter({ has: page.getByRole("heading", { name: "准备接收目标", exact: true }) });
   await preparePanel.getByLabel("准备说明").fill("prepare an owner-only local outbox rehearsal");
   await preparePanel.getByText("我已核对固定目标与接收范围").click();
   await preparePanel.getByText("我确认本动作不会发送").click();
-  await preparePanel.getByRole("button", { name: "准备本地 Outbox" }).click();
+  await preparePanel.getByRole("button", { name: "保存本地接收目标" }).click();
   await expect(page).toHaveURL(`/compliance-watch/notification-outbox/${outboxId}`);
   expect(prepareBody).toMatchObject({
     target_id: "local_preview",
@@ -352,23 +392,23 @@ test("notification outbox separates content approval, target review, and blocked
   expect(JSON.stringify(prepareBody)).not.toContain("webhook");
   expect(JSON.stringify(prepareBody)).not.toContain("recipient");
 
-  const reviewPanel = page.locator(".panel").filter({ has: page.getByRole("heading", { name: "核对目标与范围", exact: true }) });
+  const reviewPanel = page.locator(".panel").filter({ has: page.getByRole("heading", { name: "核对接收对象与范围", exact: true }) });
   await reviewPanel.getByLabel("审核说明").fill("fixed target and scope checked");
-  await reviewPanel.getByText("我已核对固定目标和范围").click();
-  await reviewPanel.getByText("我确认审核不会发送").click();
-  await reviewPanel.getByRole("button", { name: "标记目标已复核" }).click();
-  await expect(page.getByRole("heading", { name: "批准本地 Outbox", exact: true })).toBeVisible();
+  await reviewPanel.getByText("我已核对固定接收对象和适用范围").click();
+  await reviewPanel.getByText("我确认本次记录不会发送消息").click();
+  await reviewPanel.getByRole("button", { name: "记录范围已复核" }).click();
+  await expect(page.getByRole("heading", { name: "确认本地接收范围", exact: true })).toBeVisible();
 
-  const approvePanel = page.locator(".panel").filter({ has: page.getByRole("heading", { name: "批准本地 Outbox", exact: true }) });
+  const approvePanel = page.locator(".panel").filter({ has: page.getByRole("heading", { name: "确认本地接收范围", exact: true }) });
   await approvePanel.getByLabel("审核说明").fill("approved only for local preflight evidence");
-  await approvePanel.getByText("我已核对固定目标和范围").click();
-  await approvePanel.getByText("我确认审核不会发送").click();
-  await approvePanel.getByRole("button", { name: "批准本地 Outbox" }).click();
+  await approvePanel.getByText("我已核对固定接收对象和适用范围").click();
+  await approvePanel.getByText("我确认本次记录不会发送消息").click();
+  await approvePanel.getByRole("button", { name: "确认本地接收范围" }).click();
   await expect(page.getByText("当前目标仅允许本地预览")).toBeVisible();
 
-  const preflightPanel = page.locator(".panel").filter({ has: page.getByRole("heading", { name: "记录发送前复核", exact: true }) });
+  const preflightPanel = page.locator(".panel").filter({ has: page.getByRole("heading", { name: "记录发送条件检查", exact: true }) });
   await preflightPanel.getByLabel("复核说明").fill("record current blockers without delivery");
-  await preflightPanel.getByText("我确认只执行 preflight").click();
+  await preflightPanel.getByText("我确认只检查发送条件").click();
   await preflightPanel.getByRole("button", { name: "记录阻断证据（不会发送）" }).click();
   expect(preflightBody).toMatchObject({
     payload_hash: payloadHash,
@@ -377,10 +417,28 @@ test("notification outbox separates content approval, target review, and blocked
     confirm_preflight_only: true,
   });
   expect(nonPreflightDispatchCalls).toBe(0);
-  await expect(page.getByText("外部写入").last()).toBeVisible();
-  await expect(page.getByText("0", { exact: true }).last()).toBeVisible();
-  await expect(page.getByText("not_attempted", { exact: true })).toBeVisible();
+  await expect(page.getByText("是否对外发送").last()).toBeVisible();
+  await expect(page.getByText("否", { exact: true }).last()).toBeVisible();
+  await expect(page.getByText("未尝试", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: /^发送$/ })).toHaveCount(0);
+
+  currentTargetFingerprint = "d".repeat(64);
+  await page.reload();
+  await expect(page.getByText("接收对象配置已经变化，需要返回通知草稿重新准备范围。")).toBeVisible();
+  await expect(page.getByText("接收对象配置没有变化").locator("..")).toHaveClass(/is-blocked/);
+
+  const notificationInterfaceText = (await page.locator([
+    ".page-header",
+    ".guardrail-strip",
+    ".outbox-readiness-banner",
+    ".panel__header",
+    ".outbox-check-list",
+    ".review-form",
+    ".state-panel",
+  ].join(", ")).allInnerTexts()).join("\n").toLowerCase();
+  for (const term of humanFacingMachineTerms) {
+    expect(notificationInterfaceText, `notification scope exposed machine term ${term}`).not.toContain(term);
+  }
 
   await page.setViewportSize({ width: 390, height: 844 });
   const dimensions = await page.evaluate(() => ({
@@ -388,6 +446,77 @@ test("notification outbox separates content approval, target review, and blocked
     scrollWidth: document.documentElement.scrollWidth,
   }));
   expect(dimensions.scrollWidth).toBeLessThanOrEqual(dimensions.clientWidth + 1);
+});
+
+test("notification pages explain loading, missing, failed, and restricted states", async ({ page }) => {
+  const missingOutboxId = `cwoutbox_${"8".repeat(20)}`;
+  let releaseMissingOutbox!: () => void;
+  const missingOutboxGate = new Promise<void>((resolve) => {
+    releaseMissingOutbox = resolve;
+  });
+  await page.route(`**/api/v1/notification-outbox/${missingOutboxId}`, async (route) => {
+    await missingOutboxGate;
+    await route.fulfill({ contentType: "application/json", body: "{}" });
+  });
+
+  await page.goto(`/compliance-watch/notification-outbox/${missingOutboxId}`);
+  await expect(page.getByText("正在读取接收对象和发送条件…", { exact: true })).toBeVisible();
+  releaseMissingOutbox();
+  await expect(page.getByText("找不到这份接收范围记录", { exact: true })).toBeVisible();
+  await expect(page.getByText(/返回通知草稿，从当前固定接收对象重新准备/)).toBeVisible();
+
+  const failedOutboxId = `cwoutbox_${"9".repeat(20)}`;
+  await page.route(`**/api/v1/notification-outbox/${failedOutboxId}`, async (route) => {
+    await route.fulfill({
+      status: 503,
+      contentType: "application/json",
+      body: JSON.stringify({ detail: "temporary fixture failure" }),
+    });
+  });
+  await page.goto(`/compliance-watch/notification-outbox/${failedOutboxId}`);
+  await expect(page.getByRole("alert").getByText("数据读取失败", { exact: true })).toBeVisible();
+  await expect(page.getByText(/失败不会触发发送或改变现有审核状态/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "重试" })).toBeVisible();
+
+  const missingEventId = `cwevent_${"8".repeat(20)}`;
+  await page.route(`**/api/v1/changes/${missingEventId}/notification-preview`, async (route) => {
+    await route.fulfill({ contentType: "application/json", body: "{}" });
+  });
+  await page.goto(`/compliance-watch/changes/${missingEventId}/notification-preview`);
+  await expect(page.getByText("找不到这份通知草稿", { exact: true })).toBeVisible();
+  await expect(page.getByText(/返回法规变化详情，从当前内容重新准备/)).toBeVisible();
+
+  const restrictedEventId = `cwevent_${"9".repeat(20)}`;
+  await page.route(`**/api/v1/changes/${restrictedEventId}/notification-preview`, async (route) => {
+    await route.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify({
+        notification_id: `cwnotify_${"9".repeat(20)}`,
+        event_id: restrictedEventId,
+        status: "approved",
+        event_review_status: "valid_update",
+        simulation: false,
+        markdown: "# Reviewed local notification",
+        reviews: [],
+        outboxes: [],
+        outbox_targets: [{
+          target_id: "local_preview",
+          label: "本地预览",
+          channel: "local_markdown",
+          enabled: true,
+        }],
+        outbox_config: {
+          config_valid: false,
+          delivery_enabled: false,
+        },
+        dispatch_available: false,
+      }),
+    });
+  });
+  await page.goto(`/compliance-watch/changes/${restrictedEventId}/notification-preview`);
+  await expect(page.getByText("固定接收对象配置需要核对", { exact: true })).toBeVisible();
+  await expect(page.getByText(/页面不会改用临时目标/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "保存本地接收目标" })).toHaveCount(0);
 });
 
 test("lazy route loading keeps the shell visible and reports module progress", async ({ page }) => {
@@ -452,34 +581,328 @@ test("Checklist and experience entry shows real Checklist assets without a searc
   await expect(page.getByRole("heading", { level: 2, name: "04.Checklist - 原文" })).toBeVisible();
 });
 
+test("Checklist originals can be browsed and filtered without exposing attachment links", async ({ page }) => {
+  const metadataId = `cwcheckasset_${"0".repeat(20)}`;
+  const dvtId = `cwcheckasset_${"1".repeat(20)}`;
+  const draftId = `cwcheckdraft_${"4".repeat(20)}`;
+  const missingAssetId = `cwcheckasset_${"5".repeat(20)}`;
+  const missingDraftId = `cwcheckdraft_${"6".repeat(20)}`;
+  const sourceContentFingerprint = "a".repeat(64);
+  const asset = (
+    assetId: string,
+    title: string,
+    stage: string,
+    availability: "ready" | "metadata_only",
+    expectedItemCount: number | null,
+  ) => ({
+    asset_id: assetId,
+    title,
+    stage,
+    asset_type: "historical_original",
+    availability,
+    availability_reason: availability === "ready"
+      ? "当前 7 列字段已核对，可只读浏览历史原件。"
+      : "已找到原始资料入口，但当前没有可安全逐项读取的字段。",
+    row_browsing_available: availability === "ready",
+    expected_item_count: expectedItemCount,
+    field_names: availability === "ready" ? ["域", "模块", "负责人", "准备项", "3.0完成情况明细", "完成状态", "附件或链接"] : [],
+    source_url: "https://example.feishu.cn/wiki/checklist-source",
+    source_checked_at: "2026-07-17T10:00:00+08:00",
+    source_modified_at: "2026-07-16",
+    relationship_note: availability === "ready"
+      ? "与其他试产阶段原件共享 42 项历史骨架；并列展示不代表模板继承关系已确认。"
+      : "当前只确认原始资料入口；尚未形成可逐项浏览的字段。",
+    template_status: "not_promoted",
+  });
+  const items = [
+    asset(metadataId, "04.Checklist", "通用 Checklist", "metadata_only", null),
+    asset(dvtId, "3.0 DVT 试产 Checklist", "DVT", "ready", 42),
+    asset(`cwcheckasset_${"2".repeat(20)}`, "3.0 DVT2 试产 Checklist", "DVT2", "ready", 42),
+    asset(`cwcheckasset_${"3".repeat(20)}`, "3.0 EVT-2 试产 Checklist", "EVT-2", "ready", 42),
+  ];
+  const rows = Array.from({ length: 42 }, (_, index) => ({
+    item_id: `cwcheckitem_${String(index + 1).padStart(20, "0")}`,
+    position: index + 1,
+    domain: index < 21 ? "整机" : "模块",
+    module: index < 14 ? "结构" : index < 28 ? "电气" : "软件",
+    owner: index % 2 ? "责任人乙" : "责任人甲",
+    preparation_item: `检查项 ${index + 1}`,
+    completion_detail: index < 23 ? "已核对历史记录" : "",
+    completion_status: index < 23 ? "已完成" : index < 32 ? "进行中" : "",
+    attachment_or_link: index % 3 === 0 ? "请回原始资料查看" : "",
+  }));
+  let detailFailure = false;
+  let draftSaveFailure = true;
+  let submittedDraft: Record<string, any> | null = null;
+  let draftDetail: Record<string, any> | null = null;
+
+  await page.route("**/api/v1/checklist-assets**", async (route) => {
+    const pathname = new URL(route.request().url()).pathname;
+    if (pathname.endsWith(`/${dvtId}/template-drafts`)) {
+      if (draftSaveFailure) {
+        draftSaveFailure = false;
+        await route.fulfill({ status: 409, json: { detail: "checklist_sheet_schema_changed" } });
+        return;
+      }
+      submittedDraft = route.request().postDataJSON() as Record<string, any>;
+      const selected = new Set(submittedDraft.selected_item_ids as string[]);
+      draftDetail = {
+        draft: {
+          draft_id: draftId,
+          source_asset_id: dvtId,
+          source_asset_title: items[1].title,
+          title: submittedDraft.title,
+          purpose: submittedDraft.purpose,
+          intended_stage: submittedDraft.intended_stage,
+          scope_note: submittedDraft.scope_note,
+          maintainer_role: submittedDraft.maintainer_role,
+          item_count: selected.size,
+          status: "draft",
+          created_by: submittedDraft.actor,
+          current_version: 1,
+          created_at: "2026-07-17T11:00:00+08:00",
+          updated_at: "2026-07-17T11:00:00+08:00",
+        },
+        items: rows.filter((row) => selected.has(row.item_id)).map((row) => ({
+          source_item_id: row.item_id,
+          source_position: row.position,
+          domain: row.domain,
+          module: row.module,
+          check_item: row.preparation_item,
+        })),
+        boundary: {
+          local_private_draft: true,
+          source_original_modified: false,
+          historical_owner_copied: false,
+          historical_execution_state_copied: false,
+          attachment_copied: false,
+          published: false,
+          approved: false,
+          project_copy_created: false,
+          execution_enabled: false,
+          upstream_write: false,
+          external_write: false,
+        },
+      };
+      await route.fulfill({ json: draftDetail });
+      return;
+    }
+    if (pathname.endsWith(`/${dvtId}`)) {
+      if (detailFailure) {
+        await route.fulfill({ status: 503, json: { detail: "controlled read failure" } });
+        return;
+      }
+      await route.fulfill({
+        json: {
+          asset: items[1],
+          rows,
+          summary: {
+            total_items: 42,
+            expected_item_count: 42,
+            item_count_matches_expected: true,
+            filled_status_count: 32,
+            blank_status_count: 10,
+            domains: ["整机", "模块"],
+            modules: ["结构", "电气", "软件"],
+            status_values: ["已完成", "进行中"],
+            warnings: [],
+          },
+          receipt: {
+            status: "success",
+            row_count: 42,
+            field_count: 7,
+            hidden_value_count: 14,
+            truncated_value_count: 0,
+            read_at: "2026-07-17T10:30:00+08:00",
+            has_more: false,
+            content_fingerprint: sourceContentFingerprint,
+          },
+          boundary: {
+            fixed_allowlist_only: true,
+            live_read_only: true,
+            max_rows: 100,
+            historical_original: true,
+            automatic_template_promotion: false,
+            project_execution_enabled: false,
+            source_tokens_exposed: false,
+            raw_cells_exposed: false,
+            upstream_write: false,
+            external_write: false,
+            business_values_persisted: false,
+          },
+        },
+      });
+      return;
+    }
+    if (pathname.endsWith(`/${metadataId}`)) {
+      await route.fulfill({
+        json: {
+          asset: items[0],
+          rows: [],
+          summary: {
+            total_items: 0,
+            expected_item_count: null,
+            item_count_matches_expected: false,
+            filled_status_count: 0,
+            blank_status_count: 0,
+            domains: [],
+            modules: [],
+            status_values: [],
+            warnings: ["row_browsing_unavailable"],
+          },
+          receipt: {
+            status: "not_read",
+            row_count: 0,
+            field_count: 0,
+            hidden_value_count: 0,
+            truncated_value_count: 0,
+            read_at: "2026-07-17T10:30:00+08:00",
+            has_more: false,
+            content_fingerprint: null,
+          },
+          boundary: {
+            fixed_allowlist_only: true,
+            live_read_only: true,
+            max_rows: 100,
+            historical_original: true,
+            automatic_template_promotion: false,
+            project_execution_enabled: false,
+            source_tokens_exposed: false,
+            raw_cells_exposed: false,
+            upstream_write: false,
+            external_write: false,
+            business_values_persisted: false,
+          },
+        },
+      });
+      return;
+    }
+    if (pathname.endsWith(`/${missingAssetId}`)) {
+      await route.fulfill({ status: 404, json: { detail: "checklist_asset_not_found" } });
+      return;
+    }
+    await route.fulfill({
+      json: {
+        items,
+        total: 4,
+        summary: { row_browsable: 3, metadata_only: 1, needs_review: 0, unavailable: 0 },
+        generated_at: "2026-07-17T10:00:00+08:00",
+        boundary: {
+          fixed_allowlist_only: true,
+          live_rows_included: false,
+          historical_originals_only: true,
+          automatic_template_promotion: false,
+          project_execution_enabled: false,
+          upstream_write: false,
+          external_write: false,
+          business_values_persisted: false,
+        },
+      },
+    });
+  });
+  await page.route(`**/api/v1/checklist-template-drafts/${draftId}`, async (route) => {
+    if (!draftDetail) {
+      await route.fulfill({ status: 404, json: { detail: "draft not created" } });
+      return;
+    }
+    await route.fulfill({ json: draftDetail });
+  });
+  await page.route(`**/api/v1/checklist-template-drafts/${missingDraftId}`, async (route) => {
+    await route.fulfill({ status: 404, json: { detail: "checklist_template_draft_not_found" } });
+  });
+
+  await openProductRoute(page, "/compliance-watch/checklists");
+  await expect(page.getByRole("heading", { level: 1, name: "直接浏览已有 Checklist" })).toBeVisible();
+  await expect(page.locator(".checklist-asset-card")).toHaveCount(4);
+  await expect(page.locator(".checklist-asset-card", { hasText: "04.Checklist" })).toContainText("只有原始入口");
+  await page.locator(".checklist-asset-card", { hasText: "3.0 DVT 试产 Checklist" }).getByRole("link", { name: "浏览检查项" }).click();
+
+  await expect(page).toHaveURL(new RegExp(`/compliance-watch/checklists/${dvtId}$`));
+  await expect(page.getByRole("heading", { level: 1, name: "3.0 DVT 试产 Checklist" })).toBeVisible();
+  await expect(page.getByText("本次读取42 项")).toBeVisible();
+  await expect(page.locator(".checklist-table tbody tr")).toHaveCount(42);
+  await page.getByLabel("完成状态").selectOption("进行中");
+  await expect(page.getByRole("heading", { level: 2, name: "检查项（9 / 42）" })).toBeVisible();
+  await expect(page.locator(".checklist-table tbody tr")).toHaveCount(9);
+  await page.getByRole("button", { name: "清除筛选" }).click();
+  await page.getByLabel("搜索检查项").fill("检查项 24");
+  await expect(page.getByRole("heading", { level: 2, name: "检查项（1 / 42）" })).toBeVisible();
+  await expect(page.getByText("检查项 24", { exact: true })).toBeVisible();
+  await expect(page.locator("main")).not.toContainText("internalToken");
+
+  await page.getByRole("button", { name: "清除筛选" }).click();
+  await page.getByRole("button", { name: "整理模板草稿" }).click();
+  await page.getByLabel("选择检查项 1", { exact: true }).check();
+  await page.getByLabel("选择检查项 2", { exact: true }).check();
+  await page.getByLabel("模板草稿名称 *").fill("DVT 送测准备模板草稿");
+  await page.getByLabel("用途 *").fill("用于人工核对 DVT 阶段送测前的最小准备范围。");
+  await page.getByLabel("适用范围与限制 *").fill("只适用于人工重新核对后的送测准备，不代表测试或放行完成。");
+  await page.getByLabel("模板维护角色 *").fill("认证运营与专业责任人");
+  await page.getByLabel("本机记录人 *").fill("local_operator");
+  await page.getByLabel("本次整理原因 *").fill("整理两条已逐项核对的历史原件内容");
+  const saveDraft = page.getByRole("button", { name: "保存模板草稿" });
+  await expect(saveDraft).toBeDisabled();
+  await page.getByLabel("我已逐项核对当前原件与所选检查项。").check();
+  await page.getByLabel(/我确认本次只保存本机模板草稿/).check();
+  await expect(saveDraft).toBeEnabled();
+  await saveDraft.click();
+
+  await expect(page.getByRole("alert")).toContainText("原件可能已变化或暂时无法读取");
+  await expect(page.getByRole("alert")).not.toContainText("checklist_sheet_schema_changed");
+  await saveDraft.click();
+
+  await expect(page).toHaveURL(new RegExp(`/compliance-watch/checklist-templates/${draftId}$`));
+  await expect(page.getByRole("heading", { level: 1, name: "DVT 送测准备模板草稿" })).toBeVisible();
+  await expect(page.locator(".checklist-template-item-list article")).toHaveCount(2);
+  await expect(page.getByText("这份内容尚未发布", { exact: true })).toBeVisible();
+  await expect(page.locator("main")).not.toContainText("责任人甲");
+  await expect(page.locator("main")).not.toContainText("已完成");
+  expect(submittedDraft).toMatchObject({
+    source_content_fingerprint: sourceContentFingerprint,
+    selected_item_ids: [rows[0].item_id, rows[1].item_id],
+    confirm_selected_items_reviewed: true,
+    acknowledge_draft_only: true,
+  });
+  expect(JSON.stringify(submittedDraft)).not.toContain("责任人甲");
+  expect(JSON.stringify(submittedDraft)).not.toContain("completion_status");
+  expect(JSON.stringify(submittedDraft)).not.toContain("attachment_or_link");
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expectNoHorizontalOverflow(page, `/compliance-watch/checklist-templates/${draftId}`);
+
+  await openProductRoute(page, `/compliance-watch/checklists/${metadataId}`);
+  await expect(page.getByText("这份原件暂时不能逐项浏览", { exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "回飞书查看原件" })).toBeVisible();
+
+  detailFailure = true;
+  await openProductRoute(page, `/compliance-watch/checklists/${dvtId}`);
+  await expect(page.getByRole("alert")).toContainText("未能读取这份 Checklist");
+  await expect(page.getByRole("button", { name: "重试" })).toBeVisible();
+
+  await openProductRoute(page, `/compliance-watch/checklists/${missingAssetId}`);
+  await expect(page.getByText("这份 Checklist 原件不存在", { exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "返回原件目录" })).toBeVisible();
+
+  await openProductRoute(page, `/compliance-watch/checklist-templates/${missingDraftId}`);
+  await expect(page.getByText("这份模板草稿不存在", { exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "返回草稿列表" })).toBeVisible();
+});
+
 test("primary work page headers stay human-facing", async ({ page }) => {
   const routes = [
     "/compliance-watch/overview",
     "/compliance-watch/standards",
+    "/compliance-watch/checklists",
+    "/compliance-watch/checklist-templates",
     "/compliance-watch/knowledge",
     "/compliance-watch/projects",
+    "/compliance-watch/changes",
+    "/compliance-watch/digests/weekly",
   ];
-  const machineTerms = [
-    "schema",
-    "hash",
-    "receipt",
-    "locator",
-    "payload",
-    "outbox",
-    "dispatch",
-    "readback",
-    "external_write",
-    "api",
-    "checkpoint",
-    "projection",
-    "orchestration",
-    "fail-closed",
-  ];
-
   for (const route of routes) {
     await openProductRoute(page, route);
     const headerText = (await page.locator(".page-header").innerText()).toLocaleLowerCase();
-    for (const term of machineTerms) {
+    for (const term of humanFacingMachineTerms) {
       expect(headerText, `${route} exposed machine term ${term}`).not.toContain(term);
     }
   }
@@ -530,15 +953,15 @@ test("standard library keeps official evidence separate from product applicabili
   await expect(page.getByText("未评估").last()).toBeVisible();
 
   await page.getByRole("link", { name: /比较版本/ }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "版本证据覆盖比较" })).toBeVisible();
-  await expect(page.getByText("不可判断法规新增/删除")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "法规版本对照" })).toBeVisible();
+  await expect(page.getByText("资料不足，不能判断法规条款的新增或删除")).toBeVisible();
   await expect(page.getByLabel("基线版本")).toBeVisible();
   await expect(page.getByLabel("对照版本")).toBeVisible();
   expect(await page.locator(".normative-comparison-row").count()).toBeGreaterThan(0);
   const comparisonUrl = new URL(page.url());
   comparisonUrl.searchParams.set("from", "not-a-server-version");
   await page.goto(comparisonUrl.toString());
-  await expect(page.getByRole("heading", { level: 1, name: "版本证据覆盖比较" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "法规版本对照" })).toBeVisible();
   expect(await page.getByLabel("基线版本").inputValue()).not.toBe("not-a-server-version");
   await page.getByRole("link", { name: /返回 .*版本轨迹/ }).click();
 
@@ -546,7 +969,7 @@ test("standard library keeps official evidence separate from product applicabili
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Article 1");
   await expect(page.getByRole("heading", { level: 2, name: "工程解释草稿" })).toBeVisible();
   await expect(page.getByText("解释草稿", { exact: true })).toBeVisible();
-  await expect(page.getByText("外部写入 0")).toBeVisible();
+  await expect(page.getByText("当前页面仅供查阅，不会修改官方来源。")).toBeVisible();
 });
 
 test("structured source registry exposes real private metadata without promoting business facts", async ({ page }) => {
@@ -565,7 +988,8 @@ test("structured source registry exposes real private metadata without promoting
       field_snapshot_status?: string;
     }>;
   };
-  expect(listing.total).toBe(12);
+  expect(listing.total).toBe(listing.items?.length);
+  expect(listing.total).toBeGreaterThanOrEqual(16);
   const apiVerified = listing.items?.filter(
     (item) => item.field_snapshot_status === "api_verified",
   ).length ?? 0;
@@ -574,7 +998,7 @@ test("structured source registry exposes real private metadata without promoting
   ).length ?? 0;
   expect(listing.summary?.api_verified).toBe(apiVerified);
   expect(listing.summary?.metadata_only).toBe(metadataOnly);
-  expect(apiVerified).toBeGreaterThanOrEqual(8);
+  expect(apiVerified).toBeGreaterThanOrEqual(11);
   await expect(page.getByText("默认只登记来源关系与字段合同；最小记录值另行受控保存")).toBeVisible();
   await expect(page.getByText("上游只读 · 外部写入 0")).toBeVisible();
 
@@ -1255,15 +1679,16 @@ test("certification intake exposes real candidate clusters without inventing for
   expect(listing.coverage?.live_connector?.observed_upstream_status).toBe("critical");
   expect(listing.coverage?.live_connector?.checked_at).toBeTruthy();
   expect(listing.coverage?.external_write).toBe(false);
-  expect(listing.source_registry?.total).toBe(12);
-  expect(listing.source_registry?.api_verified).toBeGreaterThanOrEqual(8);
+  expect(listing.source_registry?.total).toBeGreaterThanOrEqual(16);
+  expect(listing.source_registry?.api_verified).toBeGreaterThanOrEqual(11);
   expect(listing.source_registry?.api_verified).toBeLessThanOrEqual(
     listing.source_registry?.total ?? 0,
   );
   await expect(page.getByText("候选工作簇不等于认证项目")).toBeVisible();
-  await expect(page.getByText("首个真实项目尚未选定")).toBeVisible();
-  await expect(page.getByText(/候选投影健康门 critical/)).toBeVisible();
-  await expect(page.getByText(/实时连接器 degraded \/ partial/)).toBeVisible();
+  await expect(page.getByText("还需要选择并确认首个真实项目")).toBeVisible();
+  const readiness = page.locator(".intake-readiness");
+  await expect(readiness).toContainText("线索资料：资料需要先复核");
+  await expect(readiness).toContainText("当前可读范围：资料可能不完整");
 
   const detailResponse = page.waitForResponse((item) =>
     /\/api\/v1\/certification-intake\/cwintake_[0-9a-f]{20}$/.test(item.url()),
@@ -1300,7 +1725,7 @@ test("certification intake exposes real candidate clusters without inventing for
   expect(reviewPayload.boundary?.formal_project_created).toBe(false);
   expect(reviewPayload.selection_gate?.formal_promotion_eligible).toBe(false);
   await expect(page.getByRole("heading", { level: 1, name: "试点确认草稿" })).toBeVisible();
-  await expect(page.getByText("本机私有草稿，不是晋升动作")).toBeVisible();
+  await expect(page.getByText("当前只是本地草稿，尚未建档")).toBeVisible();
   await expect(page.getByRole("button", { name: "保存草稿" })).toBeVisible();
   await expect(page.getByRole("button", { name: "标记为待人工确认" })).toBeVisible();
 });
@@ -1411,8 +1836,8 @@ test("certification project control shows the real empty ledger without implying
   expect(payload.boundary?.external_write).toBe(false);
   expect(payload.boundary?.automatic_gate_approval).toBe(false);
   await expect(page.getByRole("heading", { level: 1, name: "认证项目" })).toBeVisible();
-  await expect(page.getByText("项目容器与技术放行分离")).toBeVisible();
-  await expect(page.getByText("尚无人工确认的正式项目")).toBeVisible();
+  await expect(page.getByText("建档不等于技术放行")).toBeVisible();
+  await expect(page.getByText("尚无已确认的认证项目")).toBeVisible();
 });
 
 test("explicit pilot confirmation creates only a local fail-closed project skeleton", async ({ page }) => {
@@ -2618,7 +3043,7 @@ test("explicit pilot confirmation creates only a local fail-closed project skele
   );
 
   await openProductRoute(page, `/compliance-watch/certification-intake/${candidateId}/review`);
-  await expect(page.getByRole("heading", { level: 2, name: "本机项目建档" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "建立认证项目" })).toBeVisible();
   await page.getByRole("checkbox", { name: /我已核对项目范围与来源证据/ }).check();
   await page.getByRole("checkbox", { name: /我确认技术状态仍未评估/ }).check();
   await page.getByLabel("建档原因 *").fill("Create the verified pilot control record");
@@ -2637,9 +3062,24 @@ test("explicit pilot confirmation creates only a local fail-closed project skele
   expect(body.acknowledge_unassessed_technical_state).toBe(true);
   await expect(page).toHaveURL(new RegExp(`/compliance-watch/projects/${projectId}$`));
   await expect(page.getByRole("heading", { level: 1, name: "Verified product family" })).toBeVisible();
-  await expect(page.getByRole("heading", { level: 2, name: "G0–G6 四维状态" })).toBeVisible();
+  await expect(page.getByText("G1 · 人工填写的当前阶段 · 进行中", { exact: true })).toBeVisible();
+  await expect(page.getByText("当前由负责人报告", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 2, name: "G0–G6 阶段状态" })).toBeVisible();
   await expect(page.locator(".project-signoff-list article")).toHaveCount(9);
   await expect(page.getByText("自动放行关闭", { exact: true })).toBeVisible();
+  const projectPageText = (await page.locator([
+    "main .panel__header h2",
+    "main .panel__header p",
+    "main button",
+    "main .form-field > span:first-child",
+    "main fieldset > legend",
+    "main .project-control-confirm",
+    "main .state-panel",
+    "main .project-boundary",
+  ].join(", ")).allInnerTexts()).join("\n").toLowerCase();
+  for (const machineTerm of projectWorkspaceMachineTerms) {
+    expect(projectPageText, `project work page exposed machine term: ${machineTerm}`).not.toContain(machineTerm);
+  }
 
   const evidenceLinker = page.locator(".project-evidence-linker");
   await evidenceLinker.getByLabel("搜索项目证据知识").fill("EMC");
@@ -2682,7 +3122,7 @@ test("explicit pilot confirmation creates only a local fail-closed project skele
   await recordReview.getByLabel("项目范围说明 *").fill("Use this record only for the reviewed project scope.");
   await recordReview.getByLabel("操作人 *").fill("Evidence reviewer");
   await recordReview.getByLabel("处置原因 *").fill("Adopt the reviewed record snapshot");
-  await recordReview.getByRole("checkbox", { name: /我已核对当前最小快照/ }).check();
+  await recordReview.getByRole("checkbox", { name: /我已核对当前最小资料记录/ }).check();
   await recordReview.getByRole("checkbox", { name: /我确认本动作只建立或驳回项目范围关系/ }).check();
   const recordReviewRequest = page.waitForRequest((item) =>
     item.method() === "PUT" && item.url().endsWith(`/record-evidence/cwrowsnap_22222222222222222222/review`),
@@ -2696,7 +3136,7 @@ test("explicit pilot confirmation creates only a local fail-closed project skele
   expect(recordReviewBody).not.toHaveProperty("cells");
   expect(recordReviewBody).not.toHaveProperty("record_ref");
   await expect(recordReview.getByText("已采用到项目范围", { exact: true })).toBeVisible();
-  await expect(recordReview.getByText(/所有控制证据门保持关闭/)).toBeVisible();
+  await expect(recordReview.getByText(/项目阶段、签字和风险状态均未改变/)).toBeVisible();
 
   const configurationPanel = page.locator(".project-configuration-panel");
   await expect(
@@ -2714,7 +3154,7 @@ test("explicit pilot confirmation creates only a local fail-closed project skele
     "Manually checked against the controlled design package.",
   );
   await configurationPanel.getByLabel(
-    "配置项 1 引用快照 cwrowsnap_22222222222222222222",
+    /配置项 1 引用资料 1 Verified project risk register/,
   ).check();
   await configurationPanel.getByRole("button", { name: "添加受控资料" }).click();
   await configurationPanel.getByLabel("受控资料 1 类型").selectOption("bom");
@@ -2813,7 +3253,7 @@ test("explicit pilot confirmation creates only a local fail-closed project skele
   expect(JSON.stringify(baselineUpdateBody)).not.toContain("Project Alpha");
   await expect(configurationPanel.getByText("REV-C-manual-confirmed", { exact: true })).toBeVisible();
   await expect(configurationPanel.getByText(/当前 v2/)).toBeVisible();
-  await configurationPanel.getByText(/不可变版本履历 · 2/).click();
+  await configurationPanel.getByText(/基线修改历史 · 2/).click();
   await expect(configurationPanel.getByText(/v1 · 待复核/)).toBeVisible();
   expect(configurationSubmissions).toHaveLength(2);
 
@@ -2844,7 +3284,7 @@ test("explicit pilot confirmation creates only a local fail-closed project skele
     "Record the manual impact assessment for the current version transition",
   );
   const versionsCompared = changeAssessmentForm.getByRole("checkbox", {
-    name: /我确认已逐项核对相邻两个不可变基线版本/,
+    name: /我确认已逐项核对相邻两个基线版本/,
   });
   const changeBoundary = changeAssessmentForm.getByRole("checkbox", {
     name: /我确认该影响说明不是九签字/,
@@ -2879,8 +3319,8 @@ test("explicit pilot confirmation creates only a local fail-closed project skele
   expect(changeAssessmentBody).not.toHaveProperty("cells");
   expect(changeAssessmentBody).not.toHaveProperty("record_ref");
   await expect(configurationPanel.getByText("需要验证或补测", { exact: true })).toBeVisible();
-  await expect(configurationPanel.getByText(/九签字与 Gate 未改变/)).toBeVisible();
-  await expect(configurationPanel.getByText(/本过渡不可变履历 · 1/)).toBeVisible();
+  await expect(configurationPanel.getByText(/九个技术签字和项目阶段未改变/)).toBeVisible();
+  await expect(configurationPanel.getByText(/变更评估历史 · 1/)).toBeVisible();
 
   await page.setViewportSize({ width: 390, height: 844 });
   await configurationPanel.getByRole("button", { name: "专业复核" }).click();
@@ -2903,7 +3343,7 @@ test("explicit pilot confirmation creates only a local fail-closed project skele
     name: /我确认由相应专业责任人核对当前基线版本/,
   });
   const identityBoundary = technicalReviewForm.getByRole("checkbox", {
-    name: /我确认本机操作人标签不是 SSO/,
+    name: /我确认当前操作人文字只用于本机协作记录/,
   });
   await professionalResponsibility.check();
   await identityBoundary.check();
@@ -2931,8 +3371,8 @@ test("explicit pilot confirmation creates only a local fail-closed project skele
   expect(technicalReviewBody).not.toHaveProperty("cells");
   expect(technicalReviewBody).not.toHaveProperty("record_ref");
   await expect(configurationPanel.getByText("专业复核已接受", { exact: true })).toBeVisible();
-  await expect(configurationPanel.getByText(/九签字与 Gate 未改变/)).toBeVisible();
-  await expect(configurationPanel.getByText(/专业复核不可变履历 · 1/)).toBeVisible();
+  await expect(configurationPanel.getByText(/九个技术签字和项目阶段未改变/)).toBeVisible();
+  await expect(configurationPanel.getByText(/专业复核历史 · 1/)).toBeVisible();
 
   const testExecutionPanel = page.locator(".project-test-execution");
   await testExecutionPanel.getByRole("button", { name: "建立测试计划" }).click();
@@ -2955,7 +3395,7 @@ test("explicit pilot confirmation creates only a local fail-closed project skele
   await testPlanForm.getByLabel("本机操作人 *").fill("Test coordinator");
   await testPlanForm.getByLabel("本次原因 *").fill("Create the reviewed laboratory plan draft");
   await testPlanForm.getByText("我已核对配置基线、适用型号、样机、测试依据与最差工况。").click();
-  await testPlanForm.getByText("我确认计划或关闭状态不会自动批准 Gate、完成技术签字、创建 NCR 或触发外发。").click();
+  await testPlanForm.getByText("我确认计划或关闭状态不会自动批准项目阶段、完成技术签字、创建不符合项或发送消息。").click();
   await testPlanForm.getByRole("button", { name: "建立测试计划草稿" }).click();
   await expect(testExecutionPanel.getByText("Model A EMC immunity laboratory plan", { exact: true })).toBeVisible();
   expect(testPlanSubmissions[0]).toMatchObject({
@@ -2972,7 +3412,7 @@ test("explicit pilot confirmation creates only a local fail-closed project skele
   await testPlanForm.getByLabel("本机操作人 *").fill("Test coordinator");
   await testPlanForm.getByLabel("本次原因 *").fill("Move the reviewed plan to review");
   await testPlanForm.getByText("我已核对配置基线、适用型号、样机、测试依据与最差工况。").click();
-  await testPlanForm.getByText("我确认计划或关闭状态不会自动批准 Gate、完成技术签字、创建 NCR 或触发外发。").click();
+  await testPlanForm.getByText("我确认计划或关闭状态不会自动批准项目阶段、完成技术签字、创建不符合项或发送消息。").click();
   await testPlanForm.getByRole("button", { name: "保存测试计划修订" }).click();
   await expect(testExecutionPanel.getByText("待复核", { exact: true })).toBeVisible();
 
@@ -2982,7 +3422,7 @@ test("explicit pilot confirmation creates only a local fail-closed project skele
   await testPlanForm.getByLabel("本机操作人 *").fill("Test coordinator");
   await testPlanForm.getByLabel("本次原因 *").fill("Schedule the accepted-baseline test plan");
   await testPlanForm.getByText("我已核对配置基线、适用型号、样机、测试依据与最差工况。").click();
-  await testPlanForm.getByText("我确认计划或关闭状态不会自动批准 Gate、完成技术签字、创建 NCR 或触发外发。").click();
+  await testPlanForm.getByText("我确认计划或关闭状态不会自动批准项目阶段、完成技术签字、创建不符合项或发送消息。").click();
   await testPlanForm.getByRole("button", { name: "保存测试计划修订" }).click();
   await expect(testExecutionPanel.getByText("已排期", { exact: true })).toBeVisible();
   expect(testPlanSubmissions.at(-1)).toMatchObject({
@@ -2998,7 +3438,7 @@ test("explicit pilot confirmation creates only a local fail-closed project skele
   await testRunForm.getByLabel("本机操作人 *").fill("Test coordinator");
   await testRunForm.getByLabel("本次原因 *").fill("Record the planned laboratory run");
   await testRunForm.getByText("我已核对计划版本、样机标识和本次操作人标签。").click();
-  await testRunForm.getByText("我确认测试结果不会自动创建 NCR、批准 Gate、完成签字或触发外部写入。").click();
+  await testRunForm.getByText("我确认测试结果不会自动创建不符合项、批准项目阶段、完成技术签字或发送消息。").click();
   await testRunForm.getByRole("button", { name: "建立测试运行" }).click();
   await expect(testExecutionPanel.getByText("ESD immunity run one", { exact: true })).toBeVisible();
   expect(testRunSubmissions[0]).toMatchObject({
@@ -3021,7 +3461,7 @@ test("explicit pilot confirmation creates only a local fail-closed project skele
   await testRunForm.getByLabel("本机操作人 *").fill("Test coordinator");
   await testRunForm.getByLabel("本次原因 *").fill("Record the observed laboratory start");
   await testRunForm.getByText("我已核对本次状态、日期、事实观察、结果与证据。").click();
-  await testRunForm.getByText("我确认测试结果不会自动创建 NCR、批准 Gate、完成签字或触发外部写入。").click();
+  await testRunForm.getByText("我确认测试结果不会自动创建不符合项、批准项目阶段、完成技术签字或发送消息。").click();
   await testRunForm.getByRole("button", { name: "保存运行更新" }).click();
   await expect(testExecutionPanel.getByText("执行中 · 未评估", { exact: true })).toBeVisible();
   expect(testRunSubmissions.at(-1)).toMatchObject({
@@ -3030,9 +3470,9 @@ test("explicit pilot confirmation creates only a local fail-closed project skele
     expected_test_run_version: 1,
     confirm_observation_result_and_evidence: true,
   });
-  await expect(testExecutionPanel.getByText("外部写入 0", { exact: true })).toBeVisible();
+  await expect(testExecutionPanel.getByText("不会对外发送", { exact: true })).toBeVisible();
 
-  await configurationPanel.getByRole("button", { name: "建立人工映射" }).click();
+  await configurationPanel.getByRole("button", { name: "建立支持关系" }).click();
   const supportForm = configurationPanel.locator(".project-configuration-signoff-support-form");
   await supportForm.getByLabel("技术签字点 *").selectOption("signoff_1");
   await supportForm.getByLabel("支持处置 *").selectOption("supports");
@@ -3044,15 +3484,15 @@ test("explicit pilot confirmation creates only a local fail-closed project skele
     "It does not complete the signoff or replace independent test and report evidence.",
   );
   await supportForm.getByLabel("本次专业角色 *").fill("Hardware safety reviewer");
-  await supportForm.getByLabel("映射人 / 操作人 *").fill("Configuration reviewer");
-  await supportForm.getByLabel("映射原因 *").fill(
+  await supportForm.getByLabel("操作人 *").fill("Configuration reviewer");
+  await supportForm.getByLabel("记录原因 *").fill(
     "Record the manually reviewed relationship to the independent signoff scope",
   );
   const supportScopeConfirmed = supportForm.getByRole("checkbox", {
     name: /我确认已逐项核对当前专业复核与所选技术签字范围/,
   });
   const supportBoundaryConfirmed = supportForm.getByRole("checkbox", {
-    name: /我确认本映射不完成技术签字/,
+    name: /我确认本支持关系不完成技术签字/,
   });
   await supportScopeConfirmed.check();
   await supportBoundaryConfirmed.check();
@@ -3068,7 +3508,7 @@ test("explicit pilot confirmation creates only a local fail-closed project skele
       `/configuration-baselines/${configurationBaselineId}/signoff-supports/signoff_1`,
     ),
   );
-  await supportForm.getByRole("button", { name: "保存人工支持映射" }).click();
+  await supportForm.getByRole("button", { name: "保存支持关系" }).click();
   const supportBody = (await supportRequest).postDataJSON() as Record<string, any>;
   expect(supportBody.support_disposition).toBe("supports");
   expect(supportBody.expected_project_updated_at).toBe("2026-07-16T10:10:55+08:00");
@@ -3080,15 +3520,15 @@ test("explicit pilot confirmation creates only a local fail-closed project skele
   expect(supportBody).not.toHaveProperty("evidence_refs");
   expect(supportBody).not.toHaveProperty("cells");
   await expect(configurationPanel.getByText("支持该签字范围", { exact: true })).toBeVisible();
-  await expect(configurationPanel.getByText(/签字状态与 Gate 未改变/)).toBeVisible();
-  await expect(configurationPanel.getByText(/支持映射不可变履历 · 1/)).toBeVisible();
+  await expect(configurationPanel.getByText(/签字状态与项目阶段未改变/)).toBeVisible();
+  await expect(configurationPanel.getByText(/支持关系历史 · 1/)).toBeVisible();
   await expect(page.getByText("0/9", { exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
   await page.setViewportSize({ width: 1280, height: 720 });
 
   const duplicateWorkbench = page.locator(".project-duplicate-panel");
   await expect(
-    duplicateWorkbench.getByRole("heading", { level: 2, name: "跨来源重复证据解析" }),
+    duplicateWorkbench.getByRole("heading", { level: 2, name: "可能重复的资料" }),
   ).toBeVisible();
   await expect(duplicateWorkbench.getByText("PROJECT ALPHA", { exact: true })).toBeVisible();
   await expect(
@@ -3096,7 +3536,7 @@ test("explicit pilot confirmation creates only a local fail-closed project skele
   ).toBeVisible();
   await duplicateWorkbench.getByRole("button", { name: "开始人工解析" }).click();
   await duplicateWorkbench.getByLabel("解析结论 *").selectOption("same_object");
-  await duplicateWorkbench.getByLabel("回放锚点 *").selectOption(duplicateRightSnapshotId);
+  await duplicateWorkbench.getByLabel("首选资料 *").selectOption(duplicateRightSnapshotId);
   await duplicateWorkbench.getByLabel("逐项核对说明 *").fill(
     "Both reviewed sources describe the same project scope object.",
   );
@@ -3105,10 +3545,10 @@ test("explicit pilot confirmation creates only a local fail-closed project skele
     "Compare both adopted snapshots before resolving the candidate",
   );
   const pairReviewedCheckbox = duplicateWorkbench.getByRole("checkbox", {
-    name: /我已逐项核对两份快照/,
+    name: /我已逐项核对两份资料/,
   });
   const noMergeCheckbox = duplicateWorkbench.getByRole("checkbox", {
-    name: /我确认本动作不合并快照/,
+    name: /我确认本动作不会合并资料/,
   });
   await pairReviewedCheckbox.check();
   await noMergeCheckbox.check();
@@ -3133,7 +3573,7 @@ test("explicit pilot confirmation creates only a local fail-closed project skele
   expect(duplicateBody).not.toHaveProperty("cells");
   expect(duplicateBody).not.toHaveProperty("record_ref");
   await expect(
-    duplicateWorkbench.getByText(/两份快照仍独立保留/),
+    duplicateWorkbench.getByText(/两份原始资料仍独立保留/),
   ).toBeVisible();
   await expect(
     duplicateWorkbench.getByText("人工判定同一对象", { exact: true }),
@@ -3324,7 +3764,7 @@ test("explicit pilot confirmation creates only a local fail-closed project skele
   expect(workPlanSubmission).toEqual(workPlanBody);
   await expect(workPlan.getByText("当前下一动作 · 已计划", { exact: true })).toBeVisible();
   await expect(workPlan.getByText("Confirm the reviewed first project scope", { exact: true })).toHaveCount(2);
-  await expect(workPlan.getByText("不可变履历 · 1", { exact: true })).toBeVisible();
+  await expect(workPlan.getByText("修改历史 · 1", { exact: true })).toBeVisible();
   await expect(page.getByText("0/9", { exact: true }).first()).toBeVisible();
 
   await page.setViewportSize({ width: 390, height: 844 });
@@ -3481,7 +3921,7 @@ test("nonconformity closure requires completed actions and confirmed verificatio
   await expect(page.getByRole("heading", { level: 1, name: version.title })).toBeVisible();
   await expect(page.getByRole("heading", { level: 2, name: "根因分析" })).toBeVisible();
   await expect(page.getByRole("heading", { level: 2, name: "整改行动" })).toBeVisible();
-  await expect(page.getByText("继续保持 fail-closed", { exact: true })).toBeVisible();
+  await expect(page.getByText("条件不足，暂不能关闭", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Export PDF" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Submit Verification" })).toHaveCount(0);
 
@@ -3527,7 +3967,7 @@ test("nonconformity closure requires completed actions and confirmed verificatio
   expect(updateBody).not.toHaveProperty("signoff_status");
 
   await expect(page.getByText("已验证关闭", { exact: true }).first()).toBeVisible();
-  await expect(page.getByText("关闭证据已满足", { exact: true })).toBeVisible();
+  await expect(page.getByText("关闭资料已满足", { exact: true })).toBeVisible();
   const dimensions = await page.evaluate(() => ({
     clientWidth: document.documentElement.clientWidth,
     scrollWidth: document.documentElement.scrollWidth,
@@ -3621,7 +4061,7 @@ test("review form resets across routes and enforces both stale review states", a
   await expect(product).toHaveValue("Archived Product");
   await expect(product).toBeDisabled();
   await expect(page.getByText("历史只读", { exact: true })).toBeVisible();
-  await expect(page.getByText("候选已不在当前投影中，不再评估当前选择准备度；字段仅用于历史回放。")).toBeVisible();
+  await expect(page.getByText("这条线索已不在当前资料范围中，不再评估是否可建档；当前内容只用于查看历史。")).toBeVisible();
   await expect(page.getByText("最小试点范围字段已齐；项目责任和技术签字仍以下方阻断为准。")).toHaveCount(0);
   const reviewFields = page.locator(".intake-review-fields");
   await expect(reviewFields).toHaveAttribute("disabled", "");
@@ -3630,7 +4070,7 @@ test("review form resets across routes and enforces both stale review states", a
       controls.length > 0 && controls.every((control) => control.matches(":disabled")),
     ),
   ).toBe(true);
-  await expect(page.getByText("以下内容是上次保存的脱敏历史快照，只可回放，不能编辑、保存或晋升。")).toBeVisible();
+  await expect(page.getByText("以下内容是上次保存的脱敏历史记录，只能查看，不能编辑、保存或建档。")).toBeVisible();
   const intakeLinks = page.getByRole("link", { name: "返回认证接管台" });
   await expect(intakeLinks).toHaveCount(2);
   for (let index = 0; index < 2; index += 1) {
@@ -3648,7 +4088,7 @@ test("review form resets across routes and enforces both stale review states", a
     window.dispatchEvent(new PopStateEvent("popstate"));
   }, candidateD);
   await expect(page).toHaveURL(new RegExp(`${candidateD}/review$`));
-  const staleAcknowledgement = page.getByRole("checkbox", { name: /我已重新打开并核对候选证据/ });
+  const staleAcknowledgement = page.getByRole("checkbox", { name: /我已重新打开并核对候选资料/ });
   await expect(staleAcknowledgement).toBeVisible();
   await page.getByLabel("保存原因 *").fill("rechecked changed candidate evidence");
   const saveDraft = page.getByRole("button", { name: "保存草稿" });
