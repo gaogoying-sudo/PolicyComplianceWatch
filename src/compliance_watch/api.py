@@ -571,6 +571,17 @@ class CertificationProjectEstablishAction(BaseModel):
     acknowledge_unassessed_technical_state: Literal[True]
 
 
+class CertificationProjectChecklistCreateAction(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    template_version_id: str = Field(pattern=r"^cwchecktplv_[0-9a-f]{20}$")
+    expected_project_updated_at: str = Field(min_length=1, max_length=64)
+    actor: str = Field(min_length=2, max_length=120)
+    reason: str = Field(min_length=4, max_length=1000)
+    confirm_template_version_and_scope_reviewed: Literal[True]
+    acknowledge_copy_has_no_execution_or_approval: Literal[True]
+
+
 class CertificationProjectEvidenceRefInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -1487,6 +1498,50 @@ class CertificationProjectResponse(BaseModel):
     next_action_title: Optional[str] = None
 
 
+class CertificationProjectChecklistItemResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    source_item_id: str = Field(pattern=r"^cwcheckitem_[0-9a-f]{20}$")
+    source_position: int = Field(ge=1, le=100)
+    domain: str = Field(max_length=500)
+    module: str = Field(max_length=500)
+    check_item: str = Field(max_length=500)
+
+
+class CertificationProjectChecklistResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    project_checklist_id: str = Field(pattern=r"^cwprojcheck_[0-9a-f]{20}$")
+    project_id: str = Field(pattern=r"^cwproject_[0-9a-f]{20}$")
+    template_id: str = Field(pattern=r"^cwchecktpl_[0-9a-f]{20}$")
+    template_version_id: str = Field(pattern=r"^cwchecktplv_[0-9a-f]{20}$")
+    template_version_no: int = Field(ge=1)
+    template_content_hash: str = Field(pattern=r"^[0-9a-f]{64}$")
+    source_asset_id: str = Field(pattern=r"^cwcheckasset_[0-9a-f]{20}$")
+    source_asset_title: str = Field(min_length=1, max_length=160)
+    title: str = Field(min_length=4, max_length=160)
+    purpose: str = Field(min_length=8, max_length=1200)
+    intended_stage: str = Field(min_length=2, max_length=80)
+    scope_note: str = Field(min_length=8, max_length=1200)
+    maintainer_role: str = Field(min_length=2, max_length=160)
+    item_count: int = Field(ge=1, le=100)
+    items: list[CertificationProjectChecklistItemResponse] = Field(
+        min_length=1,
+        max_length=100,
+    )
+    created_by: str = Field(min_length=2, max_length=120)
+    reason: str = Field(min_length=4, max_length=1000)
+    created_at: str
+    version_locked: Literal[True]
+
+
+class CertificationProjectChecklistSummaryResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    total: int = Field(ge=0, le=50)
+    total_items: int = Field(ge=0, le=5000)
+
+
 class CertificationProjectWorkItemVersionResponse(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -2272,6 +2327,12 @@ class CertificationProjectBoundaryResponse(BaseModel):
     test_result_approves_gate: Optional[Literal[False]] = None
     test_result_completes_signoff: Optional[Literal[False]] = None
     test_execution_external_write: Optional[Literal[False]] = None
+    project_checklist_version_locked: Optional[Literal[True]] = None
+    project_checklist_execution_enabled: Optional[Literal[False]] = None
+    project_checklist_creates_risk: Optional[Literal[False]] = None
+    project_checklist_creates_nonconformity: Optional[Literal[False]] = None
+    project_checklist_completes_signoff: Optional[Literal[False]] = None
+    project_checklist_approves_gate: Optional[Literal[False]] = None
 
 
 class CertificationProjectListResponse(BaseModel):
@@ -2315,6 +2376,8 @@ class CertificationProjectDetailResponse(BaseModel):
     structured_record_evidence_summary: CertificationProjectRecordEvidenceSummaryResponse
     configuration_baselines: list[CertificationProjectConfigurationBaselineResponse]
     configuration_baseline_summary: CertificationProjectConfigurationBaselineSummaryResponse
+    project_checklists: list[CertificationProjectChecklistResponse] = Field(max_length=50)
+    project_checklist_summary: CertificationProjectChecklistSummaryResponse
     source_review: CertificationProjectSourceReviewResponse
     boundary: CertificationProjectBoundaryResponse
 
@@ -4035,6 +4098,27 @@ def create_app(paths: Optional[RuntimePaths] = None, include_frontend: bool = Tr
     ):
         try:
             return service.certification_project_detail(project_id)
+        except Exception as error:
+            _raise(error)
+
+    @app.post(
+        "/api/v1/certification-projects/{project_id}/checklists",
+        tags=["certification-projects"],
+        response_model=CertificationProjectDetailResponse,
+    )
+    def create_certification_project_checklist(
+        payload: CertificationProjectChecklistCreateAction,
+        project_id: str = ApiPath(
+            min_length=30,
+            max_length=30,
+            pattern=r"^cwproject_[0-9a-f]{20}$",
+        ),
+    ):
+        try:
+            return service.create_certification_project_checklist(
+                project_id,
+                **payload.model_dump(),
+            )
         except Exception as error:
             _raise(error)
 

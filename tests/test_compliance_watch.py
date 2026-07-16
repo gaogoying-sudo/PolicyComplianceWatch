@@ -29,6 +29,7 @@ from src.compliance_watch.api import (
     CertificationProjectConfigurationBaselineSignoffSupportAction,
     CertificationProjectConfigurationBaselineTechnicalReviewAction,
     CertificationProjectConfigurationBaselineUpdateAction,
+    CertificationProjectChecklistCreateAction,
     CertificationProjectRecordDuplicateListResponse,
     CertificationProjectRecordDuplicateResolutionAction,
     CertificationProjectRecordEvidenceReviewAction,
@@ -103,7 +104,7 @@ class ComplianceWatchTests(unittest.TestCase):
     def test_private_database_migrates_owner_only(self) -> None:
         database = Database(self.paths)
         database.initialize()
-        self.assertEqual(database.scalar("SELECT MAX(version) FROM schema_migrations"), 33)
+        self.assertEqual(database.scalar("SELECT MAX(version) FROM schema_migrations"), 34)
         indexes = {
             row["name"] for row in database.query("PRAGMA index_list('fetch_runs')")
         }
@@ -146,6 +147,20 @@ class ComplianceWatchTests(unittest.TestCase):
         self.assertEqual(
             database.scalar("SELECT COUNT(*) FROM certification_project_test_runs"),
             0,
+        )
+        self.assertEqual(
+            database.scalar("SELECT COUNT(*) FROM certification_project_checklists"),
+            0,
+        )
+        project_checklist_indexes = {
+            row["name"]
+            for row in database.query(
+                "PRAGMA index_list('certification_project_checklists')"
+            )
+        }
+        self.assertIn(
+            "idx_certification_project_checklists_project_created",
+            project_checklist_indexes,
         )
         self.assertEqual(
             database.scalar(
@@ -691,6 +706,7 @@ class ComplianceWatchTests(unittest.TestCase):
             "checklist_templates",
             "checklist_template_review_decisions",
             "checklist_template_versions",
+            "certification_project_checklists",
         ):
             self.assertIn(table, backup_manifest["table_counts"])
         self.assertTrue(all(stat.S_IMODE(path.stat().st_mode) == 0o700 for path in (backup_root, *backup_root.rglob("*")) if path.is_dir()))
@@ -6779,6 +6795,357 @@ class ComplianceWatchTests(unittest.TestCase):
         )
         return service, established
 
+    def _seed_published_checklist_template(
+        self,
+        service: ComplianceWatchService,
+    ) -> dict[str, object]:
+        draft_id = "cwcheckdraft_" + "1" * 20
+        draft_version_id = "cwcheckdraftv_" + "2" * 20
+        template_id = "cwchecktpl_" + "3" * 20
+        review_id = "cwcheckreview_" + "4" * 20
+        template_version_id = "cwchecktplv_" + "5" * 20
+        source_asset_id = "cwcheckasset_" + "6" * 20
+        source_fingerprint = "a" * 64
+        content_hash = "b" * 64
+        timestamp = "2026-07-17T06:00:00+08:00"
+        items = [
+            {
+                "source_item_id": "cwcheckitem_" + "7" * 20,
+                "source_position": 1,
+                "domain": "整机",
+                "module": "送测准备",
+                "check_item": "核对送测样机和受控资料版本。",
+            },
+            {
+                "source_item_id": "cwcheckitem_" + "8" * 20,
+                "source_position": 2,
+                "domain": "EMC",
+                "module": "测试条件",
+                "check_item": "核对测试模式和最差工况依据。",
+            },
+        ]
+        items_json = json_dump(items)
+        shared = (
+            source_asset_id,
+            source_fingerprint,
+            "DVT 送测准备固定模板",
+            "用于项目责任人核对 DVT 送测前的最小准备范围。",
+            "DVT",
+            "只适用于人工核对后的当前项目，不代表测试或放行完成。",
+            "认证运营与专业责任人",
+            items_json,
+            len(items),
+            content_hash,
+        )
+        with service.database.transaction() as connection:
+            connection.execute(
+                """
+                INSERT INTO checklist_template_drafts(
+                    draft_id,source_asset_id,source_content_fingerprint,title,purpose,
+                    intended_stage,scope_note,maintainer_role,items_json,item_count,
+                    content_hash,status,created_by,reason,current_version,created_at,
+                    updated_at,source_asset_title,request_hash
+                ) VALUES(?,?,?,?,?,?,?,?,?,?,?,'draft',?,?,1,?,?,?,?)
+                """,
+                (
+                    draft_id,
+                    *shared,
+                    "template author",
+                    "prepare a fixed template fixture",
+                    timestamp,
+                    timestamp,
+                    "3.0 DVT 试产 Checklist",
+                    "d" * 64,
+                ),
+            )
+            connection.execute(
+                """
+                INSERT INTO checklist_template_draft_versions(
+                    draft_version_id,draft_id,version_no,source_asset_id,
+                    source_content_fingerprint,title,purpose,intended_stage,scope_note,
+                    maintainer_role,items_json,item_count,content_hash,status,changed_by,
+                    reason,created_at,source_asset_title
+                ) VALUES(?,?,1,?,?,?,?,?,?,?,?,?,?,'draft',?,?,?,?)
+                """,
+                (
+                    draft_version_id,
+                    draft_id,
+                    *shared,
+                    "template author",
+                    "prepare a fixed template fixture",
+                    timestamp,
+                    "3.0 DVT 试产 Checklist",
+                ),
+            )
+            connection.execute(
+                """
+                INSERT INTO checklist_templates(template_id,origin_draft_id,created_at)
+                VALUES(?,?,?)
+                """,
+                (template_id, draft_id, timestamp),
+            )
+            connection.execute(
+                """
+                INSERT INTO checklist_template_review_decisions(
+                    review_id,draft_id,draft_version_id,draft_version_no,
+                    draft_content_hash,source_content_fingerprint,decision,reviewer,
+                    reviewer_role,reason,request_hash,published_template_id,created_at
+                ) VALUES(?,?,?,1,?,?,'approved',?,?,?,?,?,?)
+                """,
+                (
+                    review_id,
+                    draft_id,
+                    draft_version_id,
+                    content_hash,
+                    source_fingerprint,
+                    "template reviewer",
+                    "认证模板责任人",
+                    "已核对固定模板用途、范围和检查项，允许发布。",
+                    "c" * 64,
+                    template_id,
+                    timestamp,
+                ),
+            )
+            connection.execute(
+                """
+                INSERT INTO checklist_template_versions(
+                    template_version_id,template_id,version_no,review_id,
+                    origin_draft_id,origin_draft_version_id,source_asset_id,
+                    source_asset_title,source_content_fingerprint,title,purpose,
+                    intended_stage,scope_note,maintainer_role,items_json,item_count,
+                    content_hash,status,published_by,publisher_role,
+                    publication_reason,published_at
+                ) VALUES(?,?,1,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'published',?,?,?,?)
+                """,
+                (
+                    template_version_id,
+                    template_id,
+                    review_id,
+                    draft_id,
+                    draft_version_id,
+                    source_asset_id,
+                    "3.0 DVT 试产 Checklist",
+                    source_fingerprint,
+                    shared[2],
+                    shared[3],
+                    shared[4],
+                    shared[5],
+                    shared[6],
+                    items_json,
+                    len(items),
+                    content_hash,
+                    "template reviewer",
+                    "认证模板责任人",
+                    "已核对固定模板用途、范围和检查项，允许发布。",
+                    timestamp,
+                ),
+            )
+        return service.checklist_template_version(template_version_id)
+
+    def test_project_checklist_copy_is_version_locked_immutable_and_zero_linked(
+        self,
+    ) -> None:
+        service, established = self._seed_certification_project()
+        published = self._seed_published_checklist_template(service)
+        project_id = established["project"]["project_id"]
+        initial_updated_at = established["project"]["updated_at"]
+        template_version_id = published["template"]["template_version_id"]
+
+        with self.assertRaises(ValueError):
+            CertificationProjectChecklistCreateAction.model_validate(
+                {
+                    "template_version_id": template_version_id,
+                    "expected_project_updated_at": initial_updated_at,
+                    "actor": "project coordinator",
+                    "reason": "create a reviewed project checklist copy",
+                    "confirm_template_version_and_scope_reviewed": False,
+                    "acknowledge_copy_has_no_execution_or_approval": True,
+                }
+            )
+        with self.assertRaisesRegex(ValueError, "两项人工确认"):
+            service.create_certification_project_checklist(
+                project_id,
+                template_version_id=template_version_id,
+                expected_project_updated_at=initial_updated_at,
+                actor="project coordinator",
+                reason="create a reviewed project checklist copy",
+                confirm_template_version_and_scope_reviewed=False,
+                acknowledge_copy_has_no_execution_or_approval=True,
+            )
+        with self.assertRaisesRegex(KeyError, "checklist_template_version_not_found"):
+            service.create_certification_project_checklist(
+                project_id,
+                template_version_id="cwchecktplv_" + "f" * 20,
+                expected_project_updated_at=initial_updated_at,
+                actor="project coordinator",
+                reason="reject an unknown template version",
+                confirm_template_version_and_scope_reviewed=True,
+                acknowledge_copy_has_no_execution_or_approval=True,
+            )
+
+        before_counts = {
+            "gates": service.database.scalar(
+                "SELECT COUNT(*) FROM certification_project_gates WHERE project_id=?",
+                (project_id,),
+            ),
+            "signoffs": service.database.scalar(
+                "SELECT COUNT(*) FROM certification_project_signoffs WHERE project_id=?",
+                (project_id,),
+            ),
+            "risks": service.database.scalar(
+                "SELECT COUNT(*) FROM certification_project_risks WHERE project_id=?",
+                (project_id,),
+            ),
+            "ncrs": service.database.scalar(
+                "SELECT COUNT(*) FROM certification_project_nonconformities WHERE project_id=?",
+                (project_id,),
+            ),
+        }
+        with self.assertRaisesRegex(
+            sqlite3.IntegrityError,
+            "project_checklist_template_version_mismatch",
+        ):
+            with service.database.transaction() as connection:
+                connection.execute(
+                    """
+                    INSERT INTO certification_project_checklists(
+                        project_checklist_id,project_id,template_id,
+                        template_version_id,template_version_no,
+                        template_content_hash,source_asset_id,source_asset_title,
+                        title,purpose,intended_stage,scope_note,maintainer_role,
+                        items_json,item_count,request_hash,created_by,reason,created_at
+                    )
+                    SELECT 'cwprojcheck_' || ?,?,template_id,template_version_id,
+                           version_no,?,source_asset_id,source_asset_title,title,
+                           purpose,intended_stage,scope_note,maintainer_role,items_json,
+                           item_count,?,'project coordinator',
+                           'reject a mismatched fixed template snapshot',?
+                    FROM checklist_template_versions
+                    WHERE template_version_id=?
+                    """,
+                    (
+                        "9" * 20,
+                        project_id,
+                        "0" * 64,
+                        "e" * 64,
+                        initial_updated_at,
+                        template_version_id,
+                    ),
+                )
+        create_kwargs = {
+            "template_version_id": template_version_id,
+            "expected_project_updated_at": initial_updated_at,
+            "actor": "project coordinator",
+            "reason": "create a reviewed project checklist copy",
+            "confirm_template_version_and_scope_reviewed": True,
+            "acknowledge_copy_has_no_execution_or_approval": True,
+        }
+        with patch.object(
+            service,
+            "checklist_template_version",
+            side_effect=AssertionError(
+                "project copies must be created and replayed from their transaction-bound snapshot"
+            ),
+        ):
+            created = service.create_certification_project_checklist(
+                project_id,
+                **create_kwargs,
+            )
+        self.assertEqual(created["project_checklist_summary"], {"total": 1, "total_items": 2})
+        project_checklist = created["project_checklists"][0]
+        self.assertRegex(project_checklist["project_checklist_id"], r"^cwprojcheck_[0-9a-f]{20}$")
+        self.assertEqual(project_checklist["template_version_id"], template_version_id)
+        self.assertEqual(project_checklist["template_content_hash"], "b" * 64)
+        self.assertEqual(project_checklist["items"], published["items"])
+        self.assertTrue(project_checklist["version_locked"])
+        self.assertNotIn("owner", project_checklist)
+        self.assertNotIn("due_date", project_checklist)
+        self.assertNotIn("execution_status", project_checklist)
+        self.assertNotEqual(created["project"]["updated_at"], initial_updated_at)
+        self.assertEqual(
+            before_counts,
+            {
+                "gates": service.database.scalar(
+                    "SELECT COUNT(*) FROM certification_project_gates WHERE project_id=?",
+                    (project_id,),
+                ),
+                "signoffs": service.database.scalar(
+                    "SELECT COUNT(*) FROM certification_project_signoffs WHERE project_id=?",
+                    (project_id,),
+                ),
+                "risks": service.database.scalar(
+                    "SELECT COUNT(*) FROM certification_project_risks WHERE project_id=?",
+                    (project_id,),
+                ),
+                "ncrs": service.database.scalar(
+                    "SELECT COUNT(*) FROM certification_project_nonconformities WHERE project_id=?",
+                    (project_id,),
+                ),
+            },
+        )
+        self.assertTrue(created["boundary"]["project_checklist_version_locked"])
+        self.assertFalse(created["boundary"]["project_checklist_execution_enabled"])
+        self.assertFalse(created["boundary"]["project_checklist_creates_risk"])
+        self.assertFalse(created["boundary"]["project_checklist_creates_nonconformity"])
+        self.assertFalse(created["boundary"]["project_checklist_completes_signoff"])
+        self.assertFalse(created["boundary"]["project_checklist_approves_gate"])
+        CertificationProjectDetailResponse.model_validate(created)
+
+        replayed = service.create_certification_project_checklist(
+            project_id,
+            **create_kwargs,
+        )
+        self.assertEqual(replayed, created)
+        self.assertEqual(
+            service.database.scalar(
+                "SELECT COUNT(*) FROM certification_project_checklists"
+            ),
+            1,
+        )
+        self.assertEqual(
+            service.database.scalar(
+                """
+                SELECT COUNT(*) FROM audit_log
+                WHERE target_type='certification_project_checklist'
+                """
+            ),
+            1,
+        )
+        audit = service.database.one(
+            """
+            SELECT actor,after_json,metadata_json FROM audit_log
+            WHERE target_type='certification_project_checklist'
+            """
+        )
+        self.assertEqual(audit["actor"], "project coordinator")
+        self.assertNotIn("project coordinator", audit["after_json"])
+        self.assertNotIn("project coordinator", audit["metadata_json"])
+        self.assertNotIn(create_kwargs["reason"], audit["after_json"])
+        self.assertNotIn(create_kwargs["reason"], audit["metadata_json"])
+        with self.assertRaisesRegex(ValueError, "已建立项目副本"):
+            service.create_certification_project_checklist(
+                project_id,
+                **{
+                    **create_kwargs,
+                    "expected_project_updated_at": created["project"]["updated_at"],
+                    "reason": "attempt to create a divergent duplicate copy",
+                },
+            )
+
+        checklist_id = project_checklist["project_checklist_id"]
+        with self.assertRaisesRegex(sqlite3.IntegrityError, "immutable"):
+            with service.database.transaction() as connection:
+                connection.execute(
+                    "UPDATE certification_project_checklists SET title=title WHERE project_checklist_id=?",
+                    (checklist_id,),
+                )
+        with self.assertRaisesRegex(sqlite3.IntegrityError, "immutable"):
+            with service.database.transaction() as connection:
+                connection.execute(
+                    "DELETE FROM certification_project_checklists WHERE project_checklist_id=?",
+                    (checklist_id,),
+                )
+
     def test_project_work_plan_tracks_manual_next_actions_with_immutable_history(self) -> None:
         service, established = self._seed_certification_project()
         project_id = established["project"]["project_id"]
@@ -8794,6 +9161,7 @@ class ComplianceWatchTests(unittest.TestCase):
             "/api/v1/certification-intake/{candidate_id}/establish-project",
             "/api/v1/certification-projects",
             "/api/v1/certification-projects/{project_id}",
+            "/api/v1/certification-projects/{project_id}/checklists",
             "/api/v1/certification-projects/{project_id}/evidence-links",
             "/api/v1/certification-projects/{project_id}/record-evidence/{snapshot_id}/review",
             "/api/v1/certification-projects/{project_id}/record-evidence/duplicate-candidates",

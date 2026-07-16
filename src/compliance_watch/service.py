@@ -4634,6 +4634,146 @@ class ComplianceWatchService:
             ),
         }
 
+    def _project_checklists(
+        self,
+        project_id: str,
+    ) -> tuple[list[dict[str, Any]], dict[str, int]]:
+        rows = self.database.query(
+            """
+            SELECT pc.*,
+                   t.template_id AS chain_template_record_id,
+                   v.template_version_id AS chain_template_version_id,
+                   v.template_id AS chain_template_id,
+                   v.version_no AS chain_version_no,
+                   v.origin_draft_id AS chain_origin_draft_id,
+                   v.origin_draft_version_id AS chain_origin_draft_version_id,
+                   v.source_asset_id AS chain_source_asset_id,
+                   v.source_asset_title AS chain_source_asset_title,
+                   v.source_content_fingerprint AS chain_source_content_fingerprint,
+                   v.title AS chain_title,
+                   v.purpose AS chain_purpose,
+                   v.intended_stage AS chain_intended_stage,
+                   v.scope_note AS chain_scope_note,
+                   v.maintainer_role AS chain_maintainer_role,
+                   v.items_json AS chain_items_json,
+                   v.item_count AS chain_item_count,
+                   v.content_hash AS chain_content_hash,
+                   v.status AS chain_status,
+                   v.published_by AS chain_published_by,
+                   v.publisher_role AS chain_publisher_role,
+                   v.publication_reason AS chain_publication_reason,
+                   v.published_at AS chain_published_at,
+                   r.review_id AS chain_review_id,
+                   r.draft_id AS chain_review_draft_id,
+                   r.draft_version_id AS chain_review_draft_version_id,
+                   r.draft_content_hash AS chain_review_draft_content_hash,
+                   r.source_content_fingerprint AS chain_review_source_fingerprint,
+                   r.decision AS chain_review_decision,
+                   r.reviewer AS chain_reviewer,
+                   r.reviewer_role AS chain_reviewer_role,
+                   r.reason AS chain_review_reason,
+                   r.published_template_id AS chain_published_template_id,
+                   r.created_at AS chain_review_created_at
+            FROM certification_project_checklists pc
+            LEFT JOIN checklist_template_versions v
+              ON v.template_version_id=pc.template_version_id
+             AND v.template_id=pc.template_id
+            LEFT JOIN checklist_templates t ON t.template_id=v.template_id
+            LEFT JOIN checklist_template_review_decisions r
+              ON r.review_id=v.review_id
+            WHERE pc.project_id=?
+            ORDER BY pc.created_at,pc.project_checklist_id
+            LIMIT 51
+            """,
+            (project_id,),
+        )
+        if len(rows) > 50:
+            raise ValueError("项目 Checklist 数量超过当前回放上限，请停止新增并整理范围")
+        project_checklists: list[dict[str, Any]] = []
+        for row in rows:
+            if (
+                row["chain_template_record_id"] is None
+                or row["chain_template_version_id"] is None
+                or row["chain_review_id"] is None
+            ):
+                raise ValueError("项目 Checklist 的固定模板发布链不完整，请停止使用")
+            version = {
+                "template_id": row["chain_template_id"],
+                "origin_draft_id": row["chain_origin_draft_id"],
+                "origin_draft_version_id": row["chain_origin_draft_version_id"],
+                "content_hash": row["chain_content_hash"],
+                "source_content_fingerprint": row[
+                    "chain_source_content_fingerprint"
+                ],
+                "published_by": row["chain_published_by"],
+                "publisher_role": row["chain_publisher_role"],
+                "publication_reason": row["chain_publication_reason"],
+                "published_at": row["chain_published_at"],
+            }
+            review = {
+                "published_template_id": row["chain_published_template_id"],
+                "draft_id": row["chain_review_draft_id"],
+                "draft_version_id": row["chain_review_draft_version_id"],
+                "draft_content_hash": row["chain_review_draft_content_hash"],
+                "source_content_fingerprint": row[
+                    "chain_review_source_fingerprint"
+                ],
+                "decision": row["chain_review_decision"],
+                "reviewer": row["chain_reviewer"],
+                "reviewer_role": row["chain_reviewer_role"],
+                "reason": row["chain_review_reason"],
+                "created_at": row["chain_review_created_at"],
+            }
+            self._validate_checklist_template_publication_chain(version, review)
+            expected_pairs = (
+                (row["chain_template_version_id"], row["template_version_id"]),
+                (row["chain_template_id"], row["template_id"]),
+                (int(row["chain_version_no"]), int(row["template_version_no"])),
+                (row["chain_content_hash"], row["template_content_hash"]),
+                (row["chain_source_asset_id"], row["source_asset_id"]),
+                (row["chain_source_asset_title"], row["source_asset_title"]),
+                (row["chain_title"], row["title"]),
+                (row["chain_purpose"], row["purpose"]),
+                (row["chain_intended_stage"], row["intended_stage"]),
+                (row["chain_scope_note"], row["scope_note"]),
+                (row["chain_maintainer_role"], row["maintainer_role"]),
+                (int(row["chain_item_count"]), int(row["item_count"])),
+                (row["chain_items_json"], row["items_json"]),
+                ("published", row["chain_status"]),
+            )
+            if any(expected != actual for expected, actual in expected_pairs):
+                raise ValueError("项目 Checklist 与固定模板版本不一致，请停止使用")
+            items = json_load(row["items_json"], [])
+            if not isinstance(items, list) or len(items) != int(row["item_count"]):
+                raise ValueError("项目 Checklist 副本内容不完整，请停止使用")
+            project_checklists.append(
+                {
+                    "project_checklist_id": row["project_checklist_id"],
+                    "project_id": row["project_id"],
+                    "template_id": row["template_id"],
+                    "template_version_id": row["template_version_id"],
+                    "template_version_no": int(row["template_version_no"]),
+                    "template_content_hash": row["template_content_hash"],
+                    "source_asset_id": row["source_asset_id"],
+                    "source_asset_title": row["source_asset_title"],
+                    "title": row["title"],
+                    "purpose": row["purpose"],
+                    "intended_stage": row["intended_stage"],
+                    "scope_note": row["scope_note"],
+                    "maintainer_role": row["maintainer_role"],
+                    "item_count": int(row["item_count"]),
+                    "items": items,
+                    "created_by": row["created_by"],
+                    "reason": row["reason"],
+                    "created_at": row["created_at"],
+                    "version_locked": True,
+                }
+            )
+        return project_checklists, {
+            "total": len(project_checklists),
+            "total_items": sum(item["item_count"] for item in project_checklists),
+        }
+
     def certification_project_detail(self, project_id: str) -> dict[str, Any]:
         row = self.database.one(
             "SELECT * FROM certification_projects WHERE project_id=?", (project_id,)
@@ -4838,6 +4978,9 @@ class ComplianceWatchService:
         configuration_baselines, configuration_baseline_summary = (
             self._project_configuration_baselines(project_id)
         )
+        project_checklists, project_checklist_summary = self._project_checklists(
+            project_id
+        )
         return {
             "project": project,
             "gates": normalized_gates,
@@ -4860,6 +5003,8 @@ class ComplianceWatchService:
             "structured_record_evidence_summary": record_evidence_summary,
             "configuration_baselines": configuration_baselines,
             "configuration_baseline_summary": configuration_baseline_summary,
+            "project_checklists": project_checklists,
+            "project_checklist_summary": project_checklist_summary,
             "source_review": {
                 "candidate_id": project["source_candidate_id"],
                 "review_version": project["source_review_version"],
@@ -4912,8 +5057,186 @@ class ComplianceWatchService:
                 "test_result_approves_gate": False,
                 "test_result_completes_signoff": False,
                 "test_execution_external_write": False,
+                "project_checklist_version_locked": True,
+                "project_checklist_execution_enabled": False,
+                "project_checklist_creates_risk": False,
+                "project_checklist_creates_nonconformity": False,
+                "project_checklist_completes_signoff": False,
+                "project_checklist_approves_gate": False,
             },
         }
+
+    def create_certification_project_checklist(
+        self,
+        project_id: str,
+        *,
+        template_version_id: str,
+        expected_project_updated_at: str,
+        actor: str,
+        reason: str,
+        confirm_template_version_and_scope_reviewed: bool,
+        acknowledge_copy_has_no_execution_or_approval: bool,
+    ) -> dict[str, Any]:
+        if (
+            confirm_template_version_and_scope_reviewed is not True
+            or acknowledge_copy_has_no_execution_or_approval is not True
+        ):
+            raise ValueError("建立项目 Checklist 副本前必须完成两项人工确认")
+        if not re.fullmatch(r"cwchecktplv_[0-9a-f]{20}", template_version_id):
+            raise ValueError("Checklist 固定模板版本引用无效")
+        actor, reason = clean_control_actor(actor, reason)
+        request_payload = {
+            "project_id": project_id,
+            "template_version_id": template_version_id,
+            "expected_project_updated_at": expected_project_updated_at,
+            "actor": actor,
+            "reason": reason,
+        }
+        request_hash = hashlib.sha256(
+            json_dump(request_payload).encode("utf-8")
+        ).hexdigest()
+        existing = self.database.one(
+            """
+            SELECT request_hash FROM certification_project_checklists
+            WHERE project_id=? AND template_version_id=?
+            """,
+            (project_id, template_version_id),
+        )
+        if existing:
+            if existing["request_hash"] == request_hash:
+                return self.certification_project_detail(project_id)
+            raise ValueError("该固定模板版本已建立项目副本，不能重复创建")
+
+        project_checklist_id = stable_id(
+            "cwprojcheck", project_id, template_version_id
+        )
+        timestamp = control_now_iso()
+        replay = False
+        with self.database.transaction() as connection:
+            concurrent = connection.execute(
+                """
+                SELECT request_hash FROM certification_project_checklists
+                WHERE project_id=? AND template_version_id=?
+                """,
+                (project_id, template_version_id),
+            ).fetchone()
+            if concurrent:
+                if concurrent["request_hash"] == request_hash:
+                    replay = True
+                else:
+                    raise ValueError("该固定模板版本已建立项目副本，不能重复创建")
+            if not replay:
+                project = self._active_project_row(connection, project_id)
+                self._assert_expected_updated_at(project, expected_project_updated_at)
+                current_count = int(
+                    connection.execute(
+                        """
+                        SELECT COUNT(*) FROM certification_project_checklists
+                        WHERE project_id=?
+                        """,
+                        (project_id,),
+                    ).fetchone()[0]
+                )
+                if current_count >= 50:
+                    raise ValueError("每个项目最多建立 50 份 Checklist，请先整理范围")
+                current_version = connection.execute(
+                    """
+                    SELECT t.template_id,v.*
+                    FROM checklist_template_versions v
+                    JOIN checklist_templates t ON t.template_id=v.template_id
+                    WHERE v.template_version_id=?
+                    """,
+                    (template_version_id,),
+                ).fetchone()
+                if not current_version:
+                    raise KeyError("checklist_template_version_not_found")
+                current_review = connection.execute(
+                    """
+                    SELECT * FROM checklist_template_review_decisions
+                    WHERE review_id=?
+                    """,
+                    (current_version["review_id"],),
+                ).fetchone()
+                if not current_review:
+                    raise ValueError("模板发布审核记录不完整，请停止使用")
+                self._validate_checklist_template_publication_chain(
+                    dict(current_version), dict(current_review)
+                )
+                template = self._checklist_template_summary(dict(current_version))
+                items_json = current_version["items_json"]
+                connection.execute(
+                    """
+                    INSERT INTO certification_project_checklists(
+                        project_checklist_id,project_id,template_id,
+                        template_version_id,template_version_no,
+                        template_content_hash,source_asset_id,source_asset_title,
+                        title,purpose,intended_stage,scope_note,maintainer_role,
+                        items_json,item_count,request_hash,created_by,reason,created_at
+                    ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                    """,
+                    (
+                        project_checklist_id,
+                        project_id,
+                        template["template_id"],
+                        template_version_id,
+                        template["version_no"],
+                        template["content_hash"],
+                        template["source_asset_id"],
+                        template["source_asset_title"],
+                        template["title"],
+                        template["purpose"],
+                        template["intended_stage"],
+                        template["scope_note"],
+                        template["maintainer_role"],
+                        items_json,
+                        template["item_count"],
+                        request_hash,
+                        actor,
+                        reason,
+                        timestamp,
+                    ),
+                )
+                connection.execute(
+                    "UPDATE certification_projects SET updated_at=? WHERE project_id=?",
+                    (timestamp, project_id),
+                )
+                self.database.audit(
+                    stable_id(
+                        "cwaudit",
+                        "project_checklist_created",
+                        project_checklist_id,
+                    ),
+                    "certification_project_checklist_created",
+                    actor,
+                    "certification_project_checklist",
+                    project_checklist_id,
+                    {},
+                    {
+                        "project_id": project_id,
+                        "template_id": template["template_id"],
+                        "template_version_id": template_version_id,
+                        "template_version_no": template["version_no"],
+                        "template_content_hash": template["content_hash"],
+                        "item_count": template["item_count"],
+                    },
+                    {
+                        "reason_hash": hashlib.sha256(
+                            reason.encode("utf-8")
+                        ).hexdigest(),
+                        "version_locked": True,
+                        "owner_assigned": False,
+                        "due_date_created": False,
+                        "execution_result_created": False,
+                        "risk_created": False,
+                        "nonconformity_created": False,
+                        "signoff_mutated": False,
+                        "gate_mutated": False,
+                        "upstream_write": False,
+                        "external_write": False,
+                    },
+                    connection=connection,
+                )
+        return self.certification_project_detail(project_id)
 
     def link_certification_project_evidence(
         self,

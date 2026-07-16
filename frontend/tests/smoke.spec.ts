@@ -2004,6 +2004,45 @@ test("explicit pilot confirmation creates only a local fail-closed project skele
   const candidateId = "cwintake_eeeeeeeeeeeeeeeeeeee";
   const projectId = "cwproject_ffffffffffffffffffff";
   const snapshotHash = "a".repeat(64);
+  const checklistTemplateId = "cwchecktpl_11111111111111111111";
+  const checklistTemplateVersionId = "cwchecktplv_22222222222222222222";
+  const checklistTemplate = {
+    template_id: checklistTemplateId,
+    template_version_id: checklistTemplateVersionId,
+    version_no: 1,
+    origin_draft_id: "cwcheckdraft_33333333333333333333",
+    review_id: "cwcheckreview_44444444444444444444",
+    source_asset_id: "cwcheckasset_55555555555555555555",
+    source_asset_title: "3.0 DVT 试产 Checklist",
+    title: "DVT 送测准备固定模板",
+    purpose: "用于项目责任人核对 DVT 送测前的最小准备范围。",
+    intended_stage: "DVT",
+    scope_note: "只适用于人工核对后的当前项目，不代表测试或放行完成。",
+    maintainer_role: "认证运营与专业责任人",
+    item_count: 2,
+    content_hash: "b".repeat(64),
+    status: "published",
+    published_by: "Template reviewer",
+    publisher_role: "认证模板责任人",
+    publication_reason: "已核对固定模板用途、范围和检查项，允许发布。",
+    published_at: "2026-07-17T06:00:00+08:00",
+  };
+  const checklistItems = [
+    {
+      source_item_id: "cwcheckitem_66666666666666666666",
+      source_position: 1,
+      domain: "整机",
+      module: "送测准备",
+      check_item: "核对送测样机和受控资料版本。",
+    },
+    {
+      source_item_id: "cwcheckitem_77777777777777777777",
+      source_position: 2,
+      domain: "EMC",
+      module: "测试条件",
+      check_item: "核对测试模式和最差工况依据。",
+    },
+  ];
   const projectDetail = {
     project: {
       project_id: projectId,
@@ -2151,6 +2190,11 @@ test("explicit pilot confirmation creates only a local fail-closed project skele
       current_signoff_followups: 0,
       signoff_support_stale: 0,
     },
+    project_checklists: [],
+    project_checklist_summary: {
+      total: 0,
+      total_items: 0,
+    },
     source_review: {
       candidate_id: candidateId,
       review_version: 3,
@@ -2195,6 +2239,12 @@ test("explicit pilot confirmation creates only a local fail-closed project skele
       test_result_approves_gate: false,
       test_result_completes_signoff: false,
       test_execution_external_write: false,
+      project_checklist_version_locked: true,
+      project_checklist_execution_enabled: false,
+      project_checklist_creates_risk: false,
+      project_checklist_creates_nonconformity: false,
+      project_checklist_completes_signoff: false,
+      project_checklist_approves_gate: false,
     },
   };
   const evidenceDetail = {
@@ -2310,6 +2360,10 @@ test("explicit pilot confirmation creates only a local fail-closed project skele
   let workPlanSubmission: Record<string, any> | null = null;
   let capabilityCoverageSubmission: Record<string, any> | null = null;
   let evidencePostCount = 0;
+  let checklistTemplateListGetCount = 0;
+  let checklistPostCount = 0;
+  let checklistSubmission: Record<string, any> | null = null;
+  let checklistExpectedProjectUpdatedAt = "";
   const duplicatePairId = "cwduppair_66666666666666666666";
   const duplicatePairFingerprint = "6".repeat(64);
   const duplicateRightSnapshotId = "cwrowsnap_77777777777777777777";
@@ -2588,6 +2642,65 @@ test("explicit pilot confirmation creates only a local fail-closed project skele
   await page.route(
     `**/api/v1/certification-projects/${projectId}`,
     async (route) => route.fulfill({ json: currentProjectDetail }),
+  );
+  await page.route("**/api/v1/checklist-templates**", async (route) => {
+    checklistTemplateListGetCount += 1;
+    await route.fulfill({
+      json: {
+        items: [checklistTemplate],
+        total: 1,
+        limit: 50,
+        offset: 0,
+        boundary: {
+          local_private_template: true,
+          published_version_fixed: true,
+          source_original_modified: false,
+          project_copy_created: false,
+          execution_enabled: false,
+          technical_signoff_completed: false,
+          gate_approved: false,
+          upstream_write: false,
+          external_write: false,
+        },
+      },
+    });
+  });
+  await page.route(
+    `**/api/v1/certification-projects/${projectId}/checklists`,
+    async (route) => {
+      checklistPostCount += 1;
+      checklistSubmission = route.request().postDataJSON() as Record<string, any>;
+      checklistExpectedProjectUpdatedAt = currentProjectDetail.project.updated_at;
+      const createdAt = "2026-07-16T10:15:00+08:00";
+      const projectChecklist = {
+        project_checklist_id: "cwprojcheck_88888888888888888888",
+        project_id: projectId,
+        template_id: checklistTemplateId,
+        template_version_id: checklistTemplateVersionId,
+        template_version_no: 1,
+        template_content_hash: checklistTemplate.content_hash,
+        source_asset_id: checklistTemplate.source_asset_id,
+        source_asset_title: checklistTemplate.source_asset_title,
+        title: checklistTemplate.title,
+        purpose: checklistTemplate.purpose,
+        intended_stage: checklistTemplate.intended_stage,
+        scope_note: checklistTemplate.scope_note,
+        maintainer_role: checklistTemplate.maintainer_role,
+        item_count: checklistItems.length,
+        items: checklistItems,
+        created_by: checklistSubmission.actor,
+        reason: checklistSubmission.reason,
+        created_at: createdAt,
+        version_locked: true,
+      };
+      currentProjectDetail = {
+        ...currentProjectDetail,
+        project: { ...currentProjectDetail.project, updated_at: createdAt },
+        project_checklists: [projectChecklist],
+        project_checklist_summary: { total: 1, total_items: checklistItems.length },
+      };
+      await route.fulfill({ json: currentProjectDetail });
+    },
   );
   await page.route(
     `**/api/v1/certification-projects/${projectId}/work-items`,
@@ -3926,6 +4039,53 @@ test("explicit pilot confirmation creates only a local fail-closed project skele
   await expect(workPlan.getByText("Confirm the reviewed first project scope", { exact: true })).toHaveCount(2);
   await expect(workPlan.getByText("修改历史 · 1", { exact: true })).toBeVisible();
   await expect(page.getByText("0/9", { exact: true }).first()).toBeVisible();
+
+  const projectChecklists = page.locator(".project-checklist-panel");
+  await expect(projectChecklists.getByText("当前项目还没有 Checklist", { exact: true })).toBeVisible();
+  expect(checklistTemplateListGetCount).toBe(0);
+  await projectChecklists.getByRole("button", { name: "从固定模板建立" }).click();
+  const checklistForm = projectChecklists.locator(".project-checklist-form");
+  await checklistForm.getByLabel("已发布固定模板 *").selectOption(checklistTemplateVersionId);
+  expect(checklistTemplateListGetCount).toBe(1);
+  await expect(checklistForm.getByRole("region", { name: "待核对固定模板" })).toContainText(checklistTemplate.scope_note);
+  await expect(checklistForm.getByRole("link", { name: /新窗口回放固定版本/ })).toHaveAttribute("target", "_blank");
+  await checklistForm.getByLabel("本机操作人 *").fill("Project coordinator");
+  const checklistReason = checklistForm.getByLabel("建立原因 *");
+  await checklistReason.fill("Use the reviewed fixed DVT checklist for this project");
+  const checklistScopeConfirmed = checklistForm.getByRole("checkbox", {
+    name: /我已回放并核对固定模板版本的用途、阶段、范围限制和检查项/,
+  });
+  const checklistBoundaryConfirmed = checklistForm.getByRole("checkbox", {
+    name: /我理解本动作只建立项目副本/,
+  });
+  await checklistScopeConfirmed.check();
+  await checklistBoundaryConfirmed.check();
+  await checklistReason.fill("Use the reviewed fixed DVT checklist for the current project");
+  await expect(checklistScopeConfirmed).not.toBeChecked();
+  await expect(checklistBoundaryConfirmed).not.toBeChecked();
+  await checklistScopeConfirmed.check();
+  await checklistReason.press("Enter");
+  expect(checklistPostCount).toBe(0);
+  await expect(checklistForm.getByRole("button", { name: "确认建立项目副本" })).toBeDisabled();
+  await checklistBoundaryConfirmed.check();
+  const checklistRequest = page.waitForRequest((item) =>
+    item.method() === "POST" && item.url().endsWith(`/certification-projects/${projectId}/checklists`),
+  );
+  await checklistForm.getByRole("button", { name: "确认建立项目副本" }).click();
+  const checklistBody = (await checklistRequest).postDataJSON() as Record<string, any>;
+  expect(checklistBody.template_version_id).toBe(checklistTemplateVersionId);
+  expect(checklistBody.expected_project_updated_at).toBe(checklistExpectedProjectUpdatedAt);
+  expect(checklistBody.confirm_template_version_and_scope_reviewed).toBe(true);
+  expect(checklistBody.acknowledge_copy_has_no_execution_or_approval).toBe(true);
+  expect(checklistSubmission).toEqual(checklistBody);
+  expect(checklistPostCount).toBe(1);
+  await expect(projectChecklists.getByText("项目 Checklist 已建立", { exact: true })).toBeVisible();
+  await expect(projectChecklists.getByText(checklistTemplate.title, { exact: true })).toBeVisible();
+  await expect(projectChecklists.getByText("1 份 · 2 项", { exact: true })).toBeVisible();
+  await expect(checklistForm).toHaveCount(0);
+  await expect(projectChecklists.getByText(checklistItems[0].check_item, { exact: true })).toHaveCount(0);
+  await projectChecklists.getByText("查看适用范围与 2 项内容", { exact: true }).click();
+  await expect(projectChecklists.getByText(checklistItems[0].check_item, { exact: true })).toBeVisible();
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("button", { name: "评估能力覆盖 Technical signoff 1" }).click();

@@ -46,6 +46,7 @@ import {
   ProjectNonconformityDetail,
 } from "./nonconformities";
 import { ProjectTestExecution } from "./test-execution";
+import { ProjectChecklists } from "./project-checklists";
 
 function Page({ children, className = "" }: { children: ReactNode; className?: string }) {
   return <div className={`page ${className}`.trim()}>{children}</div>;
@@ -201,6 +202,11 @@ export function CertificationProjectDetailPage() {
     completed_runs: 0,
     failed_or_partial_runs: 0,
   };
+  const projectChecklists = data.project_checklists ?? [];
+  const projectChecklistSummary = data.project_checklist_summary ?? {
+    total: 0,
+    total_items: 0,
+  };
   return (
     <Page className="page--wide project-page">
       <Link className="back-link" to="/compliance-watch/projects"><ArrowLeft size={15} />返回认证项目</Link>
@@ -230,6 +236,15 @@ export function CertificationProjectDetailPage() {
         <article><UsersRound /><span>技术签字<strong>{data.technical_signoffs.filter((item) => item.status === "signed").length}/9</strong><small>未完成项保持阻断</small></span></article>
         <article><TriangleAlert /><span>开放风险<strong>{data.open_risks.length}</strong><small>无记录不等于无风险</small></span></article>
       </section>
+
+      <ProjectChecklists
+        projectId={projectId}
+        projectUpdatedAt={project.updated_at}
+        projectStatus={project.status}
+        items={projectChecklists}
+        summary={projectChecklistSummary}
+        onChanged={resource.replace}
+      />
 
       <ProjectWorkPlan
         projectId={projectId}

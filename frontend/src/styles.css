@@ -1191,6 +1191,60 @@ td strong { display: block; color: #15263c; font-size: 12px; }
 .project-facts { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 1px; margin-bottom: 20px; overflow: hidden; border: 1px solid var(--line); border-radius: 6px; background: var(--line); }
 .project-facts article { min-height: 94px; border: 0; border-radius: 0; box-shadow: none; }
 .project-facts strong { font-size: 15px; }
+.project-checklist-panel { display: grid; gap: 0; margin-bottom: 20px; overflow: hidden; }
+.project-checklist-panel > .panel__header .button { flex: 0 0 auto; }
+.project-checklist-guardrail { display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: start; gap: 10px; padding: 12px 16px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: #f5f8fb; }
+.project-checklist-guardrail > svg { color: #2b628e; }
+.project-checklist-guardrail > div { display: grid; min-width: 0; gap: 3px; }
+.project-checklist-guardrail strong { color: #173c5e; font-size: 10px; }
+.project-checklist-guardrail div span { color: var(--ink-soft); font-size: 8px; line-height: 1.5; }
+.project-checklist-guardrail > span { padding: 4px 7px; border: 1px solid #d8e2ea; border-radius: 3px; background: white; color: #50687e; font-size: 8px; font-weight: 750; white-space: nowrap; }
+.project-checklist-form { display: grid; gap: 13px; margin: 14px 16px; padding: 16px; border: 1px solid #cfdae5; border-radius: 5px; background: #f8fafc; }
+.project-checklist-form .form-field { margin-top: 0; }
+.project-checklist-form__template { grid-column: span 1; }
+.project-checklist-version-warning { display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px; border: 1px solid #e1c98e; border-radius: 4px; background: #fff8e8; color: #7a5514; font-size: 9px; line-height: 1.5; }
+.project-checklist-version-warning svg { flex: 0 0 auto; }
+.project-checklist-template-preview { display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: start; gap: 11px; padding: 13px; border: 1px solid #c9dceb; border-left: 3px solid var(--blue-600); border-radius: 4px; background: #f4f8fc; }
+.project-checklist-template-preview > span { display: grid; width: 30px; height: 30px; place-items: center; border-radius: 4px; background: white; color: #285e87; }
+.project-checklist-template-preview > div { display: grid; min-width: 0; gap: 4px; }
+.project-checklist-template-preview small { color: #5a7186; font-size: 8px; font-weight: 750; }
+.project-checklist-template-preview strong { overflow-wrap: anywhere; color: #123958; font-size: 11px; }
+.project-checklist-template-preview p { margin: 0; color: var(--ink-soft); font-size: 9px; line-height: 1.5; }
+.project-checklist-template-preview dl { display: grid; gap: 4px; margin: 4px 0 0; }
+.project-checklist-template-preview dl div { display: grid; grid-template-columns: 60px minmax(0,1fr); gap: 8px; }
+.project-checklist-template-preview dt { color: var(--ink-faint); font-size: 8px; font-weight: 750; }
+.project-checklist-template-preview dd { margin: 0; overflow-wrap: anywhere; color: #415e76; font-size: 8px; line-height: 1.45; }
+.project-checklist-template-preview .route-link { align-self: center; white-space: nowrap; }
+.project-checklist-form > .project-control-confirm { display: grid; gap: 7px; padding: 0; border: 0; background: transparent; }
+.project-checklist-form > .project-control-confirm label { display: flex; align-items: flex-start; gap: 8px; padding: 9px 10px; border: 1px solid #d3dee8; border-radius: 4px; background: white; }
+.project-checklist-form > .project-control-confirm input { width: 14px; height: 14px; flex: 0 0 auto; margin-top: 1px; accent-color: var(--green); }
+.project-checklist-form > .project-control-confirm span { color: #4c6479; font-size: 8px; line-height: 1.5; }
+.project-checklist-form__footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.project-checklist-form__footer > span { color: var(--ink-faint); font-size: 8px; }
+.project-checklist-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1px; border-top: 1px solid var(--line); background: var(--line); }
+.project-checklist-grid > article { display: grid; min-width: 0; align-content: start; background: white; }
+.project-checklist-grid article > header { display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: start; gap: 10px; padding: 14px 16px; }
+.project-checklist-grid article > header > span:first-child { display: grid; width: 30px; height: 30px; place-items: center; border-radius: 4px; background: #eaf3fb; color: #2b628e; }
+.project-checklist-grid article > header > div { display: grid; min-width: 0; gap: 3px; }
+.project-checklist-grid article > header small { color: var(--ink-faint); font-size: 8px; font-weight: 750; }
+.project-checklist-grid article > header strong { overflow-wrap: anywhere; color: #153957; font-size: 11px; }
+.project-checklist-grid article > p { margin: 0; padding: 0 16px 13px 56px; color: var(--ink-soft); font-size: 9px; line-height: 1.5; }
+.project-checklist-grid article > dl { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1px; margin: 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--line); }
+.project-checklist-grid article > dl div { display: grid; min-width: 0; gap: 3px; padding: 9px 12px; background: #f8fafc; }
+.project-checklist-grid dt { color: var(--ink-faint); font-size: 7px; font-weight: 750; }
+.project-checklist-grid dd { margin: 0; overflow-wrap: anywhere; color: #35536c; font-size: 8px; }
+.project-checklist-grid details { padding: 11px 14px; border-bottom: 1px solid var(--line); color: var(--ink-soft); font-size: 8px; }
+.project-checklist-grid summary { cursor: pointer; color: #285e87; font-weight: 750; }
+.project-checklist-grid details > p { margin: 9px 0; line-height: 1.5; }
+.project-checklist-grid ol { display: grid; gap: 6px; max-height: 260px; margin: 0; padding: 0 0 0 20px; overflow: auto; }
+.project-checklist-grid li { padding-left: 3px; }
+.project-checklist-grid li small, .project-checklist-grid li strong { display: block; overflow-wrap: anywhere; }
+.project-checklist-grid li small { color: var(--ink-faint); font-size: 7px; }
+.project-checklist-grid li strong { margin-top: 2px; color: #274b68; font-size: 8px; line-height: 1.45; }
+.project-checklist-grid article > footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; }
+.project-checklist-grid article > footer > span { display: inline-flex; min-width: 0; align-items: flex-start; gap: 5px; overflow-wrap: anywhere; color: var(--ink-faint); font-size: 8px; line-height: 1.45; }
+.project-checklist-grid article > footer > span svg { flex: 0 0 auto; }
+.project-checklist-grid article > footer a { color: var(--blue-700); font-size: 8px; font-weight: 750; white-space: nowrap; }
 .project-work-plan { margin-bottom: 20px; overflow: hidden; }
 .project-work-plan > .panel__header .button { flex: 0 0 auto; }
 .project-work-plan-summary { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: #f8fafc; }
@@ -1740,6 +1794,9 @@ td strong { display: block; color: #15263c; font-size: 12px; }
 
 @media (max-width: 760px) {
   .project-summary, .project-facts { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .project-checklist-grid { grid-template-columns: 1fr; }
+  .project-checklist-template-preview { grid-template-columns: auto minmax(0,1fr); }
+  .project-checklist-template-preview .route-link { grid-column: 2; justify-self: start; }
   .project-work-plan-summary { grid-template-columns: repeat(3,minmax(0,1fr)); }
   .project-work-plan-summary span:nth-child(3n) { border-right: 0; }
   .project-work-plan-summary span:nth-child(-n+3) { border-bottom: 1px solid var(--line); }
@@ -1757,6 +1814,32 @@ td strong { display: block; color: #15263c; font-size: 12px; }
   .project-summary article, .project-facts article { min-height: 98px; padding: 12px; }
   .project-summary strong { font-size: 20px; }
   .project-facts { grid-template-columns: 1fr; }
+  .project-checklist-panel > .panel__header { align-items: stretch; flex-direction: column; }
+  .project-checklist-panel > .panel__header .button { width: 100%; justify-content: center; }
+  .project-checklist-guardrail { grid-template-columns: auto minmax(0,1fr); padding-right: 12px; padding-left: 12px; }
+  .project-checklist-guardrail > span { grid-column: 2; justify-self: start; }
+  .project-checklist-form { margin-right: 10px; margin-left: 10px; padding: 14px 12px; }
+  .project-checklist-form .form-grid--three { grid-template-columns: 1fr; }
+  .project-checklist-template-preview { grid-template-columns: 1fr; padding: 12px; }
+  .project-checklist-template-preview > span { display: none; }
+  .project-checklist-template-preview .route-link { grid-column: auto; }
+  .project-checklist-template-preview small, .project-checklist-template-preview dt,
+  .project-checklist-template-preview dd, .project-checklist-template-preview .route-link,
+  .project-checklist-form > .project-control-confirm span,
+  .project-checklist-form__footer > span, .project-checklist-version-warning { font-size: 11px; }
+  .project-checklist-template-preview strong { font-size: 13px; }
+  .project-checklist-template-preview p { font-size: 12px; }
+  .project-checklist-template-preview dl div { grid-template-columns: 1fr; gap: 2px; }
+  .project-checklist-form__footer, .project-checklist-grid article > footer { align-items: stretch; flex-direction: column; }
+  .project-checklist-form__footer .button { width: 100%; justify-content: center; }
+  .project-checklist-grid article > header { grid-template-columns: auto minmax(0,1fr); padding: 13px 12px; }
+  .project-checklist-grid article > header > .badge { grid-column: 2; justify-self: start; }
+  .project-checklist-grid article > p { padding-right: 12px; padding-left: 12px; font-size: 12px; }
+  .project-checklist-grid article > dl { grid-template-columns: 1fr; }
+  .project-checklist-grid dt, .project-checklist-grid dd,
+  .project-checklist-grid details, .project-checklist-grid article > footer > span,
+  .project-checklist-grid article > footer a, .project-checklist-grid li small,
+  .project-checklist-grid li strong { font-size: 11px; }
   .project-work-plan > .panel__header { align-items: stretch; flex-direction: column; }
   .project-work-plan > .panel__header .button { width: 100%; }
   .project-work-plan-summary { grid-template-columns: repeat(2,minmax(0,1fr)); }

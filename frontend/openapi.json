@@ -557,6 +557,61 @@
         }
       }
     },
+    "/api/v1/certification-projects/{project_id}/checklists": {
+      "post": {
+        "tags": [
+          "certification-projects"
+        ],
+        "summary": "Create Certification Project Checklist",
+        "operationId": "create_certification_project_checklist_api_v1_certification_projects__project_id__checklists_post",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 30,
+              "maxLength": 30,
+              "pattern": "^cwproject_[0-9a-f]{20}$",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CertificationProjectChecklistCreateAction"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CertificationProjectDetailResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/certification-projects/{project_id}/evidence-links": {
       "post": {
         "tags": [
@@ -7072,6 +7127,78 @@
               }
             ],
             "title": "Test Execution External Write"
+          },
+          "project_checklist_version_locked": {
+            "anyOf": [
+              {
+                "type": "boolean",
+                "const": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Checklist Version Locked"
+          },
+          "project_checklist_execution_enabled": {
+            "anyOf": [
+              {
+                "type": "boolean",
+                "const": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Checklist Execution Enabled"
+          },
+          "project_checklist_creates_risk": {
+            "anyOf": [
+              {
+                "type": "boolean",
+                "const": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Checklist Creates Risk"
+          },
+          "project_checklist_creates_nonconformity": {
+            "anyOf": [
+              {
+                "type": "boolean",
+                "const": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Checklist Creates Nonconformity"
+          },
+          "project_checklist_completes_signoff": {
+            "anyOf": [
+              {
+                "type": "boolean",
+                "const": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Checklist Completes Signoff"
+          },
+          "project_checklist_approves_gate": {
+            "anyOf": [
+              {
+                "type": "boolean",
+                "const": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Checklist Approves Gate"
           }
         },
         "additionalProperties": false,
@@ -7081,6 +7208,252 @@
           "external_write"
         ],
         "title": "CertificationProjectBoundaryResponse"
+      },
+      "CertificationProjectChecklistCreateAction": {
+        "properties": {
+          "template_version_id": {
+            "type": "string",
+            "pattern": "^cwchecktplv_[0-9a-f]{20}$",
+            "title": "Template Version Id"
+          },
+          "expected_project_updated_at": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Expected Project Updated At"
+          },
+          "actor": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Actor"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 4,
+            "title": "Reason"
+          },
+          "confirm_template_version_and_scope_reviewed": {
+            "type": "boolean",
+            "const": true,
+            "title": "Confirm Template Version And Scope Reviewed"
+          },
+          "acknowledge_copy_has_no_execution_or_approval": {
+            "type": "boolean",
+            "const": true,
+            "title": "Acknowledge Copy Has No Execution Or Approval"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "template_version_id",
+          "expected_project_updated_at",
+          "actor",
+          "reason",
+          "confirm_template_version_and_scope_reviewed",
+          "acknowledge_copy_has_no_execution_or_approval"
+        ],
+        "title": "CertificationProjectChecklistCreateAction"
+      },
+      "CertificationProjectChecklistItemResponse": {
+        "properties": {
+          "source_item_id": {
+            "type": "string",
+            "pattern": "^cwcheckitem_[0-9a-f]{20}$",
+            "title": "Source Item Id"
+          },
+          "source_position": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Source Position"
+          },
+          "domain": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Domain"
+          },
+          "module": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Module"
+          },
+          "check_item": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Check Item"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "source_item_id",
+          "source_position",
+          "domain",
+          "module",
+          "check_item"
+        ],
+        "title": "CertificationProjectChecklistItemResponse"
+      },
+      "CertificationProjectChecklistResponse": {
+        "properties": {
+          "project_checklist_id": {
+            "type": "string",
+            "pattern": "^cwprojcheck_[0-9a-f]{20}$",
+            "title": "Project Checklist Id"
+          },
+          "project_id": {
+            "type": "string",
+            "pattern": "^cwproject_[0-9a-f]{20}$",
+            "title": "Project Id"
+          },
+          "template_id": {
+            "type": "string",
+            "pattern": "^cwchecktpl_[0-9a-f]{20}$",
+            "title": "Template Id"
+          },
+          "template_version_id": {
+            "type": "string",
+            "pattern": "^cwchecktplv_[0-9a-f]{20}$",
+            "title": "Template Version Id"
+          },
+          "template_version_no": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Template Version No"
+          },
+          "template_content_hash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Template Content Hash"
+          },
+          "source_asset_id": {
+            "type": "string",
+            "pattern": "^cwcheckasset_[0-9a-f]{20}$",
+            "title": "Source Asset Id"
+          },
+          "source_asset_title": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Source Asset Title"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 4,
+            "title": "Title"
+          },
+          "purpose": {
+            "type": "string",
+            "maxLength": 1200,
+            "minLength": 8,
+            "title": "Purpose"
+          },
+          "intended_stage": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 2,
+            "title": "Intended Stage"
+          },
+          "scope_note": {
+            "type": "string",
+            "maxLength": 1200,
+            "minLength": 8,
+            "title": "Scope Note"
+          },
+          "maintainer_role": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 2,
+            "title": "Maintainer Role"
+          },
+          "item_count": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Item Count"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CertificationProjectChecklistItemResponse"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Items"
+          },
+          "created_by": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Created By"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 4,
+            "title": "Reason"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "version_locked": {
+            "type": "boolean",
+            "const": true,
+            "title": "Version Locked"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "project_checklist_id",
+          "project_id",
+          "template_id",
+          "template_version_id",
+          "template_version_no",
+          "template_content_hash",
+          "source_asset_id",
+          "source_asset_title",
+          "title",
+          "purpose",
+          "intended_stage",
+          "scope_note",
+          "maintainer_role",
+          "item_count",
+          "items",
+          "created_by",
+          "reason",
+          "created_at",
+          "version_locked"
+        ],
+        "title": "CertificationProjectChecklistResponse"
+      },
+      "CertificationProjectChecklistSummaryResponse": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "maximum": 50.0,
+            "minimum": 0.0,
+            "title": "Total"
+          },
+          "total_items": {
+            "type": "integer",
+            "maximum": 5000.0,
+            "minimum": 0.0,
+            "title": "Total Items"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "total",
+          "total_items"
+        ],
+        "title": "CertificationProjectChecklistSummaryResponse"
       },
       "CertificationProjectConfigurationBaselineChangeAssessmentAction": {
         "properties": {
@@ -9139,6 +9512,17 @@
           "configuration_baseline_summary": {
             "$ref": "#/components/schemas/CertificationProjectConfigurationBaselineSummaryResponse"
           },
+          "project_checklists": {
+            "items": {
+              "$ref": "#/components/schemas/CertificationProjectChecklistResponse"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Project Checklists"
+          },
+          "project_checklist_summary": {
+            "$ref": "#/components/schemas/CertificationProjectChecklistSummaryResponse"
+          },
           "source_review": {
             "$ref": "#/components/schemas/CertificationProjectSourceReviewResponse"
           },
@@ -9166,6 +9550,8 @@
           "structured_record_evidence_summary",
           "configuration_baselines",
           "configuration_baseline_summary",
+          "project_checklists",
+          "project_checklist_summary",
           "source_review",
           "boundary"
         ],

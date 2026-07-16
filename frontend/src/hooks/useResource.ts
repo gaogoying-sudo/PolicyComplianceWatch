@@ -8,10 +8,14 @@ type ResourceState<T> = {
   replace: (value: T) => void;
 };
 
-export function useResource<T>(loader: () => Promise<T>, dependencies: DependencyList): ResourceState<T> {
+export function useResource<T>(
+  loader: () => Promise<T>,
+  dependencies: DependencyList,
+  enabled = true,
+): ResourceState<T> {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<unknown>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(enabled);
   const [revision, setRevision] = useState(0);
 
   const refresh = useCallback(() => setRevision((value) => value + 1), []);
@@ -22,6 +26,12 @@ export function useResource<T>(loader: () => Promise<T>, dependencies: Dependenc
   }, []);
 
   useEffect(() => {
+    if (!enabled) {
+      setData(null);
+      setError(null);
+      setLoading(false);
+      return;
+    }
     let active = true;
     setLoading(true);
     setError(null);
@@ -41,7 +51,7 @@ export function useResource<T>(loader: () => Promise<T>, dependencies: Dependenc
     };
     // The caller supplies a stable, explicit dependency list for its request.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [...dependencies, revision]);
+  }, [...dependencies, revision, enabled]);
 
   return { data, error, loading, refresh, replace };
 }

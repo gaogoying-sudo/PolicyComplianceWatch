@@ -314,7 +314,7 @@ export function ChecklistTemplateDraftDetailPage() {
             <ChecklistTemplateReviewPanel data={data} onReplace={resource.replace} />
           )}
 
-          <section className="checklist-read-note"><ShieldCheck size={18} /><span>只保存在本机 · 未修改飞书原件 · 未创建项目副本 · 未启用执行</span></section>
+          <section className="checklist-read-note"><ShieldCheck size={18} /><span>只保存在本机 · 未修改飞书原件 · 草稿审核不会自动创建项目副本或执行记录</span></section>
         </>
       ) : null}
     </div>
@@ -346,7 +346,7 @@ export function ChecklistTemplateDetailPage() {
         <ErrorState error={resource.error} onRetry={resource.refresh} message="未能读取这份已发布模板。请返回模板列表后重试。" />
       ) : data && template ? (
         <>
-          <section className="checklist-boundary" aria-label="已发布模板边界"><ShieldCheck size={21} /><div><strong>这是固定的已发布 v{template.version_no}</strong><span>原件或后续模板变化不会改写本版本；当前仍未创建项目副本、执行状态、技术签字或 Gate 决定。</span></div><span>已发布</span></section>
+          <section className="checklist-boundary" aria-label="已发布模板边界"><ShieldCheck size={21} /><div><strong>这是固定的已发布 v{template.version_no}</strong><span>原件或后续模板变化不会改写本版本；发布本版本不会自动创建项目副本、执行状态、技术签字或 Gate 决定。</span></div><span>已发布</span></section>
           <section className="checklist-template-facts" aria-label="已发布模板概况">
             <article><FileCheck2 /><span>固定版本<strong>v{template.version_no}</strong></span></article>
             <article><Layers3 /><span>检查项<strong>{template.item_count} 项</strong></span></article>
@@ -355,7 +355,7 @@ export function ChecklistTemplateDetailPage() {
           <section className="panel checklist-template-scope"><div className="panel__header"><div><h2>适用范围与限制</h2><p>项目后续引用必须固定到这个版本，并继续由业务责任人核对项目适用性。</p></div></div><p>{template.scope_note}</p><small>来源原件：{template.source_asset_title} · 发布于 {formatDate(template.published_at)}</small></section>
           <section className="panel checklist-template-items"><div className="panel__header"><div><h2>固定版本检查项</h2><p>这些内容来自发布时已重核的草稿，不包含历史负责人、完成状态或附件。</p></div><span className="badge badge--success">{template.item_count} 项</span></div><div className="checklist-template-item-list">{data.items.map((item, index) => <article key={item.source_item_id}><span>{index + 1}</span><div><small>{item.domain || "未填写领域"} · {item.module || "未填写模块"}</small><strong>{item.check_item || "未填写检查项"}</strong></div></article>)}</div></section>
           <section className="panel checklist-template-review-result"><div className="panel__header"><div><h2>发布审核记录</h2><p>该审核决定绑定来源草稿版本与当前固定版本。</p></div><span className="badge badge--success">已批准</span></div><p>{data.review.reason}</p><small>{data.review.reviewer_role} · {data.review.reviewer} · {formatDate(data.review.created_at)}；本机标签不等于组织身份验证或电子签名。</small></section>
-          <section className="checklist-read-note"><ShieldCheck size={18} /><span>固定版本 · 只保存在本机 · 未创建项目副本 · 未启用执行</span></section>
+          <section className="checklist-read-note"><ShieldCheck size={18} /><span>固定版本 · 只保存在本机 · 项目采用情况回项目查看 · 未启用执行</span></section>
         </>
       ) : null}
     </div>

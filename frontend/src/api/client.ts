@@ -90,6 +90,7 @@ export type CertificationControlEvidenceRefInput = components["schemas"]["Certif
 export type CertificationProjectEvidenceLinkBody = components["schemas"]["CertificationProjectEvidenceLinkAction"];
 export type CertificationProjectRecordEvidenceReviewBody = components["schemas"]["CertificationProjectRecordEvidenceReviewAction"];
 export type CertificationProjectRecordDuplicateResolutionBody = components["schemas"]["CertificationProjectRecordDuplicateResolutionAction"];
+export type CertificationProjectChecklistCreateBody = components["schemas"]["CertificationProjectChecklistCreateAction"];
 export type CertificationProjectConfigurationBaselineCreateBody = components["schemas"]["CertificationProjectConfigurationBaselineCreateAction"];
 export type CertificationProjectConfigurationBaselineUpdateBody = components["schemas"]["CertificationProjectConfigurationBaselineUpdateAction"];
 export type CertificationProjectConfigurationBaselineTechnicalReviewBody = components["schemas"]["CertificationProjectConfigurationBaselineTechnicalReviewAction"];
@@ -183,6 +184,14 @@ export const api = {
   certificationProject: (id: string) =>
     request<CertificationProjectDetailResponse>(
       `/api/v1/certification-projects/${encodeURIComponent(id)}`,
+    ),
+  createCertificationProjectChecklist: (
+    id: string,
+    body: CertificationProjectChecklistCreateBody,
+  ) =>
+    request<CertificationProjectDetailResponse>(
+      `/api/v1/certification-projects/${encodeURIComponent(id)}/checklists`,
+      { method: "POST", body: JSON.stringify(body) },
     ),
   createCertificationProjectWorkItem: (
     id: string,
