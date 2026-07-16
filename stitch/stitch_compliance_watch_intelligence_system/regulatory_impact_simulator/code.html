@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+
+<html class="h-full" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Change Intelligence Simulator - Compliance Watch</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "on-background": "#1a1c1e",
+                      "tertiary-fixed-dim": "#f2bc82",
+                      "surface-dim": "#dad9dd",
+                      "primary-fixed-dim": "#adc7f7",
+                      "inverse-on-surface": "#f1f0f4",
+                      "surface-container-low": "#f4f3f7",
+                      "outline-variant": "#c4c6cf",
+                      "on-secondary": "#ffffff",
+                      "surface-container-highest": "#e3e2e6",
+                      "on-primary-container": "#86a0cd",
+                      "status-critical": "#E53E3E",
+                      "surface-bright": "#faf9fd",
+                      "on-tertiary": "#ffffff",
+                      "on-error": "#ffffff",
+                      "secondary-container": "#7db6ff",
+                      "border-subtle": "#E2E8F0",
+                      "error": "#ba1a1a",
+                      "inverse-surface": "#2f3033",
+                      "tertiary-container": "#4f2e00",
+                      "background": "#faf9fd",
+                      "surface": "#faf9fd",
+                      "on-tertiary-container": "#c6955e",
+                      "on-surface": "#1a1c1e",
+                      "on-secondary-fixed": "#001c38",
+                      "surface-variant": "#e3e2e6",
+                      "primary-fixed": "#d6e3ff",
+                      "on-surface-variant": "#43474e",
+                      "on-primary": "#ffffff",
+                      "on-tertiary-fixed": "#2b1700",
+                      "tertiary": "#321b00",
+                      "on-secondary-fixed-variant": "#004881",
+                      "primary-container": "#1a365d",
+                      "tertiary-fixed": "#ffddba",
+                      "secondary-fixed": "#d3e4ff",
+                      "on-primary-fixed": "#001b3c",
+                      "surface-container": "#efedf1",
+                      "on-error-container": "#93000a",
+                      "surface-tint": "#455f88",
+                      "error-container": "#ffdad6",
+                      "on-secondary-container": "#00477f",
+                      "primary": "#002045",
+                      "bg-app": "#F7FAFC",
+                      "status-warning": "#D69E2E",
+                      "surface-container-high": "#e9e7eb",
+                      "on-tertiary-fixed-variant": "#633f0f",
+                      "inverse-primary": "#adc7f7",
+                      "outline": "#74777f",
+                      "surface-container-lowest": "#ffffff",
+                      "status-ai": "#805AD5",
+                      "on-primary-fixed-variant": "#2d476f",
+                      "secondary": "#1960a3",
+                      "status-success": "#38A169",
+                      "secondary-fixed-dim": "#a2c9ff"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.125rem",
+                      "lg": "0.25rem",
+                      "xl": "0.5rem",
+                      "full": "0.75rem"
+              },
+              "spacing": {
+                      "header-height": "64px",
+                      "gutter": "24px",
+                      "sidebar-width": "240px",
+                      "margin-mobile": "16px",
+                      "margin-desktop": "32px"
+              },
+              "fontFamily": {
+                      "label-md": [
+                              "Inter"
+                      ],
+                      "headline-lg": [
+                              "Inter"
+                      ],
+                      "label-sm": [
+                              "Inter"
+                      ],
+                      "headline-md": [
+                              "Inter"
+                      ],
+                      "body-md": [
+                              "Inter"
+                      ]
+              },
+              "fontSize": {
+                      "label-md": [
+                              "12px",
+                              {
+                                      "lineHeight": "16px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "headline-lg": [
+                              "24px",
+                              {
+                                      "lineHeight": "32px",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "label-sm": [
+                              "11px",
+                              {
+                                      "lineHeight": "14px",
+                                      "letterSpacing": "0.02em",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "headline-md": [
+                              "20px",
+                              {
+                                      "lineHeight": "28px",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "body-md": [
+                              "14px",
+                              {
+                                      "lineHeight": "20px",
+                                      "fontWeight": "400"
+                              }
+                      ]
+              }
+      },
+          },
+        }
+      </script>
+</head>
+<body class="bg-bg-app h-full text-on-surface antialiased overflow-hidden">
+<!-- SideNavBar -->
+<nav class="fixed left-0 top-0 h-full w-[240px] bg-primary text-on-primary flex flex-col py-6 z-50">
+<div class="px-6 mb-8">
+<h1 class="font-headline-md text-headline-md font-bold text-on-primary">Compliance Watch</h1>
+<p class="font-label-md text-label-md text-on-primary/70 mt-1">Enterprise Platform</p>
+</div>
+<div class="flex-1 overflow-y-auto">
+<ul class="space-y-1 px-3">
+<li>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined text-[20px]">dashboard</span>
+                        Overview
+                    </a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined text-[20px]">library_books</span>
+                        Source Library
+                    </a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-primary bg-primary-fixed-dim/20 font-bold border-l-4 border-secondary-container transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">difference</span>
+                        Change Intelligence
+                    </a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined text-[20px]">gavel</span>
+                        Standard Clauses
+                    </a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined text-[20px]">menu_book</span>
+                        Knowledge Center
+                    </a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined text-[20px]">settings_suggest</span>
+                        System Admin
+                    </a>
+</li>
+</ul>
+</div>
+</nav>
+<!-- TopNavBar -->
+<header class="fixed top-0 right-0 left-[240px] h-header-height bg-surface border-b border-border-subtle flex justify-between items-center px-margin-desktop w-[calc(100%-240px)] z-40">
+<div class="flex items-center gap-4">
+<nav aria-label="Breadcrumb" class="flex text-on-surface-variant font-label-md">
+<ol class="inline-flex items-center space-x-1 md:space-x-2">
+<li class="inline-flex items-center">
+<a class="inline-flex items-center hover:text-primary transition-all" href="#">
+                            Change Intelligence
+                        </a>
+</li>
+<li>
+<div class="flex items-center">
+<span class="material-symbols-outlined text-[16px] mx-1">chevron_right</span>
+<span class="text-primary font-bold border-b-2 border-primary pb-1 ml-1 md:ml-2">Product Impact Simulator</span>
+</div>
+</li>
+</ol>
+</nav>
+</div>
+<div class="flex items-center gap-4">
+<button class="text-on-surface-variant hover:text-primary transition-all p-2 rounded-full">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+<button class="text-on-surface-variant hover:text-primary transition-all p-2 rounded-full">
+<span class="material-symbols-outlined">help_outline</span>
+</button>
+<div class="h-8 w-8 rounded-full bg-primary-fixed overflow-hidden border border-border-subtle ml-2 cursor-pointer">
+<img alt="User Avatar" class="h-full w-full object-cover" data-alt="A professional headshot of a corporate compliance officer, well-lit, neutral background, looking confident and approachable. Minimalist corporate aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCm9JfDXPSlXD-OU6CumTNxlsFeYfMjCcBL1EZheH0SdQ9RTZF8UiAbLo5vn8nT3Ccp7SmSdvKJdZoNYhua6lzE93fxYqiRbWkWVEIqqbs5f_f-cjmu60bom2lnVJZ1awWQuB7pYVZiOxDiWyUQ4Y6Z80ynq2bVIlk9FQknjNV-9Qx6c42zpaEG5BtmOqUjSXaKF_EvE-tlQLZKpro3monaoCvWEcwMIq6wtcpzfwOQSyi4k8fLDqp6ZPZVo5v_RVNVf5s9cVDkcQ"/>
+</div>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="ml-[240px] mt-[64px] h-[calc(100vh-64px)] overflow-y-auto p-gutter bg-bg-app">
+<div class="max-w-[1600px] mx-auto">
+<!-- Header Section -->
+<div class="mb-6 flex justify-between items-end">
+<div>
+<h2 class="font-headline-lg text-headline-lg text-on-surface mb-2">Global Ripple Effect Simulator</h2>
+<p class="font-body-md text-body-md text-on-surface-variant max-w-3xl">Select a proposed component or formulation change to instantly visualize its downstream impact across your active global certifications and regulatory filings.</p>
+</div>
+<div class="flex gap-3">
+<button class="px-4 py-2 bg-surface border border-border-subtle text-primary rounded font-label-md text-label-md hover:bg-surface-variant transition-colors flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px]">history</span>
+                        View History
+                    </button>
+<button class="px-4 py-2 bg-secondary text-on-secondary rounded font-label-md text-label-md hover:bg-secondary/90 transition-colors flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px]">play_arrow</span>
+                        Run Full Audit
+                    </button>
+</div>
+</div>
+<!-- Bento Grid Layout -->
+<div class="grid grid-cols-12 gap-gutter h-[calc(100vh-220px)] min-h-[600px]">
+<!-- Left Column: Input & Context (4 cols) -->
+<div class="col-span-4 flex flex-col gap-6">
+<!-- Configuration Card -->
+<div class="bg-surface border border-border-subtle rounded-xl p-5 flex-1 flex flex-col shadow-sm">
+<div class="flex items-center gap-2 mb-4 border-b border-border-subtle pb-3">
+<span class="material-symbols-outlined text-primary">tune</span>
+<h3 class="font-headline-md text-headline-md text-on-surface">Change Parameters</h3>
+</div>
+<div class="space-y-5 flex-1">
+<div>
+<label class="block font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider mb-2">Target Product Line</label>
+<div class="relative">
+<select class="w-full bg-surface border border-border-subtle rounded-lg py-2 pl-3 pr-10 text-on-surface font-body-md focus:border-secondary focus:ring-1 focus:ring-secondary appearance-none">
+<option>Industrial Adhesives - Series X</option>
+<option>Consumer Sealants - Eco Line</option>
+<option>Aviation Coatings - High Temp</option>
+</select>
+<span class="material-symbols-outlined absolute right-3 top-2.5 text-on-surface-variant pointer-events-none">expand_more</span>
+</div>
+</div>
+<div>
+<label class="block font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider mb-2">Affected Component / Substance</label>
+<div class="relative">
+<input class="w-full bg-surface border border-border-subtle rounded-lg py-2 px-3 text-on-surface font-body-md focus:border-secondary focus:ring-1 focus:ring-secondary" type="text" value="Polyfluoroalkyl Substances (PFAS)"/>
+<span class="material-symbols-outlined absolute right-3 top-2.5 text-on-surface-variant">search</span>
+</div>
+</div>
+<div>
+<label class="block font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider mb-2">Proposed Modification</label>
+<div class="grid grid-cols-2 gap-3">
+<label class="flex items-center p-3 border border-border-subtle rounded-lg cursor-pointer hover:bg-surface-variant transition-colors bg-surface">
+<input class="text-secondary focus:ring-secondary h-4 w-4" name="mod_type" type="radio"/>
+<span class="ml-2 font-body-md text-on-surface">Substitution</span>
+</label>
+<label class="flex items-center p-3 border-2 border-secondary bg-primary-fixed-dim/10 rounded-lg cursor-pointer">
+<input checked="" class="text-secondary focus:ring-secondary h-4 w-4" name="mod_type" type="radio"/>
+<span class="ml-2 font-body-md text-on-surface font-semibold">Total Removal</span>
+</label>
+</div>
+</div>
+<div class="pt-4 mt-4 border-t border-border-subtle">
+<label class="block font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider mb-2">Implementation Timeline</label>
+<input class="w-full h-2 bg-surface-variant rounded-lg appearance-none cursor-pointer accent-secondary" max="100" min="1" type="range" value="75"/>
+<div class="flex justify-between mt-1 font-label-md text-label-md text-on-surface-variant">
+<span>Immediate</span>
+<span>Q3 2024</span>
+<span>2025+</span>
+</div>
+</div>
+</div>
+<button class="w-full mt-4 bg-primary text-on-primary py-3 rounded-lg font-headline-md text-[14px] flex items-center justify-center gap-2 hover:bg-primary/90 transition-colors shadow-sm">
+<span class="material-symbols-outlined text-[18px]">model_training</span>
+                            Simulate Impact
+                        </button>
+</div>
+</div>
+<!-- Middle Column: Diff Viewer (5 cols) -->
+<div class="col-span-5 flex flex-col gap-6">
+<div class="bg-surface border border-border-subtle rounded-xl flex-1 flex flex-col overflow-hidden shadow-sm">
+<div class="flex items-center justify-between p-4 border-b border-border-subtle bg-surface-container-lowest">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary">compare</span>
+<h3 class="font-headline-md text-headline-md text-on-surface">Compliance Documentation Diff</h3>
+</div>
+<div class="flex gap-2">
+<span class="px-2 py-1 bg-status-warning/10 text-status-warning text-[11px] font-bold rounded uppercase tracking-wider border border-status-warning/20">3 Conflicts</span>
+</div>
+</div>
+<!-- Diff Content Area -->
+<div class="flex-1 overflow-y-auto p-0 relative">
+<!-- Code/Text Diff Layout -->
+<div class="flex h-full font-mono text-[13px] leading-relaxed">
+<!-- Left Side: Current State -->
+<div class="w-1/2 border-r border-border-subtle bg-surface">
+<div class="sticky top-0 bg-surface-variant text-on-surface-variant p-2 text-center font-bold text-[11px] uppercase tracking-wider border-b border-border-subtle">Current EU REACH Filing (Rev 4)</div>
+<div class="p-4 space-y-2">
+<div class="flex gap-4 opacity-70"><span class="w-6 text-right text-outline-variant select-none">12</span><div class="break-all">Section 4.1: Material Composition</div></div>
+<div class="flex gap-4 opacity-70"><span class="w-6 text-right text-outline-variant select-none">13</span><div class="break-all">The primary adhesive matrix relies on</div></div>
+<div class="flex gap-4 bg-status-critical/10 -mx-4 px-4 py-1 text-status-critical"><span class="w-6 text-right opacity-50 select-none">14</span><div class="break-all font-semibold">- Polyfluoroalkyl substances (PFAS) at 2.4% wt.</div></div>
+<div class="flex gap-4 opacity-70"><span class="w-6 text-right text-outline-variant select-none">15</span><div class="break-all">for thermal stability up to 180°C.</div></div>
+<div class="flex gap-4 opacity-70"><span class="w-6 text-right text-outline-variant select-none">16</span><div class="break-all">...</div></div>
+<div class="flex gap-4 opacity-70"><span class="w-6 text-right text-outline-variant select-none">45</span><div class="break-all">Toxicity reporting requirement: Annual.</div></div>
+</div>
+</div>
+<!-- Right Side: Proposed State -->
+<div class="w-1/2 bg-surface">
+<div class="sticky top-0 bg-secondary/10 text-secondary p-2 text-center font-bold text-[11px] uppercase tracking-wider border-b border-border-subtle">Simulated Filing (Rev 5 - Draft)</div>
+<div class="p-4 space-y-2">
+<div class="flex gap-4 opacity-70"><span class="w-6 text-right text-outline-variant select-none">12</span><div class="break-all">Section 4.1: Material Composition</div></div>
+<div class="flex gap-4 opacity-70"><span class="w-6 text-right text-outline-variant select-none">13</span><div class="break-all">The primary adhesive matrix relies on</div></div>
+<div class="flex gap-4 bg-status-success/10 -mx-4 px-4 py-1 text-status-success"><span class="w-6 text-right opacity-50 select-none">14</span><div class="break-all font-semibold">+ Siloxane-based alternatives at 3.1% wt.</div></div>
+<div class="flex gap-4 bg-status-warning/10 -mx-4 px-4 py-1 text-status-warning"><span class="w-6 text-right opacity-50 select-none">15</span><div class="break-all font-semibold">~ for thermal stability up to 140°C. [NOTE: Degradation]</div></div>
+<div class="flex gap-4 opacity-70"><span class="w-6 text-right text-outline-variant select-none">16</span><div class="break-all">...</div></div>
+<div class="flex gap-4 bg-status-success/10 -mx-4 px-4 py-1 text-status-success"><span class="w-6 text-right opacity-50 select-none">45</span><div class="break-all">+ Toxicity reporting requirement: Exempt (Class 0).</div></div>
+</div>
+</div>
+</div>
+<!-- Overlaid Context Drawer Trigger -->
+<div class="absolute bottom-4 left-1/2 -translate-x-1/2 bg-surface-container-highest border border-border-subtle rounded-full px-4 py-1.5 flex items-center gap-2 shadow-sm cursor-pointer hover:bg-surface-variant transition-colors">
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant">auto_awesome</span>
+<span class="font-label-sm text-label-sm text-on-surface">View AI Summary</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Right Column: Risk & Metadata (3 cols) -->
+<div class="col-span-3 flex flex-col gap-6">
+<!-- Risk Thermometer Card -->
+<div class="bg-surface border border-border-subtle rounded-xl p-5 shadow-sm">
+<div class="flex items-center gap-2 mb-4">
+<span class="material-symbols-outlined text-status-warning">warning</span>
+<h3 class="font-headline-md text-headline-md text-on-surface">Risk Assessment</h3>
+</div>
+<div class="relative pt-6 pb-2">
+<!-- Thermometer Track -->
+<div class="h-3 w-full bg-surface-variant rounded-full overflow-hidden flex">
+<div class="h-full bg-status-success w-[30%]"></div>
+<div class="h-full bg-status-warning w-[45%]"></div>
+<div class="h-full bg-status-critical w-[25%] opacity-20"></div>
+</div>
+<!-- Marker -->
+<div class="absolute top-1 left-[75%] -translate-x-1/2 flex flex-col items-center">
+<div class="bg-surface border-2 border-status-warning text-status-warning font-bold text-[10px] px-2 py-0.5 rounded mb-1 whitespace-nowrap">MODERATE-HIGH</div>
+<div class="h-3 w-0.5 bg-status-warning"></div>
+</div>
+<div class="flex justify-between mt-3 font-label-sm text-label-sm text-on-surface-variant">
+<span>Low Impact</span>
+<span>Critical Disruption</span>
+</div>
+</div>
+</div>
+<!-- Market Impact Tree -->
+<div class="bg-surface border border-border-subtle rounded-xl flex-1 flex flex-col shadow-sm overflow-hidden">
+<div class="p-4 border-b border-border-subtle bg-surface-container-lowest">
+<h3 class="font-headline-md text-headline-md text-on-surface text-[16px]">Market Ripple Effect</h3>
+</div>
+<div class="p-2 overflow-y-auto flex-1 font-body-md">
+<!-- Tree Nav -->
+<div class="space-y-1">
+<!-- Node 1 -->
+<div>
+<div class="flex items-center p-2 rounded hover:bg-surface-variant cursor-pointer group">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant mr-1 transition-transform group-hover:rotate-90">chevron_right</span>
+<span class="material-symbols-outlined text-[16px] text-primary mr-2">public</span>
+<span class="text-on-surface font-semibold text-[13px]">European Union (EU)</span>
+<span class="ml-auto w-2 h-2 rounded-full bg-status-success"></span>
+</div>
+</div>
+<!-- Node 2 (Expanded) -->
+<div>
+<div class="flex items-center p-2 rounded bg-surface-variant cursor-pointer group">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant mr-1 rotate-90">chevron_right</span>
+<span class="material-symbols-outlined text-[16px] text-primary mr-2">location_city</span>
+<span class="text-on-surface font-semibold text-[13px]">North America</span>
+<span class="ml-auto w-2 h-2 rounded-full bg-status-warning"></span>
+</div>
+<!-- Children -->
+<div class="ml-5 border-l border-border-subtle pl-2 space-y-1 mt-1">
+<div class="flex items-center p-1.5 rounded hover:bg-surface-variant cursor-pointer">
+<span class="material-symbols-outlined text-[14px] text-outline-variant mr-2">description</span>
+<span class="text-on-surface-variant text-[12px]">TSCA Filing (USA)</span>
+<span class="ml-auto text-[10px] text-status-success font-bold bg-status-success/10 px-1 rounded">CLEAR</span>
+</div>
+<div class="flex items-center p-1.5 rounded bg-status-warning/5 border border-status-warning/20 cursor-pointer">
+<span class="material-symbols-outlined text-[14px] text-status-warning mr-2">error</span>
+<span class="text-on-surface text-[12px] font-semibold">Prop 65 (California)</span>
+<span class="ml-auto text-[10px] text-status-warning font-bold bg-status-warning/10 px-1 rounded">REVIEW</span>
+</div>
+</div>
+</div>
+<!-- Node 3 -->
+<div>
+<div class="flex items-center p-2 rounded hover:bg-surface-variant cursor-pointer group">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant mr-1 transition-transform group-hover:rotate-90">chevron_right</span>
+<span class="material-symbols-outlined text-[16px] text-primary mr-2">language</span>
+<span class="text-on-surface font-semibold text-[13px]">APAC Region</span>
+<span class="ml-auto w-2 h-2 rounded-full bg-outline-variant"></span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+</body></html>

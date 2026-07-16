@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Compliance Watch - Clause Mapping</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "on-background": "#1a1c1e",
+                        "tertiary-fixed-dim": "#f2bc82",
+                        "surface-dim": "#dad9dd",
+                        "primary-fixed-dim": "#adc7f7",
+                        "inverse-on-surface": "#f1f0f4",
+                        "surface-container-low": "#f4f3f7",
+                        "outline-variant": "#c4c6cf",
+                        "on-secondary": "#ffffff",
+                        "surface-container-highest": "#e3e2e6",
+                        "on-primary-container": "#86a0cd",
+                        "status-critical": "#E53E3E",
+                        "surface-bright": "#faf9fd",
+                        "on-tertiary": "#ffffff",
+                        "on-error": "#ffffff",
+                        "secondary-container": "#7db6ff",
+                        "border-subtle": "#E2E8F0",
+                        "error": "#ba1a1a",
+                        "inverse-surface": "#2f3033",
+                        "tertiary-container": "#4f2e00",
+                        "background": "#faf9fd",
+                        "surface": "#faf9fd",
+                        "on-tertiary-container": "#c6955e",
+                        "on-surface": "#1a1c1e",
+                        "on-secondary-fixed": "#001c38",
+                        "surface-variant": "#e3e2e6",
+                        "primary-fixed": "#d6e3ff",
+                        "on-surface-variant": "#43474e",
+                        "on-primary": "#ffffff",
+                        "on-tertiary-fixed": "#2b1700",
+                        "tertiary": "#321b00",
+                        "on-secondary-fixed-variant": "#004881",
+                        "primary-container": "#1a365d",
+                        "tertiary-fixed": "#ffddba",
+                        "secondary-fixed": "#d3e4ff",
+                        "on-primary-fixed": "#001b3c",
+                        "surface-container": "#efedf1",
+                        "on-error-container": "#93000a",
+                        "surface-tint": "#455f88",
+                        "error-container": "#ffdad6",
+                        "on-secondary-container": "#00477f",
+                        "primary": "#002045",
+                        "bg-app": "#F7FAFC",
+                        "status-warning": "#D69E2E",
+                        "surface-container-high": "#e9e7eb",
+                        "on-tertiary-fixed-variant": "#633f0f",
+                        "inverse-primary": "#adc7f7",
+                        "outline": "#74777f",
+                        "surface-container-lowest": "#ffffff",
+                        "status-ai": "#805AD5",
+                        "on-primary-fixed-variant": "#2d476f",
+                        "secondary": "#1960a3",
+                        "status-success": "#38A169",
+                        "secondary-fixed-dim": "#a2c9ff"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                    "spacing": {
+                        "header-height": "64px",
+                        "gutter": "24px",
+                        "sidebar-width": "240px",
+                        "margin-mobile": "16px",
+                        "margin-desktop": "32px"
+                    },
+                    "fontFamily": {
+                        "label-md": ["Inter"],
+                        "headline-lg": ["Inter"],
+                        "label-sm": ["Inter"],
+                        "headline-md": ["Inter"],
+                        "body-md": ["Inter"]
+                    },
+                    "fontSize": {
+                        "label-md": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+                        "headline-lg": ["24px", { "lineHeight": "32px", "fontWeight": "700" }],
+                        "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+                        "headline-md": ["20px", { "lineHeight": "28px", "fontWeight": "700" }],
+                        "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        .tree-line::before {
+            content: '';
+            position: absolute;
+            left: -12px;
+            top: 0;
+            bottom: 0;
+            width: 1px;
+            background-color: theme('colors.border-subtle');
+        }
+        .tree-item-line::before {
+            content: '';
+            position: absolute;
+            left: -12px;
+            top: 50%;
+            width: 12px;
+            height: 1px;
+            background-color: theme('colors.border-subtle');
+        }
+        .ai-pulse {
+            animation: pulse-ai 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        @keyframes pulse-ai {
+            0%, 100% { opacity: 1; }
+            50% { opacity: .5; }
+        }
+    </style>
+</head>
+<body class="bg-bg-app text-on-background min-h-screen font-body-md text-body-md overflow-hidden flex">
+<!-- SideNavBar -->
+<nav class="fixed left-0 top-0 h-full w-[240px] bg-primary dark:bg-primary-container flex flex-col h-full py-6 z-20">
+<div class="px-6 mb-8">
+<h1 class="font-headline-md text-headline-md font-bold text-on-primary">Compliance Watch</h1>
+<p class="font-label-md text-label-md text-on-primary/70 mt-1">Enterprise Platform</p>
+</div>
+<div class="flex-1 overflow-y-auto">
+<ul class="space-y-1">
+<li>
+<a class="flex items-center px-6 py-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined mr-3 text-[20px]">dashboard</span>
+                        Overview
+                    </a>
+</li>
+<li>
+<a class="flex items-center px-6 py-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined mr-3 text-[20px]">library_books</span>
+                        Source Library
+                    </a>
+</li>
+<li>
+<a class="flex items-center px-6 py-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined mr-3 text-[20px]">difference</span>
+                        Change Intelligence
+                    </a>
+</li>
+<li>
+<a class="flex items-center px-6 py-3 text-on-primary bg-primary-fixed-dim/20 font-bold border-l-4 border-secondary-container hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined mr-3 text-[20px]" style="font-variation-settings: 'FILL' 1;">gavel</span>
+                        Standard Clauses
+                    </a>
+</li>
+<li>
+<a class="flex items-center px-6 py-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined mr-3 text-[20px]">menu_book</span>
+                        Knowledge Center
+                    </a>
+</li>
+<li>
+<a class="flex items-center px-6 py-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined mr-3 text-[20px]">settings_suggest</span>
+                        System Admin
+                    </a>
+</li>
+</ul>
+</div>
+<div class="px-6 mt-auto pt-6 border-t border-on-primary/10">
+<div class="flex items-center">
+<div class="w-8 h-8 rounded-full bg-primary-fixed-dim/30 flex items-center justify-center text-on-primary font-bold font-label-md text-label-md">
+                    AS
+                </div>
+<div class="ml-3">
+<p class="font-label-sm text-label-sm text-on-primary">A. Specialist</p>
+<p class="font-label-md text-label-md text-on-primary/50 text-[10px]">Regulatory Mapping</p>
+</div>
+</div>
+</div>
+</nav>
+<!-- Main Content Area -->
+<div class="flex-1 ml-[240px] flex flex-col h-screen">
+<!-- TopNavBar -->
+<header class="h-header-height bg-surface dark:bg-surface-container-lowest border-b border-border-subtle dark:border-outline-variant flex justify-between items-center px-margin-desktop w-full shrink-0 z-10">
+<div class="flex items-center flex-1">
+<nav aria-label="Breadcrumb" class="mr-8">
+<ol class="flex items-center space-x-2 text-body-md font-body-md">
+<li>
+<a class="text-on-surface-variant hover:text-primary dark:hover:text-on-primary-container transition-all" href="#">Standard Clauses</a>
+</li>
+<li>
+<span class="text-on-surface-variant mx-1">/</span>
+</li>
+<li>
+<span aria-current="page" class="text-primary font-bold border-b-2 border-primary pb-1">Clause Mapping</span>
+</li>
+</ol>
+</nav>
+<div class="relative w-64">
+<span class="material-symbols-outlined absolute left-3 top-1/2 transform -translate-y-1/2 text-on-surface-variant text-[18px]">search</span>
+<input class="w-full pl-9 pr-3 py-1.5 bg-surface-container-low border border-border-subtle rounded text-label-md font-label-md focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary transition-all text-on-surface placeholder-on-surface-variant" placeholder="Search regulations or policies..." type="text"/>
+</div>
+</div>
+<div class="flex items-center space-x-4">
+<button class="text-on-surface-variant hover:text-primary transition-all p-1">
+<span class="material-symbols-outlined text-[20px]">notifications</span>
+</button>
+<button class="text-on-surface-variant hover:text-primary transition-all p-1">
+<span class="material-symbols-outlined text-[20px]">help_outline</span>
+</button>
+</div>
+</header>
+<!-- Canvas -->
+<main class="flex-1 overflow-hidden flex flex-col p-gutter bg-bg-app">
+<!-- Page Header -->
+<div class="flex justify-between items-center mb-4 shrink-0">
+<div>
+<h2 class="font-headline-lg text-headline-lg text-on-surface">GDPR Article 28 vs Internal Data Policy</h2>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">Mapping external regulatory requirements to internal corporate policies for compliance verification.</p>
+</div>
+<div class="flex space-x-3">
+<button class="px-4 py-2 border border-border-subtle rounded bg-surface text-primary font-label-sm text-label-sm uppercase hover:bg-surface-container-low transition-colors flex items-center">
+<span class="material-symbols-outlined mr-2 text-[16px]">save</span>
+                        Save Draft
+                    </button>
+<button class="px-4 py-2 border border-transparent rounded bg-secondary text-on-secondary font-label-sm text-label-sm uppercase hover:bg-primary transition-colors flex items-center">
+<span class="material-symbols-outlined mr-2 text-[16px]">check_circle</span>
+                        Approve Mapping
+                    </button>
+</div>
+</div>
+<!-- Workspace Grid -->
+<div class="flex-1 flex gap-4 min-h-0">
+<!-- Left Pane: External Regulations -->
+<div class="w-1/3 flex flex-col bg-surface border border-border-subtle rounded-DEFAULT overflow-hidden shadow-sm">
+<div class="p-3 border-b border-border-subtle bg-surface-container-lowest flex justify-between items-center">
+<h3 class="font-label-sm text-label-sm uppercase text-on-surface-variant tracking-wider flex items-center">
+<span class="material-symbols-outlined mr-2 text-[16px]">gavel</span>
+                            External Source
+                        </h3>
+<span class="bg-surface-container-high px-2 py-0.5 rounded text-[10px] font-label-sm text-on-surface-variant">GDPR (EU) 2016/679</span>
+</div>
+<div class="p-2 border-b border-border-subtle bg-surface-bright">
+<div class="relative">
+<span class="material-symbols-outlined absolute left-2 top-1/2 transform -translate-y-1/2 text-on-surface-variant text-[14px]">filter_list</span>
+<input class="w-full pl-7 pr-2 py-1 bg-surface border border-border-subtle rounded text-[12px] focus:outline-none focus:border-secondary" placeholder="Filter clauses..." type="text"/>
+</div>
+</div>
+<div class="flex-1 overflow-y-auto p-3 bg-surface">
+<!-- Tree View -->
+<div class="space-y-1 relative">
+<!-- Node 1 -->
+<div class="group">
+<div class="flex items-start py-1.5 px-2 hover:bg-surface-container-low rounded cursor-pointer transition-colors">
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant mr-1 mt-0.5">expand_more</span>
+<div>
+<div class="font-label-sm text-label-sm text-on-surface">Article 28</div>
+<div class="font-label-md text-label-md text-on-surface-variant truncate w-48">Processor</div>
+</div>
+</div>
+<div class="ml-5 relative tree-line pl-3 mt-1 space-y-1">
+<!-- Sub-node 1.1 -->
+<div class="relative tree-item-line">
+<div class="flex items-start py-1.5 px-2 bg-primary-fixed-dim/10 border border-primary-fixed-dim/30 rounded cursor-grab active:cursor-grabbing hover:bg-primary-fixed-dim/20 transition-colors">
+<span class="material-symbols-outlined text-[14px] text-secondary mr-2 mt-0.5 drag-indicator">drag_indicator</span>
+<div class="flex-1">
+<div class="flex justify-between items-center">
+<span class="font-label-sm text-label-sm text-secondary">28.1</span>
+<span class="material-symbols-outlined text-[14px] text-status-success" title="Mapped">link</span>
+</div>
+<div class="font-label-md text-label-md text-on-surface text-[11px] leading-tight mt-1">
+                                                    Where processing is to be carried out on behalf of a controller, the controller shall use only processors providing sufficient guarantees...
+                                                </div>
+</div>
+</div>
+</div>
+<!-- Sub-node 1.2 -->
+<div class="relative tree-item-line">
+<div class="flex items-start py-1.5 px-2 bg-surface hover:bg-surface-container-low border border-border-subtle rounded cursor-grab active:cursor-grabbing transition-colors">
+<span class="material-symbols-outlined text-[14px] text-on-surface-variant mr-2 mt-0.5 drag-indicator">drag_indicator</span>
+<div class="flex-1">
+<div class="flex justify-between items-center">
+<span class="font-label-sm text-label-sm text-on-surface">28.2</span>
+<span class="material-symbols-outlined text-[14px] text-on-surface-variant/50" title="Unmapped">link_off</span>
+</div>
+<div class="font-label-md text-label-md text-on-surface-variant text-[11px] leading-tight mt-1">
+                                                    The processor shall not engage another processor without prior specific or general written authorisation of the controller.
+                                                </div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Center Pane: Internal Policy (Drop Zone) -->
+<div class="flex-1 flex flex-col bg-surface border border-border-subtle rounded-DEFAULT overflow-hidden shadow-sm">
+<div class="p-3 border-b border-border-subtle bg-surface-container-lowest flex justify-between items-center">
+<h3 class="font-label-sm text-label-sm uppercase text-on-surface-variant tracking-wider flex items-center">
+<span class="material-symbols-outlined mr-2 text-[16px]">corporate_fare</span>
+                            Internal Policy
+                        </h3>
+<span class="bg-surface-container-high px-2 py-0.5 rounded text-[10px] font-label-sm text-on-surface-variant">Global Vendor Data Policy v3.2</span>
+</div>
+<div class="flex-1 overflow-y-auto p-4 bg-bg-app space-y-4">
+<!-- Policy Section 1 -->
+<div class="bg-surface border border-border-subtle rounded shadow-sm">
+<div class="p-3 border-b border-border-subtle bg-surface-container-lowest">
+<h4 class="font-label-sm text-label-sm text-on-surface">Section 4: Vendor Onboarding and Assessment</h4>
+</div>
+<div class="p-3 space-y-3">
+<!-- Internal Clause A -->
+<div class="border border-border-subtle rounded">
+<div class="p-2 bg-surface-container-lowest border-b border-border-subtle flex justify-between items-center">
+<span class="font-label-sm text-label-sm text-on-surface">Clause 4.1.2 - Due Diligence</span>
+</div>
+<div class="p-3 font-body-md text-body-md text-[13px] text-on-surface">
+                                        Prior to sharing any personal data, the business owner must verify that the vendor has implemented appropriate technical and organizational measures to ensure the security of the processing.
+                                    </div>
+<!-- Mapped Area -->
+<div class="p-2 bg-surface-container-low border-t border-border-subtle">
+<div class="text-[10px] font-label-sm text-on-surface-variant uppercase mb-2 flex justify-between items-center">
+<span>Mapped Requirements</span>
+<span class="flex items-center text-status-success">
+<span class="w-1.5 h-1.5 rounded-full bg-status-success mr-1"></span>
+                                                High Confidence
+                                            </span>
+</div>
+<!-- Mapped External Clause -->
+<div class="flex items-center justify-between p-2 bg-surface border border-border-subtle rounded shadow-sm">
+<div class="flex items-center">
+<span class="material-symbols-outlined text-[14px] text-secondary mr-2">link</span>
+<span class="font-label-sm text-label-sm text-on-surface mr-2">GDPR Art. 28.1</span>
+<span class="text-[11px] text-on-surface-variant truncate w-48">...processor providing sufficient guara...</span>
+</div>
+<button class="text-on-surface-variant hover:text-status-critical transition-colors">
+<span class="material-symbols-outlined text-[16px]">close</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Internal Clause B (Empty Drop Zone) -->
+<div class="border border-border-subtle rounded border-dashed border-2 hover:border-secondary transition-colors bg-surface-bright">
+<div class="p-2 border-b border-border-subtle border-dashed flex justify-between items-center">
+<span class="font-label-sm text-label-sm text-on-surface">Clause 4.2.1 - Sub-processors</span>
+</div>
+<div class="p-3 font-body-md text-body-md text-[13px] text-on-surface">
+                                        Vendors must not share data with fourth parties without explicit written consent from the Vendor Risk Management team.
+                                    </div>
+<!-- Empty Drop Area -->
+<div class="p-4 flex flex-col items-center justify-center text-on-surface-variant/50">
+<span class="material-symbols-outlined text-[24px] mb-1">drag_indicator</span>
+<span class="font-label-sm text-label-sm uppercase">Drag external clauses here</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Right Pane: AI Mapping Assistant -->
+<div class="w-1/4 flex flex-col bg-surface border border-border-subtle rounded-DEFAULT overflow-hidden shadow-sm relative">
+<div class="p-3 border-b border-border-subtle bg-surface-container-lowest flex justify-between items-center">
+<h3 class="font-label-sm text-label-sm uppercase text-status-ai tracking-wider flex items-center">
+<span class="material-symbols-outlined mr-2 text-[16px]">psychology</span>
+                            AI Suggestions
+                        </h3>
+<span class="flex items-center text-[10px] font-label-sm text-on-surface-variant">
+<span class="w-2 h-2 rounded-full bg-status-ai ai-pulse mr-1"></span>
+                            Active
+                        </span>
+</div>
+<div class="flex-1 overflow-y-auto p-3 space-y-3">
+<p class="font-label-md text-label-md text-on-surface-variant text-[11px] mb-4">
+                            The system has analyzed the unmapped external clauses and suggests the following mappings based on semantic similarity.
+                        </p>
+<!-- Suggestion Card 1 -->
+<div class="border border-status-ai/30 bg-surface rounded p-3 shadow-sm hover:border-status-ai transition-colors">
+<div class="flex justify-between items-start mb-2">
+<span class="bg-status-ai/10 text-status-ai px-1.5 py-0.5 rounded text-[10px] font-label-sm border border-status-ai/20">92% Match</span>
+<div class="flex space-x-1">
+<button class="p-1 text-on-surface-variant hover:text-status-success transition-colors" title="Accept Suggestion">
+<span class="material-symbols-outlined text-[16px]">check</span>
+</button>
+<button class="p-1 text-on-surface-variant hover:text-status-critical transition-colors" title="Reject Suggestion">
+<span class="material-symbols-outlined text-[16px]">close</span>
+</button>
+</div>
+</div>
+<div class="space-y-2 relative">
+<!-- Connection Line -->
+<div class="absolute left-[11px] top-6 bottom-6 w-px bg-border-subtle border-l border-dashed border-status-ai/50"></div>
+<div class="flex items-start">
+<span class="material-symbols-outlined text-[14px] text-on-surface-variant mr-2 mt-0.5 bg-surface z-10">gavel</span>
+<div>
+<div class="font-label-sm text-label-sm text-on-surface">GDPR Art. 28.2</div>
+<div class="font-label-md text-label-md text-on-surface-variant text-[11px] line-clamp-2">The processor shall not engage another processor without prior specific or general written authorisation...</div>
+</div>
+</div>
+<div class="flex items-center justify-center py-1">
+<span class="material-symbols-outlined text-[14px] text-status-ai bg-surface z-10">arrow_downward</span>
+</div>
+<div class="flex items-start">
+<span class="material-symbols-outlined text-[14px] text-on-surface-variant mr-2 mt-0.5 bg-surface z-10">corporate_fare</span>
+<div>
+<div class="font-label-sm text-label-sm text-on-surface">Policy Cl. 4.2.1</div>
+<div class="font-label-md text-label-md text-on-surface-variant text-[11px] line-clamp-2">Vendors must not share data with fourth parties without explicit written consent...</div>
+</div>
+</div>
+</div>
+<div class="mt-3 pt-2 border-t border-border-subtle">
+<span class="font-label-sm text-[10px] text-on-surface-variant block mb-1">Semantic Reasoning:</span>
+<span class="font-label-md text-[10px] text-on-surface-variant italic">Both clauses refer to restricting the engagement of sub-contractors (sub-processors/fourth parties) without prior written permission.</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+</div>
+</body></html>

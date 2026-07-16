@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+
+<html class="h-full" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Export Report Configuration - Compliance Watch</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "surface-container-high": "#e9e7eb",
+                        "on-primary": "#ffffff",
+                        "on-secondary-container": "#00477f",
+                        "surface-tint": "#455f88",
+                        "primary": "#002045",
+                        "secondary-fixed-dim": "#a2c9ff",
+                        "on-primary-container": "#86a0cd",
+                        "surface-bright": "#faf9fd",
+                        "surface": "#faf9fd",
+                        "secondary-container": "#7db6ff",
+                        "secondary": "#1960a3",
+                        "on-error": "#ffffff",
+                        "status-success": "#38A169",
+                        "outline-variant": "#c4c6cf",
+                        "surface-dim": "#dad9dd",
+                        "on-primary-fixed-variant": "#2d476f",
+                        "outline": "#74777f",
+                        "tertiary-container": "#4f2e00",
+                        "on-tertiary": "#ffffff",
+                        "on-primary-fixed": "#001b3c",
+                        "surface-container-highest": "#e3e2e6",
+                        "border-subtle": "#E2E8F0",
+                        "on-tertiary-fixed": "#2b1700",
+                        "on-secondary-fixed-variant": "#004881",
+                        "tertiary": "#321b00",
+                        "secondary-fixed": "#d3e4ff",
+                        "on-error-container": "#93000a",
+                        "tertiary-fixed-dim": "#f2bc82",
+                        "primary-fixed-dim": "#adc7f7",
+                        "primary-fixed": "#d6e3ff",
+                        "on-background": "#1a1c1e",
+                        "primary-container": "#1a365d",
+                        "status-warning": "#D69E2E",
+                        "on-tertiary-container": "#c6955e",
+                        "status-critical": "#E53E3E",
+                        "inverse-on-surface": "#f1f0f4",
+                        "on-secondary-fixed": "#001c38",
+                        "on-secondary": "#ffffff",
+                        "on-tertiary-fixed-variant": "#633f0f",
+                        "inverse-primary": "#adc7f7",
+                        "error-container": "#ffdad6",
+                        "status-ai": "#805AD5",
+                        "surface-variant": "#e3e2e6",
+                        "inverse-surface": "#2f3033",
+                        "bg-app": "#F7FAFC",
+                        "surface-container": "#efedf1",
+                        "surface-container-low": "#f4f3f7",
+                        "background": "#faf9fd",
+                        "tertiary-fixed": "#ffddba",
+                        "surface-container-lowest": "#ffffff",
+                        "error": "#ba1a1a",
+                        "on-surface-variant": "#43474e",
+                        "on-surface": "#1a1c1e"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                    "spacing": {
+                        "header-height": "64px",
+                        "margin-mobile": "16px",
+                        "gutter": "24px",
+                        "sidebar-width": "240px",
+                        "margin-desktop": "32px"
+                    },
+                    "fontFamily": {
+                        "headline-md": ["Inter"],
+                        "headline-lg": ["Inter"],
+                        "label-sm": ["Inter"],
+                        "label-md": ["Inter"],
+                        "body-md": ["Inter"]
+                    },
+                    "fontSize": {
+                        "headline-md": ["20px", { "lineHeight": "28px", "fontWeight": "700" }],
+                        "headline-lg": ["24px", { "lineHeight": "32px", "fontWeight": "700" }],
+                        "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+                        "label-md": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+                        "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background-color: #c4c6cf;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body class="bg-bg-app text-on-surface h-full flex overflow-hidden font-body-md text-body-md">
+<!-- SideNavBar (Suppressed for focused task) -->
+<!-- TopNavBar (Suppressed for focused task, replaced with contextual header) -->
+<!-- Main Content Canvas -->
+<main class="flex-1 flex flex-col h-full overflow-hidden bg-bg-app">
+<!-- Contextual Header -->
+<header class="bg-surface-container-lowest border-b border-border-subtle h-header-height flex items-center justify-between px-margin-desktop shrink-0">
+<div class="flex items-center gap-4">
+<button class="text-on-surface-variant hover:text-primary transition-colors flex items-center gap-2 font-label-md text-label-md" onclick="window.history.back()">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">arrow_back</span>
+                    Cancel Export
+                </button>
+<div class="h-6 w-px bg-border-subtle mx-2"></div>
+<h1 class="font-headline-md text-headline-md text-primary">Export Report Configuration</h1>
+</div>
+<div class="flex items-center gap-3">
+<button class="px-4 py-2 border border-border-subtle text-primary rounded hover:bg-surface-container-low transition-colors font-label-md text-label-md font-semibold">
+                    Save as Template
+                </button>
+<button class="px-6 py-2 bg-secondary text-on-secondary rounded hover:bg-primary transition-colors flex items-center gap-2 font-label-md text-label-md font-semibold">
+<span class="material-symbols-outlined text-[18px]">download</span>
+                    Generate Export
+                </button>
+</div>
+</header>
+<!-- Scrollable Content Area -->
+<div class="flex-1 overflow-y-auto custom-scrollbar p-margin-desktop">
+<div class="max-w-6xl mx-auto grid grid-cols-12 gap-gutter">
+<!-- Configuration Form Column -->
+<div class="col-span-12 lg:col-span-8 flex flex-col gap-6">
+<!-- Section: General Details -->
+<section class="bg-surface-container-lowest border border-border-subtle rounded-lg p-6 shadow-sm">
+<h2 class="font-headline-md text-headline-md text-primary mb-6 flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary">description</span>
+                            Report Details
+                        </h2>
+<div class="grid grid-cols-2 gap-6">
+<div class="col-span-2">
+<label class="block font-label-md text-label-md text-on-surface-variant mb-2">Report Name</label>
+<input class="w-full border border-border-subtle rounded px-3 py-2 text-primary focus:border-secondary focus:ring-1 focus:ring-secondary outline-none transition-all font-body-md text-body-md" type="text" value="Q3 Compliance Overview - EMEA &amp; NA"/>
+</div>
+<div class="col-span-2 sm:col-span-1">
+<label class="block font-label-md text-label-md text-on-surface-variant mb-2">Output Format</label>
+<div class="flex rounded border border-border-subtle overflow-hidden">
+<button class="flex-1 py-2 bg-primary-fixed-dim/20 text-primary font-label-md text-label-md font-semibold border-r border-border-subtle flex items-center justify-center gap-2">
+<span class="material-symbols-outlined text-[18px]">picture_as_pdf</span> PDF
+                                    </button>
+<button class="flex-1 py-2 bg-surface text-on-surface-variant hover:bg-surface-container-low font-label-md text-label-md transition-colors flex items-center justify-center gap-2">
+<span class="material-symbols-outlined text-[18px]">table</span> Excel (XLSX)
+                                    </button>
+<button class="flex-1 py-2 bg-surface text-on-surface-variant hover:bg-surface-container-low font-label-md text-label-md transition-colors flex items-center justify-center gap-2">
+<span class="material-symbols-outlined text-[18px]">data_object</span> JSON
+                                    </button>
+</div>
+</div>
+</div>
+</section>
+<!-- Section: Date Range -->
+<section class="bg-surface-container-lowest border border-border-subtle rounded-lg p-6 shadow-sm">
+<h2 class="font-headline-md text-headline-md text-primary mb-6 flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary">calendar_today</span>
+                            Date Range
+                        </h2>
+<div class="grid grid-cols-2 gap-4 mb-4">
+<div class="relative">
+<label class="block font-label-md text-label-md text-on-surface-variant mb-2">Start Date</label>
+<div class="relative">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline">event</span>
+<input class="w-full border border-border-subtle rounded pl-10 pr-3 py-2 text-primary focus:border-secondary focus:ring-1 focus:ring-secondary outline-none transition-all font-body-md text-body-md" type="date" value="2023-07-01"/>
+</div>
+</div>
+<div class="relative">
+<label class="block font-label-md text-label-md text-on-surface-variant mb-2">End Date</label>
+<div class="relative">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline">event</span>
+<input class="w-full border border-border-subtle rounded pl-10 pr-3 py-2 text-primary focus:border-secondary focus:ring-1 focus:ring-secondary outline-none transition-all font-body-md text-body-md" type="date" value="2023-09-30"/>
+</div>
+</div>
+</div>
+<div class="flex gap-2">
+<button class="px-3 py-1 rounded-full border border-border-subtle text-on-surface-variant font-label-sm text-label-sm hover:bg-surface-container-low">Last 30 Days</button>
+<button class="px-3 py-1 rounded-full border border-secondary text-primary bg-primary-fixed-dim/10 font-label-sm text-label-sm font-semibold">Q3 2023</button>
+<button class="px-3 py-1 rounded-full border border-border-subtle text-on-surface-variant font-label-sm text-label-sm hover:bg-surface-container-low">YTD</button>
+</div>
+</section>
+<!-- Section: Scope & Jurisdictions -->
+<section class="bg-surface-container-lowest border border-border-subtle rounded-lg p-6 shadow-sm">
+<div class="flex justify-between items-center mb-6">
+<h2 class="font-headline-md text-headline-md text-primary flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary">public</span>
+                                Jurisdictional Scope
+                            </h2>
+<button class="text-secondary hover:text-primary font-label-sm text-label-sm flex items-center gap-1 transition-colors">
+<span class="material-symbols-outlined text-[16px]">add</span> Add Region
+                            </button>
+</div>
+<div class="space-y-3">
+<!-- Region Group 1 -->
+<div class="border border-border-subtle rounded bg-surface-bright">
+<label class="flex items-center p-3 cursor-pointer hover:bg-surface-container-low transition-colors">
+<input checked="" class="w-4 h-4 text-secondary rounded border-outline focus:ring-secondary" type="checkbox"/>
+<span class="ml-3 font-body-md text-body-md font-semibold text-primary">North America</span>
+</label>
+<div class="px-3 pb-3 pt-1 border-t border-border-subtle ml-7 flex flex-wrap gap-2">
+<span class="inline-flex items-center gap-1 bg-surface-container-highest px-2 py-1 rounded font-label-sm text-label-sm text-on-surface-variant">
+                                        United States <button class="hover:text-status-critical"><span class="material-symbols-outlined text-[14px]">close</span></button>
+</span>
+<span class="inline-flex items-center gap-1 bg-surface-container-highest px-2 py-1 rounded font-label-sm text-label-sm text-on-surface-variant">
+                                        Canada <button class="hover:text-status-critical"><span class="material-symbols-outlined text-[14px]">close</span></button>
+</span>
+</div>
+</div>
+<!-- Region Group 2 -->
+<div class="border border-border-subtle rounded bg-surface-bright">
+<label class="flex items-center p-3 cursor-pointer hover:bg-surface-container-low transition-colors">
+<input checked="" class="w-4 h-4 text-secondary rounded border-outline focus:ring-secondary" type="checkbox"/>
+<span class="ml-3 font-body-md text-body-md font-semibold text-primary">EMEA</span>
+</label>
+<div class="px-3 pb-3 pt-1 border-t border-border-subtle ml-7 flex flex-wrap gap-2">
+<span class="inline-flex items-center gap-1 bg-surface-container-highest px-2 py-1 rounded font-label-sm text-label-sm text-on-surface-variant">
+                                        United Kingdom <button class="hover:text-status-critical"><span class="material-symbols-outlined text-[14px]">close</span></button>
+</span>
+<span class="inline-flex items-center gap-1 bg-surface-container-highest px-2 py-1 rounded font-label-sm text-label-sm text-on-surface-variant">
+                                        Germany <button class="hover:text-status-critical"><span class="material-symbols-outlined text-[14px]">close</span></button>
+</span>
+<span class="inline-flex items-center gap-1 bg-surface-container-highest px-2 py-1 rounded font-label-sm text-label-sm text-on-surface-variant">
+                                        France <button class="hover:text-status-critical"><span class="material-symbols-outlined text-[14px]">close</span></button>
+</span>
+</div>
+</div>
+<!-- Region Group 3 (Unchecked) -->
+<div class="border border-border-subtle rounded bg-surface opacity-75">
+<label class="flex items-center p-3 cursor-pointer hover:bg-surface-container-low transition-colors">
+<input class="w-4 h-4 text-secondary rounded border-outline focus:ring-secondary" type="checkbox"/>
+<span class="ml-3 font-body-md text-body-md text-on-surface-variant">APAC (0 selected)</span>
+</label>
+</div>
+</div>
+</section>
+</div>
+<!-- Summary / Preview Panel Column -->
+<div class="col-span-12 lg:col-span-4 flex flex-col gap-6">
+<div class="bg-primary text-on-primary rounded-lg p-6 shadow-md sticky top-6">
+<h3 class="font-headline-md text-headline-md mb-2 flex items-center gap-2">
+<span class="material-symbols-outlined">analytics</span>
+                            Export Summary
+                        </h3>
+<p class="font-label-md text-label-md text-on-primary/70 mb-6 border-b border-on-primary/20 pb-4">
+                            Review the projected contents of your configuration before generating.
+                        </p>
+<div class="space-y-4">
+<div class="flex justify-between items-start border-b border-on-primary/10 pb-3">
+<div class="font-label-md text-label-md text-on-primary/70">Estimated Size</div>
+<div class="font-body-md text-body-md font-semibold text-right">~4.2 MB<br/><span class="text-xs font-normal text-on-primary/50">28 Pages</span></div>
+</div>
+<div class="flex justify-between items-start border-b border-on-primary/10 pb-3">
+<div class="font-label-md text-label-md text-on-primary/70">Data Points Included</div>
+<div class="font-body-md text-body-md font-semibold text-right">
+<div class="flex items-center justify-end gap-1"><span class="w-2 h-2 rounded-full bg-secondary-container"></span> 1,204 Clauses</div>
+<div class="flex items-center justify-end gap-1"><span class="w-2 h-2 rounded-full bg-status-warning"></span> 42 Risk Flags</div>
+</div>
+</div>
+<div class="flex justify-between items-start pb-2">
+<div class="font-label-md text-label-md text-on-primary/70">Included Modules</div>
+<div class="flex flex-col items-end gap-1">
+<span class="bg-primary-container px-2 py-1 rounded font-label-sm text-label-sm border border-on-primary/10">Standard Clauses</span>
+<span class="bg-primary-container px-2 py-1 rounded font-label-sm text-label-sm border border-on-primary/10">Change Intelligence</span>
+</div>
+</div>
+</div>
+<div class="mt-8 pt-4 border-t border-on-primary/20">
+<label class="flex items-start gap-3 cursor-pointer group">
+<input checked="" class="mt-1 w-4 h-4 text-secondary-container rounded border-on-primary/30 bg-primary-container focus:ring-secondary-container focus:ring-offset-primary" type="checkbox"/>
+<div class="font-label-md text-label-md text-on-primary/80 group-hover:text-on-primary transition-colors">
+                                    Include metadata appendix (audit trail, AI summaries, and evidence links).
+                                </div>
+</label>
+<label class="flex items-start gap-3 cursor-pointer group mt-3">
+<input class="mt-1 w-4 h-4 text-secondary-container rounded border-on-primary/30 bg-primary-container focus:ring-secondary-container focus:ring-offset-primary" type="checkbox"/>
+<div class="font-label-md text-label-md text-on-primary/80 group-hover:text-on-primary transition-colors">
+                                    Redact PII / Sensitive internal identifiers.
+                                </div>
+</label>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+</body></html>

@@ -1,0 +1,292 @@
+import {
+  ArrowUpRight,
+  BookOpen,
+  Database,
+  Factory,
+  FileCheck2,
+  FileSearch,
+  ListChecks,
+  Search,
+  ShieldAlert,
+  TestTube2,
+} from "lucide-react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useSearchParams } from "react-router-dom";
+import { api, type KnowledgeSearchResponse } from "../../api/client";
+import { EmptyState, ErrorState, LoadingState, PageHeader } from "../../components/ui";
+import { useResource } from "../../hooks/useResource";
+
+const EMPTY_SEARCH: KnowledgeSearchResponse = {
+  query: "",
+  items: [],
+  total: 0,
+  limit: 20,
+  providers: [],
+  coverage_status: "unavailable",
+  generated_at: "",
+  boundary_notice: "",
+};
+
+const providerLabels: Record<string, string> = {
+  knowledge_hub: "认证知识库",
+  work_management: "工作资料库",
+};
+
+const statusLabels: Record<string, string> = {
+  healthy: "可用",
+  degraded: "部分可用",
+  unavailable: "不可用",
+  available: "资料完整",
+  partial: "资料可能不全",
+  missing: "尚无资料",
+};
+
+const sourceTypeLabels: Record<string, string> = {
+  obsidian: "知识卡片",
+  markdown: "知识卡片",
+  document: "文档",
+  document_chunk: "文档片段",
+  knowledge_chunk: "知识片段",
+  meeting_verbatim: "会议文字记录",
+  meeting_summary: "会议纪要",
+  meeting: "会议记录",
+  wiki: "知识库文档",
+  sheet: "表格",
+  bitable: "多维表格",
+};
+
+const INTERNAL_KNOWLEDGE_SECTIONS = ["来源与新鲜度", "所属项目", "已确认关系", "待确认关系"];
+
+function readableHeading(value: string, title: string) {
+  const parts = value
+    .split(">")
+    .map((part) => part.trim().replace(/^#{1,6}\s*/, ""))
+    .filter(Boolean)
+    .filter((part) => part !== title)
+    .filter((part) => !INTERNAL_KNOWLEDGE_SECTIONS.includes(part));
+  return parts.at(-1) ?? "";
+}
+
+function readableExcerpt(value: string) {
+  if (
+    INTERNAL_KNOWLEDGE_SECTIONS.some((section) => value.includes(section)) ||
+    value.includes("[[") ||
+    value.includes("`related`")
+  ) {
+    return "这份资料已经找到；当前摘要主要是资料关系信息，请打开原始来源查看完整内容。";
+  }
+  return value
+    .replace(/\[\[[^\]|]+\|([^\]]+)\]\]/g, "$1")
+    .replace(/\[\[([^\]]+)\]\]/g, "$1")
+    .replace(/`([^`]+)`/g, "$1")
+    .replace(/^#{1,6}\s*/gm, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+const experienceEntries = [
+  { title: "设计 Checklist", description: "查认证要求、设计检查项和已评估做法", query: "Checklist", icon: ListChecks },
+  { title: "测试与整改", description: "查 EMC/安规测试条件、问题和整改经验", query: "EMC 测试", icon: TestTube2 },
+  { title: "报告与证书", description: "查报告审核、型号覆盖和证书交付经验", query: "报告 证书", icon: FileCheck2 },
+  { title: "审厂与一致性", description: "查审厂准备、量产一致性和关键件要求", query: "审厂 一致性", icon: Factory },
+];
+
+type KnowledgeItem = KnowledgeSearchResponse["items"][number];
+
+function KnowledgeResultCard({ item, query }: { item: KnowledgeItem; query: string }) {
+  const titleMatch = item.title.toLocaleLowerCase().includes(query.toLocaleLowerCase());
+  return (
+    <article className="knowledge-result" key={item.result_id}>
+      <div className="knowledge-result__meta">
+        <span><BookOpen size={13} />{providerLabels[item.source_system] ?? item.source_system}</span>
+        <span>{sourceTypeLabels[item.source_type] ?? "资料"}</span>
+        <span>{titleMatch ? "标题直接匹配" : "正文中提到"}</span>
+      </div>
+      <h2>{item.title}</h2>
+      {readableHeading(item.heading, item.title) ? <h3>{readableHeading(item.heading, item.title)}</h3> : null}
+      <p>{readableExcerpt(item.excerpt)}</p>
+      <footer>
+        <span>更新时间 {item.modified_at || "未提供"}</span>
+        {item.source_url ? (
+          <a className="button button--ghost" href={item.source_url} target="_blank" rel="noreferrer">
+            打开原始来源<ArrowUpRight size={15} />
+          </a>
+        ) : <span>原始链接未同步</span>}
+      </footer>
+    </article>
+  );
+}
+
+function SearchStatus({ value }: { value: string }) {
+  const tone = value === "healthy" || value === "available"
+    ? "success"
+    : value === "degraded" || value === "partial"
+      ? "warning"
+      : "critical";
+  return <span className={`badge badge--${tone}`}>{statusLabels[value] ?? value}</span>;
+}
+
+export function KnowledgeSearchPage() {
+  const [params, setParams] = useSearchParams();
+  const requestedQuery = (params.get("q") ?? "").trim().slice(0, 120);
+  const query = requestedQuery || "Checklist";
+  const [draft, setDraft] = useState(requestedQuery);
+  useEffect(() => setDraft(requestedQuery), [requestedQuery]);
+  const search = useMemo(() => {
+    const next = new URLSearchParams();
+    next.set("q", query);
+    next.set("limit", "20");
+    return `?${next.toString()}`;
+  }, [query]);
+  const resource = useResource(() => api.knowledgeSearch(search), [search]);
+  const data = resource.data ?? EMPTY_SEARCH;
+  const normalizedQuery = data.query.trim().toLocaleLowerCase();
+  const isChecklistQuery = normalizedQuery === "checklist";
+  const directItems = data.items.filter((item) =>
+    item.title.toLocaleLowerCase().includes(normalizedQuery),
+  );
+  const relatedItems = data.items.filter((item) =>
+    !item.title.toLocaleLowerCase().includes(normalizedQuery),
+  );
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    const value = draft.trim().slice(0, 120);
+    const next = new URLSearchParams();
+    if (value.length >= 2) next.set("q", value);
+    setParams(next);
+  }
+
+  function useSuggestion(value: string) {
+    setDraft(value);
+    setParams({ q: value });
+  }
+
+  return (
+    <div className="page page--wide">
+      <PageHeader
+        eyebrow="Checklist 与认证经验"
+        title="先看已有 Checklist，再找过去怎么做"
+        description="直接查看已经沉淀的设计检查、试产验证和认证资料，也可以继续检索测试整改、报告证书、审厂和历史项目经验。"
+      />
+
+      <div className="knowledge-boundary">
+        <ShieldAlert size={19} />
+        <div>
+          <strong>先复用经验，再确认当前结论</strong>
+          <span>历史资料可以告诉你过去怎么做；法规是否适用、整改是否有效和最终签字，仍由当前责任人确认。</span>
+        </div>
+        <span>浏览不会修改原始资料</span>
+      </div>
+
+      <form className="knowledge-search" role="search" onSubmit={submit}>
+        <Search size={21} />
+        <input
+          aria-label="搜索 Checklist 与认证经验"
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+          minLength={2}
+          maxLength={120}
+          placeholder="例如：认证要求 Checklist、EMC 测试、整改案例、报告审核"
+        />
+        <button className="button button--primary" type="submit" disabled={draft.trim().length < 2}>
+          搜索
+        </button>
+      </form>
+      <div className="knowledge-suggestions" aria-label="建议检索词">
+        <span>建议：</span>
+        {["Checklist", "EMC 测试", "整改案例", "报告审核", "审厂准备"].map((item) => (
+          <button type="button" onClick={() => useSuggestion(item)} key={item}>{item}</button>
+        ))}
+      </div>
+
+      {!requestedQuery ? (
+        <div className="knowledge-intro experience-intro">
+          <FileSearch size={28} />
+          <h2>除了 Checklist，还可以找什么？</h2>
+          <p>按工作场景继续查测试、整改、报告、证书和审厂经验；下面同时列出当前已经找到的 Checklist。</p>
+          <div className="experience-entry-grid">
+            {experienceEntries.map(({ title, description, query: entryQuery, icon: Icon }) => (
+              <button type="button" key={title} onClick={() => useSuggestion(entryQuery)}>
+                <Icon />
+                <span><strong>{title}</strong><small>{description}</small></span>
+                <ArrowUpRight />
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
+
+      {resource.loading ? (
+        <LoadingState label="正在查找已有 Checklist 与经验…" />
+      ) : resource.error ? (
+        <ErrorState error={resource.error} onRetry={resource.refresh} />
+      ) : (
+        <div className="knowledge-layout">
+          <aside className="knowledge-providers" aria-label="资料来源状态">
+            <header><Database size={16} />资料来源</header>
+            {data.providers.map((provider) => (
+              <article key={provider.provider_id}>
+                <div>
+                  <strong>{providerLabels[provider.provider_id] ?? provider.label}</strong>
+                  <small>{provider.result_count} 条当前结果</small>
+                </div>
+                <SearchStatus value={provider.status} />
+                <SearchStatus value={provider.coverage_status} />
+              </article>
+            ))}
+            <p>如果某个来源暂时不可用，搜索结果可能不完整；你仍可打开已有结果核对原文。</p>
+          </aside>
+
+          <section className="knowledge-results">
+            <header>
+              <div>
+                <span>{requestedQuery ? `搜索“${data.query}”` : "当前已有 Checklist"}</span>
+                <strong>
+                  {isChecklistQuery
+                    ? `${directItems.length} 份 Checklist 原件，另有 ${relatedItems.length} 条相关经验提及`
+                    : `找到 ${data.total} 份可继续核对的资料`}
+                </strong>
+              </div>
+              <SearchStatus value={data.coverage_status} />
+            </header>
+            {data.items.length ? (
+              <>
+                {directItems.length ? (
+                  <section className="knowledge-result-group" aria-labelledby="knowledge-direct-heading">
+                    <header>
+                      <div>
+                        <span>{isChecklistQuery ? "Checklist 原件" : "优先查看"}</span>
+                        <strong id="knowledge-direct-heading">
+                          {isChecklistQuery ? "可直接打开的 Checklist" : "标题直接匹配的资料"}（{directItems.length}）
+                        </strong>
+                      </div>
+                    </header>
+                    {directItems.map((item) => <KnowledgeResultCard item={item} query={data.query} key={item.result_id} />)}
+                  </section>
+                ) : null}
+                {relatedItems.length ? (
+                  <details className="knowledge-related-results" open={Boolean(requestedQuery) && !isChecklistQuery}>
+                    <summary>
+                      {isChecklistQuery
+                        ? `展开查看提到 Checklist 的相关经验（${relatedItems.length}）`
+                        : `查看正文中提到“${data.query}”的相关经验（${relatedItems.length}）`}
+                    </summary>
+                    <div>
+                      {relatedItems.map((item) => <KnowledgeResultCard item={item} query={data.query} key={item.result_id} />)}
+                    </div>
+                  </details>
+                ) : null}
+              </>
+            ) : (
+              <EmptyState
+                title={requestedQuery ? "没有找到相关经验" : "当前还没有找到 Checklist"}
+                body={requestedQuery ? "可换用产品、市场、测试项目、整改问题或报告类型继续搜索；也可以回到法规检索查当前要求。" : "可输入 Checklist 名称、产品或试产阶段继续查找；系统不会用示例内容冒充真实资料。"}
+              />
+            )}
+          </section>
+        </div>
+      )}
+    </div>
+  );
+}

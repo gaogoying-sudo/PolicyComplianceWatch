@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Knowledge Center - Global Search | Compliance Watch</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<style>
+        .material-symbols-outlined {
+            font-family: 'Material Symbols Outlined';
+            font-weight: normal;
+            font-style: normal;
+            font-size: 24px;
+            line-height: 1;
+            letter-spacing: normal;
+            text-transform: none;
+            display: inline-block;
+            white-space: nowrap;
+            word-wrap: normal;
+            direction: ltr;
+            -webkit-font-feature-settings: 'liga';
+            -webkit-font-smoothing: antialiased;
+        }
+    </style>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "tertiary-fixed": "#ffddba",
+                        "on-tertiary-fixed-variant": "#633f0f",
+                        "inverse-primary": "#adc7f7",
+                        "on-error": "#ffffff",
+                        "secondary-fixed-dim": "#a2c9ff",
+                        "surface-variant": "#e3e2e6",
+                        "surface-container": "#efedf1",
+                        "on-primary": "#ffffff",
+                        "inverse-surface": "#2f3033",
+                        "on-primary-fixed-variant": "#2d476f",
+                        "surface": "#faf9fd",
+                        "primary": "#002045",
+                        "on-secondary-fixed": "#001c38",
+                        "on-tertiary-container": "#c6955e",
+                        "bg-app": "#F7FAFC",
+                        "status-critical": "#E53E3E",
+                        "primary-container": "#1a365d",
+                        "on-background": "#1a1c1e",
+                        "on-primary-fixed": "#001b3c",
+                        "status-success": "#38A169",
+                        "status-warning": "#D69E2E",
+                        "on-secondary-fixed-variant": "#004881",
+                        "background": "#faf9fd",
+                        "secondary-container": "#7db6ff",
+                        "surface-tint": "#455f88",
+                        "surface-bright": "#faf9fd",
+                        "tertiary": "#321b00",
+                        "on-tertiary-fixed": "#2b1700",
+                        "on-surface": "#1a1c1e",
+                        "inverse-on-surface": "#f1f0f4",
+                        "surface-container-low": "#f4f3f7",
+                        "surface-dim": "#dad9dd",
+                        "surface-container-high": "#e9e7eb",
+                        "surface-container-lowest": "#ffffff",
+                        "outline-variant": "#c4c6cf",
+                        "outline": "#74777f",
+                        "error-container": "#ffdad6",
+                        "primary-fixed-dim": "#adc7f7",
+                        "primary-fixed": "#d6e3ff",
+                        "secondary-fixed": "#d3e4ff",
+                        "secondary": "#1960a3",
+                        "on-error-container": "#93000a",
+                        "on-secondary-container": "#00477f",
+                        "error": "#ba1a1a",
+                        "on-tertiary": "#ffffff",
+                        "tertiary-fixed-dim": "#f2bc82",
+                        "surface-container-highest": "#e3e2e6",
+                        "status-ai": "#805AD5",
+                        "on-primary-container": "#86a0cd",
+                        "border-subtle": "#E2E8F0",
+                        "on-surface-variant": "#43474e",
+                        "on-secondary": "#ffffff",
+                        "tertiary-container": "#4f2e00"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                    "spacing": {
+                        "header-height": "64px",
+                        "margin-mobile": "16px",
+                        "gutter": "24px",
+                        "margin-desktop": "32px",
+                        "sidebar-width": "240px"
+                    },
+                    "fontFamily": {
+                        "headline-md": ["Inter", "sans-serif"],
+                        "label-sm": ["Inter", "sans-serif"],
+                        "headline-lg": ["Inter", "sans-serif"],
+                        "label-md": ["Inter", "sans-serif"],
+                        "body-md": ["Inter", "sans-serif"]
+                    },
+                    "fontSize": {
+                        "headline-md": ["20px", { "lineHeight": "28px", "fontWeight": "700" }],
+                        "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+                        "headline-lg": ["24px", { "lineHeight": "32px", "fontWeight": "700" }],
+                        "label-md": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+                        "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }]
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-bg-app text-on-surface font-body-md text-body-md antialiased min-h-screen">
+<!-- SideNavBar -->
+<nav class="fixed left-0 top-0 h-full w-[240px] bg-primary flex flex-col py-6 z-20">
+<div class="px-6 mb-8 flex items-center gap-3 cursor-default">
+<div class="w-8 h-8 rounded bg-surface-container-lowest flex items-center justify-center overflow-hidden shrink-0">
+<img class="w-full h-full object-cover" data-alt="A minimalist, geometric shield logo in navy blue and silver, symbolizing security and compliance, set against a pure white background. The design is sharp and corporate." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDPcx-jZ1x25nbrbivT7hL2q1jjjgY2hjG8ceUcPPecmzxagFVeCZRhMaS-3cygU1lBXDHutdeBrmFUmiSdH8LXNPrvnsSLsePj6oakW4jrA_8NTRx2r05ckOttcF7edm6AKdrGvC9gOLz-phCHrSt-d2eu757HfVCI6RLKD30rUifrtlL6RQmcLL1lA9glfkelKtEC2FmHv6wtF907Ro2pH7H1yM0hsNplb9tgafSsri-X00a_D1L3y9ECKer9bPsOeUNJREYFcw"/>
+</div>
+<div>
+<h1 class="font-headline-md text-headline-md font-bold text-on-primary leading-tight">Compliance Watch</h1>
+<p class="font-label-sm text-label-sm text-on-primary/70 uppercase">Enterprise Platform</p>
+</div>
+</div>
+<div class="flex-1 overflow-y-auto w-full">
+<ul class="flex flex-col w-full">
+<!-- Overview: Inactive -->
+<li>
+<a class="flex items-center gap-3 px-6 py-3 w-full text-on-primary/70 font-label-md text-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="dashboard">dashboard</span>
+<span>Overview</span>
+</a>
+</li>
+<!-- Source Library: Inactive -->
+<li>
+<a class="flex items-center gap-3 px-6 py-3 w-full text-on-primary/70 font-label-md text-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="library_books">library_books</span>
+<span>Source Library</span>
+</a>
+</li>
+<!-- Change Intelligence: Inactive -->
+<li>
+<a class="flex items-center gap-3 px-6 py-3 w-full text-on-primary/70 font-label-md text-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="difference">difference</span>
+<span>Change Intelligence</span>
+</a>
+</li>
+<!-- Standard Clauses: Inactive -->
+<li>
+<a class="flex items-center gap-3 px-6 py-3 w-full text-on-primary/70 font-label-md text-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="gavel">gavel</span>
+<span>Standard Clauses</span>
+</a>
+</li>
+<!-- Knowledge Center: ACTIVE -->
+<li>
+<a class="flex items-center gap-3 px-6 py-3 w-full text-on-primary bg-primary-fixed-dim/20 font-bold border-l-4 border-secondary-container font-label-md text-label-md transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="menu_book" data-weight="fill" style="font-variation-settings: 'FILL' 1;">menu_book</span>
+<span>Knowledge Center</span>
+</a>
+</li>
+<!-- System Admin: Inactive -->
+<li>
+<a class="flex items-center gap-3 px-6 py-3 w-full text-on-primary/70 font-label-md text-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="settings_suggest">settings_suggest</span>
+<span>System Admin</span>
+</a>
+</li>
+</ul>
+</div>
+</nav>
+<!-- TopNavBar -->
+<header class="fixed top-0 right-0 left-[240px] h-header-height bg-surface border-b border-border-subtle flex justify-between items-center px-margin-desktop z-10">
+<div class="flex items-center gap-2">
+<span class="font-body-md text-body-md text-on-surface-variant">Knowledge Center</span>
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant">chevron_right</span>
+<span class="font-body-md text-body-md text-primary font-bold">Global Search</span>
+</div>
+<div class="flex items-center gap-6">
+<div class="flex items-center gap-4">
+<button class="text-on-surface-variant hover:text-primary transition-all cursor-pointer flex items-center justify-center w-8 h-8 rounded hover:bg-surface-container">
+<span class="material-symbols-outlined" data-icon="notifications">notifications</span>
+</button>
+<button class="text-on-surface-variant hover:text-primary transition-all cursor-pointer flex items-center justify-center w-8 h-8 rounded hover:bg-surface-container">
+<span class="material-symbols-outlined" data-icon="help_outline">help_outline</span>
+</button>
+</div>
+<div class="w-8 h-8 rounded-full overflow-hidden border border-border-subtle cursor-pointer hover:border-primary transition-colors">
+<img alt="User Avatar" class="w-full h-full object-cover" data-alt="A professional headshot of a mature female executive with a focused expression, wearing a tailored navy blazer, against a clean, well-lit white studio background. Corporate aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDXcbKw_6FasKMjwuOrlFGRPnNk3pwDnrBKU7Cpgn9lO2-g7yH8lPdOyUonEMCdYI0PwpKUxlOWlg8qNf0E_p67jL6yyOzeMRPj1kRq5oqhzq7k744eSJ3h6w8X9LCj_RtwYFt20FFhyMRlnDHel_o73YCz1Z-R42H-KHcQj6vG5P0ESOYGOLKCNvr-z_AeBWQfL9dB2JsujMfspFdpqxAuoyMAnhn-dMF8URK3QqbF21pq71kMGpwUQuQs9pbYF3mueHHYHBxXfQ"/>
+</div>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="ml-[240px] mt-[64px] min-h-[calc(100vh-64px)] p-margin-desktop">
+<!-- Search Hero Section -->
+<section class="max-w-4xl mb-10">
+<h2 class="font-headline-lg text-headline-lg text-primary mb-6">Search Knowledge Center</h2>
+<div class="relative w-full shadow-sm rounded">
+<div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+<span class="material-symbols-outlined text-outline">search</span>
+</div>
+<input class="block w-full pl-12 pr-32 py-4 border-border-subtle rounded bg-surface focus:ring-1 focus:ring-secondary focus:border-secondary font-body-md text-body-md text-on-surface transition-colors" placeholder="Search regulations, standards, case studies, or AI insights..." type="text" value="EMC Directive 2014/30/EU"/>
+<div class="absolute inset-y-0 right-0 flex items-center pr-2">
+<button class="bg-secondary text-on-secondary px-6 py-2 rounded font-label-md text-label-md font-bold hover:bg-secondary-container hover:text-on-secondary-container transition-colors">
+                        Search
+                    </button>
+</div>
+</div>
+<div class="flex items-center gap-3 mt-3 text-on-surface-variant font-label-md text-label-md">
+<span>Suggested:</span>
+<a class="hover:text-primary underline decoration-border-subtle underline-offset-2" href="#">ISO 13485 Update</a>
+<span class="w-1 h-1 rounded-full bg-outline-variant"></span>
+<a class="hover:text-primary underline decoration-border-subtle underline-offset-2" href="#">RoHS Compliance</a>
+<span class="w-1 h-1 rounded-full bg-outline-variant"></span>
+<a class="hover:text-primary underline decoration-border-subtle underline-offset-2" href="#">Safety Standard EN 62368-1</a>
+</div>
+</section>
+<!-- Main Layout Grid -->
+<div class="grid grid-cols-12 gap-gutter">
+<!-- Left Sidebar: Filters (3 columns) -->
+<aside class="col-span-3 flex flex-col gap-8 pr-6 border-r border-border-subtle h-max">
+<!-- Filter Group: Content Type -->
+<div>
+<h3 class="font-label-sm text-label-sm uppercase text-on-surface-variant tracking-wider mb-4 border-b border-border-subtle pb-2">Content Type</h3>
+<ul class="flex flex-col gap-3 font-body-md text-body-md">
+<li class="flex items-center">
+<input checked="" class="w-4 h-4 text-secondary bg-surface border-border-subtle rounded focus:ring-secondary focus:ring-1" id="type-reg" type="checkbox"/>
+<label class="ml-3 text-on-surface select-none cursor-pointer flex-1" for="type-reg">Regulation</label>
+<span class="text-on-surface-variant text-label-md font-label-md">142</span>
+</li>
+<li class="flex items-center">
+<input checked="" class="w-4 h-4 text-secondary bg-surface border-border-subtle rounded focus:ring-secondary focus:ring-1" id="type-std" type="checkbox"/>
+<label class="ml-3 text-on-surface select-none cursor-pointer flex-1" for="type-std">Standard</label>
+<span class="text-on-surface-variant text-label-md font-label-md">87</span>
+</li>
+<li class="flex items-center">
+<input class="w-4 h-4 text-secondary bg-surface border-border-subtle rounded focus:ring-secondary focus:ring-1" id="type-ai" type="checkbox"/>
+<label class="ml-3 text-on-surface select-none cursor-pointer flex-1" for="type-ai">AI Interpretation</label>
+<span class="text-on-surface-variant text-label-md font-label-md">34</span>
+</li>
+<li class="flex items-center">
+<input class="w-4 h-4 text-secondary bg-surface border-border-subtle rounded focus:ring-secondary focus:ring-1" id="type-case" type="checkbox"/>
+<label class="ml-3 text-on-surface select-none cursor-pointer flex-1" for="type-case">Case Study</label>
+<span class="text-on-surface-variant text-label-md font-label-md">12</span>
+</li>
+</ul>
+</div>
+<!-- Filter Group: Region -->
+<div>
+<h3 class="font-label-sm text-label-sm uppercase text-on-surface-variant tracking-wider mb-4 border-b border-border-subtle pb-2">Region</h3>
+<ul class="flex flex-col gap-3 font-body-md text-body-md">
+<li class="flex items-center">
+<input checked="" class="w-4 h-4 text-secondary bg-surface border-border-subtle rounded focus:ring-secondary focus:ring-1" id="reg-eu" type="checkbox"/>
+<label class="ml-3 text-on-surface select-none cursor-pointer flex-1" for="reg-eu">European Union (EU)</label>
+</li>
+<li class="flex items-center">
+<input class="w-4 h-4 text-secondary bg-surface border-border-subtle rounded focus:ring-secondary focus:ring-1" id="reg-na" type="checkbox"/>
+<label class="ml-3 text-on-surface select-none cursor-pointer flex-1" for="reg-na">North America (NA)</label>
+</li>
+<li class="flex items-center">
+<input class="w-4 h-4 text-secondary bg-surface border-border-subtle rounded focus:ring-secondary focus:ring-1" id="reg-apac" type="checkbox"/>
+<label class="ml-3 text-on-surface select-none cursor-pointer flex-1" for="reg-apac">Asia-Pacific (APAC)</label>
+</li>
+</ul>
+<button class="mt-3 text-secondary font-label-md text-label-md hover:underline flex items-center">
+<span class="material-symbols-outlined text-[14px] mr-1">add</span> Show more regions
+                    </button>
+</div>
+<!-- Filter Group: Domain -->
+<div>
+<h3 class="font-label-sm text-label-sm uppercase text-on-surface-variant tracking-wider mb-4 border-b border-border-subtle pb-2">Domain</h3>
+<ul class="flex flex-col gap-3 font-body-md text-body-md">
+<li class="flex items-center">
+<input checked="" class="w-4 h-4 text-secondary bg-surface border-border-subtle rounded focus:ring-secondary focus:ring-1" id="dom-emc" type="checkbox"/>
+<label class="ml-3 text-on-surface select-none cursor-pointer flex-1" for="dom-emc">EMC</label>
+</li>
+<li class="flex items-center">
+<input class="w-4 h-4 text-secondary bg-surface border-border-subtle rounded focus:ring-secondary focus:ring-1" id="dom-saf" type="checkbox"/>
+<label class="ml-3 text-on-surface select-none cursor-pointer flex-1" for="dom-saf">Safety</label>
+</li>
+<li class="flex items-center">
+<input class="w-4 h-4 text-secondary bg-surface border-border-subtle rounded focus:ring-secondary focus:ring-1" id="dom-env" type="checkbox"/>
+<label class="ml-3 text-on-surface select-none cursor-pointer flex-1" for="dom-env">Environmental</label>
+</li>
+</ul>
+</div>
+</aside>
+<!-- Right Area: Search Results (9 columns) -->
+<section class="col-span-9 flex flex-col gap-4">
+<!-- Results Header -->
+<div class="flex items-center justify-between mb-2">
+<span class="font-body-md text-body-md text-on-surface">Showing <strong>24</strong> results for <span class="italic">"EMC Directive 2014/30/EU"</span></span>
+<div class="flex items-center gap-2">
+<span class="font-label-md text-label-md text-on-surface-variant">Sort by:</span>
+<select class="border-border-subtle rounded bg-surface text-on-surface font-body-md text-body-md py-1 pl-3 pr-8 focus:ring-1 focus:ring-secondary focus:border-secondary cursor-pointer">
+<option>Relevance</option>
+<option>Newest First</option>
+<option>Oldest First</option>
+</select>
+</div>
+</div>
+<!-- Result Card 1 -->
+<article class="bg-surface-container-lowest border border-border-subtle rounded p-6 hover:shadow-sm transition-shadow flex flex-col gap-4 group">
+<div class="flex justify-between items-start gap-4">
+<div class="flex-1">
+<div class="flex items-center gap-2 mb-2">
+<span class="bg-surface-container px-2 py-0.5 rounded text-on-surface font-label-sm text-label-sm uppercase tracking-wider flex items-center gap-1">
+<span class="material-symbols-outlined text-[12px]">gavel</span> Regulation
+                                </span>
+<span class="text-on-surface-variant font-label-md text-label-md">•</span>
+<span class="text-on-surface-variant font-label-md text-label-md">European Union</span>
+<span class="text-on-surface-variant font-label-md text-label-md">•</span>
+<span class="text-on-surface-variant font-label-md text-label-md">Effective: Apr 20, 2016</span>
+</div>
+<h3 class="font-headline-md text-headline-md text-primary mb-2 group-hover:text-secondary transition-colors cursor-pointer">Directive 2014/30/EU on Electromagnetic Compatibility (EMC)</h3>
+<p class="font-body-md text-body-md text-on-surface-variant line-clamp-2">
+                                The EMC Directive aims to ensure that electrical and electronic equipment does not generate, or is not affected by, electromagnetic disturbance. It establishes essential requirements and conformity assessment procedures for apparatus and fixed installations placed on the EU market.
+                            </p>
+</div>
+<div class="shrink-0 flex flex-col items-end gap-2">
+<span class="bg-status-success/10 text-status-success px-2.5 py-1 rounded border border-status-success/20 font-label-sm text-label-sm uppercase tracking-wider flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">check_circle</span> Verified
+                            </span>
+</div>
+</div>
+<div class="mt-2 pt-4 border-t border-border-subtle flex items-center justify-between">
+<div class="flex flex-wrap items-center gap-2">
+<span class="font-label-sm text-label-sm uppercase text-on-surface-variant">Associated Standards:</span>
+<span class="px-2 py-1 bg-surface-container-low rounded border border-border-subtle font-label-md text-label-md text-on-surface">EN 55032</span>
+<span class="px-2 py-1 bg-surface-container-low rounded border border-border-subtle font-label-md text-label-md text-on-surface">EN 55035</span>
+<span class="px-2 py-1 bg-surface-container-low rounded border border-border-subtle font-label-md text-label-md text-on-surface">EN 61000-3-2</span>
+</div>
+<div class="flex items-center gap-4">
+<span class="flex items-center gap-1 text-secondary font-label-md text-label-md" title="Linked Evidence Documents">
+<span class="material-symbols-outlined text-[16px]">inventory_2</span> 12 Pieces of Evidence
+                            </span>
+<button class="border border-border-subtle text-primary bg-surface-container-lowest px-4 py-1.5 rounded font-label-md text-label-md hover:bg-surface-container-low transition-colors">
+                                View Details
+                            </button>
+</div>
+</div>
+</article>
+<!-- Result Card 2 (AI Interpretation) -->
+<article class="bg-surface-container-lowest border border-border-subtle rounded p-6 hover:shadow-sm transition-shadow flex flex-col gap-4 group relative overflow-hidden">
+<!-- AI Accent Line -->
+<div class="absolute left-0 top-0 bottom-0 w-1 bg-status-ai"></div>
+<div class="flex justify-between items-start gap-4">
+<div class="flex-1">
+<div class="flex items-center gap-2 mb-2">
+<span class="bg-status-ai/10 text-status-ai border border-status-ai/20 px-2 py-0.5 rounded font-label-sm text-label-sm uppercase tracking-wider flex items-center gap-1">
+<span class="material-symbols-outlined text-[12px]">psychology</span> AI Interpretation
+                                </span>
+<span class="text-on-surface-variant font-label-md text-label-md">•</span>
+<span class="text-on-surface-variant font-label-md text-label-md">Generated: Oct 12, 2023</span>
+</div>
+<h3 class="font-headline-md text-headline-md text-primary mb-2 group-hover:text-secondary transition-colors cursor-pointer">Impact Analysis: Transition from EN 55024 to EN 55035 under EMC Directive</h3>
+<p class="font-body-md text-body-md text-on-surface-variant line-clamp-2">
+                                Artificial intelligence summary of the key testing differences and documentation requirements when updating conformity declarations to reference EN 55035 for multimedia equipment, replacing the legacy EN 55024 standard.
+                            </p>
+</div>
+</div>
+<div class="mt-2 pt-4 border-t border-border-subtle flex items-center justify-between">
+<div class="flex flex-wrap items-center gap-2">
+<span class="font-label-sm text-label-sm uppercase text-on-surface-variant">Key Entities:</span>
+<span class="px-2 py-1 bg-surface-container-low rounded border border-border-subtle font-label-md text-label-md text-on-surface">Multimedia Equipment</span>
+<span class="px-2 py-1 bg-surface-container-low rounded border border-border-subtle font-label-md text-label-md text-on-surface">Immunity Testing</span>
+</div>
+<div class="flex items-center gap-4">
+<span class="flex items-center gap-1 text-on-surface-variant font-label-md text-label-md">
+<span class="material-symbols-outlined text-[16px]">visibility</span> Read Time: 4 mins
+                            </span>
+<button class="border border-border-subtle text-primary bg-surface-container-lowest px-4 py-1.5 rounded font-label-md text-label-md hover:bg-surface-container-low transition-colors">
+                                Read Insight
+                            </button>
+</div>
+</div>
+</article>
+<!-- Result Card 3 (Superseded Standard) -->
+<article class="bg-surface-container-lowest border border-border-subtle rounded p-6 hover:shadow-sm transition-shadow flex flex-col gap-4 group opacity-80">
+<div class="flex justify-between items-start gap-4">
+<div class="flex-1">
+<div class="flex items-center gap-2 mb-2">
+<span class="bg-surface-container px-2 py-0.5 rounded text-on-surface font-label-sm text-label-sm uppercase tracking-wider flex items-center gap-1">
+<span class="material-symbols-outlined text-[12px]">description</span> Standard
+                                </span>
+<span class="text-on-surface-variant font-label-md text-label-md">•</span>
+<span class="text-on-surface-variant font-label-md text-label-md">Global (IEC)</span>
+<span class="text-on-surface-variant font-label-md text-label-md">•</span>
+<span class="text-on-surface-variant font-label-md text-label-md">Published: Sep 2010</span>
+</div>
+<h3 class="font-headline-md text-headline-md text-on-surface-variant line-through mb-2 cursor-pointer">EN 55024:2010 Information technology equipment - Immunity characteristics</h3>
+<p class="font-body-md text-body-md text-on-surface-variant line-clamp-2">
+                                Establishes requirements to provide an adequate level of intrinsic immunity so that the equipment will operate as intended in its environment. This standard has been formally withdrawn.
+                            </p>
+</div>
+<div class="shrink-0 flex flex-col items-end gap-2">
+<span class="bg-status-warning/10 text-status-warning px-2.5 py-1 rounded border border-status-warning/20 font-label-sm text-label-sm uppercase tracking-wider flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">warning</span> Superseded
+                            </span>
+</div>
+</div>
+<div class="mt-2 pt-4 border-t border-border-subtle flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="font-label-sm text-label-sm uppercase text-on-surface-variant">Replaced By:</span>
+<a class="px-2 py-1 bg-surface-container-low rounded border border-secondary/30 font-label-md text-label-md text-secondary hover:bg-secondary-fixed-dim transition-colors" href="#">EN 55035:2017</a>
+</div>
+<div class="flex items-center gap-4">
+<span class="flex items-center gap-1 text-on-surface-variant font-label-md text-label-md">
+<span class="material-symbols-outlined text-[16px]">inventory_2</span> 3 Historical Evidence
+                            </span>
+<button class="border border-border-subtle text-on-surface-variant bg-surface-container-lowest px-4 py-1.5 rounded font-label-md text-label-md hover:bg-surface-container-low transition-colors">
+                                View Archive
+                            </button>
+</div>
+</div>
+</article>
+</section>
+</div>
+</main>
+</body></html>

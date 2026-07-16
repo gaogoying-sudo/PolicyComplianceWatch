@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+
+<html class="h-full" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>UKCA Compliance Management Portal</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "on-background": "#1a1c1e",
+                        "tertiary-fixed-dim": "#f2bc82",
+                        "surface-dim": "#dad9dd",
+                        "primary-fixed-dim": "#adc7f7",
+                        "inverse-on-surface": "#f1f0f4",
+                        "surface-container-low": "#f4f3f7",
+                        "outline-variant": "#c4c6cf",
+                        "on-secondary": "#ffffff",
+                        "surface-container-highest": "#e3e2e6",
+                        "on-primary-container": "#86a0cd",
+                        "status-critical": "#E53E3E",
+                        "surface-bright": "#faf9fd",
+                        "on-tertiary": "#ffffff",
+                        "on-error": "#ffffff",
+                        "secondary-container": "#7db6ff",
+                        "border-subtle": "#E2E8F0",
+                        "error": "#ba1a1a",
+                        "inverse-surface": "#2f3033",
+                        "tertiary-container": "#4f2e00",
+                        "background": "#faf9fd",
+                        "surface": "#faf9fd",
+                        "on-tertiary-container": "#c6955e",
+                        "on-surface": "#1a1c1e",
+                        "on-secondary-fixed": "#001c38",
+                        "surface-variant": "#e3e2e6",
+                        "primary-fixed": "#d6e3ff",
+                        "on-surface-variant": "#43474e",
+                        "on-primary": "#ffffff",
+                        "on-tertiary-fixed": "#2b1700",
+                        "tertiary": "#321b00",
+                        "on-secondary-fixed-variant": "#004881",
+                        "primary-container": "#1a365d",
+                        "tertiary-fixed": "#ffddba",
+                        "secondary-fixed": "#d3e4ff",
+                        "on-primary-fixed": "#001b3c",
+                        "surface-container": "#efedf1",
+                        "on-error-container": "#93000a",
+                        "surface-tint": "#455f88",
+                        "error-container": "#ffdad6",
+                        "on-secondary-container": "#00477f",
+                        "primary": "#002045",
+                        "bg-app": "#F7FAFC",
+                        "status-warning": "#D69E2E",
+                        "surface-container-high": "#e9e7eb",
+                        "on-tertiary-fixed-variant": "#633f0f",
+                        "inverse-primary": "#adc7f7",
+                        "outline": "#74777f",
+                        "surface-container-lowest": "#ffffff",
+                        "status-ai": "#805AD5",
+                        "on-primary-fixed-variant": "#2d476f",
+                        "secondary": "#1960a3",
+                        "status-success": "#38A169",
+                        "secondary-fixed-dim": "#a2c9ff"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                    "spacing": {
+                        "header-height": "64px",
+                        "gutter": "24px",
+                        "sidebar-width": "240px",
+                        "margin-mobile": "16px",
+                        "margin-desktop": "32px"
+                    },
+                    "fontFamily": {
+                        "label-md": ["Inter"],
+                        "headline-lg": ["Inter"],
+                        "label-sm": ["Inter"],
+                        "headline-md": ["Inter"],
+                        "body-md": ["Inter"]
+                    },
+                    "fontSize": {
+                        "label-md": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+                        "headline-lg": ["24px", { "lineHeight": "32px", "fontWeight": "700" }],
+                        "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+                        "headline-md": ["20px", { "lineHeight": "28px", "fontWeight": "700" }],
+                        "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }]
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-bg-app text-on-background font-body-md h-full overflow-hidden flex">
+<!-- SideNavBar -->
+<nav class="fixed left-0 top-0 h-full w-[240px] bg-primary flex flex-col h-full py-6 z-20">
+<div class="px-6 mb-8">
+<h1 class="font-headline-md text-headline-md font-bold text-on-primary">Compliance Watch</h1>
+<p class="font-label-md text-label-md text-on-primary/70 mt-1">Enterprise Platform</p>
+</div>
+<div class="flex-1 overflow-y-auto">
+<ul class="space-y-1">
+<li>
+<a class="flex items-center px-6 py-3 text-on-primary bg-primary-fixed-dim/20 font-bold border-l-4 border-secondary-container transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined mr-3">dashboard</span>
+<span class="font-label-md text-label-md">Overview</span>
+</a>
+</li>
+<li>
+<a class="flex items-center px-6 py-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined mr-3">library_books</span>
+<span class="font-label-md text-label-md">Source Library</span>
+</a>
+</li>
+<li>
+<a class="flex items-center px-6 py-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined mr-3">difference</span>
+<span class="font-label-md text-label-md">Change Intelligence</span>
+</a>
+</li>
+<li>
+<a class="flex items-center px-6 py-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined mr-3">gavel</span>
+<span class="font-label-md text-label-md">Standard Clauses</span>
+</a>
+</li>
+<li>
+<a class="flex items-center px-6 py-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined mr-3">menu_book</span>
+<span class="font-label-md text-label-md">Knowledge Center</span>
+</a>
+</li>
+<li>
+<a class="flex items-center px-6 py-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined mr-3">settings_suggest</span>
+<span class="font-label-md text-label-md">System Admin</span>
+</a>
+</li>
+</ul>
+</div>
+</nav>
+<!-- Main Content Area -->
+<div class="flex-1 ml-[240px] flex flex-col h-full relative">
+<!-- TopNavBar -->
+<header class="fixed top-0 right-0 left-[240px] h-header-height bg-surface border-b border-border-subtle z-10 flex justify-between items-center px-margin-desktop w-auto">
+<div class="flex items-center">
+<nav class="font-body-md text-body-md text-on-surface-variant flex items-center">
+<a class="hover:text-primary transition-all" href="#">Compliance Home</a>
+<span class="material-symbols-outlined mx-2 text-[16px]">chevron_right</span>
+<span class="text-primary font-bold border-b-2 border-primary pb-1 cursor-pointer transition-all">UKCA Portal</span>
+</nav>
+</div>
+<div class="flex items-center space-x-6 w-1/3">
+<div class="relative w-full">
+<span class="material-symbols-outlined absolute left-3 top-1/2 transform -translate-y-1/2 text-on-surface-variant">search</span>
+<input class="w-full pl-10 pr-4 py-2 bg-surface-container-low border border-border-subtle rounded-DEFAULT focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary transition-all font-body-md text-body-md" placeholder="Search regulations..." type="text"/>
+</div>
+</div>
+<div class="flex items-center space-x-4 text-on-surface-variant">
+<button class="hover:text-primary transition-all cursor-pointer">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+<button class="hover:text-primary transition-all cursor-pointer">
+<span class="material-symbols-outlined">help_outline</span>
+</button>
+<div class="w-8 h-8 rounded-full bg-primary-fixed overflow-hidden border border-border-subtle cursor-pointer">
+<img alt="User Avatar" class="w-full h-full object-cover" data-alt="A small circular avatar placeholder showing a generic user silhouette in a professional light blue and navy color scheme, suitable for a corporate dashboard top navigation bar." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBtQfqlIBSqOoj9hf15wyfv1dAip8dRlVQLoWhC_lCLYy1OvpLfeIjiJc0e-Av_PMtV7oC57WA_QTTjnaC5nhb4YrYlXd7ahDu4W6nJPD1eyPNYuwUe0CkG2UBL9oPbKQT4pfUe6k2PjI1kgtEysMyeFNo_Zc8sbq4TwHEuhveZLeokhL_rQ0CUt_XB5kKCOvu6Kem3l4_KwniG_16IfXrElFC746V93Kw5-8AOrBL0uu7jjIgfbpDEAsf9XHKAgT4AK4-833Yx7A"/>
+</div>
+</div>
+</header>
+<!-- Page Content -->
+<main class="flex-1 overflow-y-auto mt-[64px] p-margin-desktop bg-bg-app">
+<div class="mb-8 flex justify-between items-end">
+<div>
+<h2 class="font-headline-lg text-headline-lg text-on-surface mb-2">UKCA Compliance Hub</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">Manage UK Conformity Assessed requirements, track status, and map CE divergence.</p>
+</div>
+<div class="flex space-x-3">
+<button class="px-4 py-2 border border-border-subtle rounded-DEFAULT font-label-sm text-label-sm uppercase tracking-wide text-primary hover:bg-surface-container-low transition-colors">Export Report</button>
+<button class="px-4 py-2 bg-secondary text-on-secondary rounded-DEFAULT font-label-sm text-label-sm uppercase tracking-wide hover:bg-primary transition-colors">New Assessment</button>
+</div>
+</div>
+<!-- Bento Grid Layout -->
+<div class="grid grid-cols-12 gap-gutter">
+<!-- Status Tracker Widget -->
+<div class="col-span-12 lg:col-span-8 bg-surface border border-border-subtle rounded-DEFAULT flex flex-col">
+<div class="p-6 border-b border-border-subtle flex justify-between items-center">
+<h3 class="font-headline-md text-headline-md text-on-surface">Declaration Status</h3>
+<a class="font-label-md text-label-md text-secondary hover:underline flex items-center" href="#">View All <span class="material-symbols-outlined text-[16px] ml-1">arrow_forward</span></a>
+</div>
+<div class="p-0 overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container-low border-b border-border-subtle">
+<th class="p-4 font-label-sm text-label-sm text-on-surface-variant uppercase">Product Line</th>
+<th class="p-4 font-label-sm text-label-sm text-on-surface-variant uppercase">UK DoC Status</th>
+<th class="p-4 font-label-sm text-label-sm text-on-surface-variant uppercase">Approved Body</th>
+<th class="p-4 font-label-sm text-label-sm text-on-surface-variant uppercase">Target Date</th>
+<th class="p-4 font-label-sm text-label-sm text-on-surface-variant uppercase text-right">Action</th>
+</tr>
+</thead>
+<tbody class="font-body-md text-body-md">
+<tr class="border-b border-border-subtle hover:bg-surface-container-low transition-colors group">
+<td class="p-4 font-bold text-on-surface">Industrial HVAC Series 7</td>
+<td class="p-4">
+<span class="inline-flex items-center px-2 py-1 rounded-sm bg-surface-container-highest text-status-warning font-label-sm text-label-sm uppercase">Pending Tech File</span>
+</td>
+<td class="p-4 text-on-surface-variant">BSI Group</td>
+<td class="p-4 text-on-surface-variant">Q3 2024</td>
+<td class="p-4 text-right">
+<button class="text-secondary opacity-0 group-hover:opacity-100 transition-opacity"><span class="material-symbols-outlined">edit</span></button>
+</td>
+</tr>
+<tr class="border-b border-border-subtle hover:bg-surface-container-low transition-colors group">
+<td class="p-4 font-bold text-on-surface">Medical Sensor Pro</td>
+<td class="p-4">
+<span class="inline-flex items-center px-2 py-1 rounded-sm bg-surface-container-highest text-status-success font-label-sm text-label-sm uppercase">Compliant</span>
+</td>
+<td class="p-4 text-on-surface-variant">SGS UK</td>
+<td class="p-4 text-on-surface-variant">-</td>
+<td class="p-4 text-right">
+<button class="text-secondary opacity-0 group-hover:opacity-100 transition-opacity"><span class="material-symbols-outlined">edit</span></button>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-low transition-colors group">
+<td class="p-4 font-bold text-on-surface">Consumer Drone X1</td>
+<td class="p-4">
+<span class="inline-flex items-center px-2 py-1 rounded-sm bg-surface-container-highest text-status-critical font-label-sm text-label-sm uppercase">At Risk</span>
+</td>
+<td class="p-4 text-on-surface-variant">TUV Rheinland UK</td>
+<td class="p-4 text-status-critical font-bold">Overdue</td>
+<td class="p-4 text-right">
+<button class="text-secondary opacity-0 group-hover:opacity-100 transition-opacity"><span class="material-symbols-outlined">edit</span></button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- Quick Links / Summary -->
+<div class="col-span-12 lg:col-span-4 flex flex-col gap-gutter">
+<!-- Progress Card -->
+<div class="bg-primary text-on-primary p-6 rounded-DEFAULT border border-primary-container relative overflow-hidden">
+<div class="absolute -right-10 -top-10 opacity-10">
+<span class="material-symbols-outlined text-[120px]">verified</span>
+</div>
+<h4 class="font-label-sm text-label-sm uppercase tracking-wide text-on-primary/80 mb-2">Portfolio Transition</h4>
+<div class="text-3xl font-headline-lg font-bold mb-4">68%</div>
+<div class="w-full bg-primary-container h-2 rounded-full mb-2">
+<div class="bg-secondary-fixed h-2 rounded-full" style="width: 68%"></div>
+</div>
+<p class="font-label-md text-label-md text-on-primary/70">124 of 182 products UKCA marked.</p>
+</div>
+<!-- Repository Access -->
+<div class="bg-surface border border-border-subtle rounded-DEFAULT p-6 flex-1 hover:shadow-sm transition-shadow cursor-pointer">
+<div class="flex items-center mb-4">
+<div class="w-10 h-10 rounded bg-secondary-fixed-dim text-secondary flex items-center justify-center mr-4">
+<span class="material-symbols-outlined">folder_special</span>
+</div>
+<h3 class="font-headline-md text-headline-md text-on-surface">Certificate Repository</h3>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant mb-4">Access approved body certificates, technical files, and DoC documents for all regions.</p>
+<div class="flex justify-between items-center text-secondary font-label-sm text-label-sm uppercase font-bold">
+<span>Open Repository</span>
+<span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+</div>
+</div>
+</div>
+<!-- EU CE vs UKCA Mapping Tool (Full Width) -->
+<div class="col-span-12 bg-surface border border-border-subtle rounded-DEFAULT overflow-hidden">
+<div class="p-6 border-b border-border-subtle flex justify-between items-center bg-surface-container-low">
+<div class="flex items-center">
+<span class="material-symbols-outlined text-secondary mr-3 text-[28px]">compare_arrows</span>
+<h3 class="font-headline-md text-headline-md text-on-surface">Regulatory Mapping: EU CE vs UKCA</h3>
+</div>
+<div class="flex space-x-2">
+<select class="bg-surface border border-border-subtle rounded-DEFAULT px-3 py-1.5 font-label-md text-label-md text-on-surface focus:outline-none focus:border-secondary">
+<option>Machinery Directive</option>
+<option>Radio Equipment</option>
+<option>Medical Devices</option>
+</select>
+</div>
+</div>
+<div class="grid grid-cols-2">
+<!-- EU Side -->
+<div class="border-r border-border-subtle p-6 bg-surface-bright">
+<h4 class="font-label-sm text-label-sm uppercase text-on-surface-variant mb-4 flex items-center">
+<span class="w-2 h-2 rounded-full bg-secondary mr-2"></span> EU Directive 2006/42/EC
+                            </h4>
+<div class="space-y-4">
+<div class="p-4 border border-border-subtle rounded bg-surface">
+<div class="font-label-sm text-label-sm font-bold text-on-surface mb-1">Annex I: Essential Health &amp; Safety</div>
+<p class="font-body-md text-body-md text-on-surface-variant">Requires comprehensive risk assessment documented in technical file.</p>
+</div>
+<div class="p-4 border border-border-subtle rounded bg-surface">
+<div class="font-label-sm text-label-sm font-bold text-on-surface mb-1">Article 12: Procedures</div>
+<p class="font-body-md text-body-md text-on-surface-variant">Self-certification permitted for Annex IV machinery if fully harmonised standards applied.</p>
+</div>
+</div>
+</div>
+<!-- UK Side -->
+<div class="p-6 bg-surface">
+<h4 class="font-label-sm text-label-sm uppercase text-on-surface-variant mb-4 flex items-center">
+<span class="w-2 h-2 rounded-full bg-status-ai mr-2"></span> UK SI 2008 No. 1597
+                            </h4>
+<div class="space-y-4">
+<div class="p-4 border border-border-subtle rounded bg-surface-container-low border-l-4 border-l-status-success">
+<div class="flex justify-between items-start mb-1">
+<div class="font-label-sm text-label-sm font-bold text-on-surface">Schedule 2: Essential Requirements</div>
+<span class="bg-surface-container-highest px-2 py-0.5 rounded text-[10px] uppercase font-bold text-on-surface-variant">Aligned</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant">Identical technical requirements. UK designated standards replace EU harmonised standards.</p>
+</div>
+<div class="p-4 border border-border-subtle rounded bg-surface-container-low border-l-4 border-l-status-warning">
+<div class="flex justify-between items-start mb-1">
+<div class="font-label-sm text-label-sm font-bold text-on-surface">Part 3: Conformity Assessment</div>
+<span class="bg-surface-container-highest px-2 py-0.5 rounded text-[10px] uppercase font-bold text-status-warning">Diverging</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant">Requires UK Approved Body involvement where EU notified body was previously used. Transition periods apply.</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+</div>
+</body></html>

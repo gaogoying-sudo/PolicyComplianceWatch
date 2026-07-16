@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+
+<html class="h-full" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Interpretation Conflict Resolution</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "secondary-fixed": "#d3e4ff",
+                      "surface-variant": "#e3e2e6",
+                      "on-primary-fixed-variant": "#2d476f",
+                      "tertiary-fixed-dim": "#f2bc82",
+                      "on-primary-container": "#86a0cd",
+                      "on-primary-fixed": "#001b3c",
+                      "background": "#faf9fd",
+                      "error-container": "#ffdad6",
+                      "surface-container": "#efedf1",
+                      "secondary-fixed-dim": "#a2c9ff",
+                      "status-ai": "#805AD5",
+                      "on-tertiary": "#ffffff",
+                      "outline-variant": "#c4c6cf",
+                      "status-warning": "#D69E2E",
+                      "surface-dim": "#dad9dd",
+                      "on-secondary-fixed-variant": "#004881",
+                      "primary-fixed": "#d6e3ff",
+                      "primary-container": "#1a365d",
+                      "outline": "#74777f",
+                      "primary": "#002045",
+                      "on-tertiary-container": "#c6955e",
+                      "on-surface": "#1a1c1e",
+                      "on-surface-variant": "#43474e",
+                      "surface-tint": "#455f88",
+                      "on-error-container": "#93000a",
+                      "surface-container-highest": "#e3e2e6",
+                      "surface-container-low": "#f4f3f7",
+                      "primary-fixed-dim": "#adc7f7",
+                      "on-secondary-container": "#00477f",
+                      "status-critical": "#E53E3E",
+                      "on-error": "#ffffff",
+                      "tertiary": "#321b00",
+                      "inverse-surface": "#2f3033",
+                      "border-subtle": "#E2E8F0",
+                      "on-tertiary-fixed-variant": "#633f0f",
+                      "tertiary-container": "#4f2e00",
+                      "on-secondary-fixed": "#001c38",
+                      "secondary-container": "#7db6ff",
+                      "on-background": "#1a1c1e",
+                      "inverse-primary": "#adc7f7",
+                      "bg-app": "#F7FAFC",
+                      "on-tertiary-fixed": "#2b1700",
+                      "secondary": "#1960a3",
+                      "surface": "#faf9fd",
+                      "error": "#ba1a1a",
+                      "surface-container-high": "#e9e7eb",
+                      "on-primary": "#ffffff",
+                      "inverse-on-surface": "#f1f0f4",
+                      "on-secondary": "#ffffff",
+                      "tertiary-fixed": "#ffddba",
+                      "status-success": "#38A169",
+                      "surface-container-lowest": "#ffffff",
+                      "surface-bright": "#faf9fd"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.125rem",
+                      "lg": "0.25rem",
+                      "xl": "0.5rem",
+                      "full": "0.75rem"
+              },
+              "spacing": {
+                      "margin-desktop": "32px",
+                      "margin-mobile": "16px",
+                      "gutter": "24px",
+                      "sidebar-width": "240px",
+                      "header-height": "64px"
+              },
+              "fontFamily": {
+                      "label-sm": ["Inter"],
+                      "label-md": ["Inter"],
+                      "headline-md": ["Inter"],
+                      "body-md": ["Inter"],
+                      "headline-lg": ["Inter"]
+              },
+              "fontSize": {
+                      "label-sm": ["11px", {"lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600"}],
+                      "label-md": ["12px", {"lineHeight": "16px", "fontWeight": "400"}],
+                      "headline-md": ["20px", {"lineHeight": "28px", "fontWeight": "700"}],
+                      "body-md": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                      "headline-lg": ["24px", {"lineHeight": "32px", "fontWeight": "700"}]
+              }
+            },
+          },
+        }
+    </script>
+</head>
+<body class="bg-bg-app text-on-surface h-full flex overflow-hidden font-body-md">
+<!-- SideNavBar -->
+<nav class="fixed left-0 top-0 h-full w-[240px] bg-primary text-on-primary flex flex-col py-6 z-20">
+<div class="px-6 mb-8 flex items-center gap-3">
+<div class="w-8 h-8 rounded bg-white flex items-center justify-center">
+<span class="material-symbols-outlined text-primary font-bold" data-icon="shield">shield</span>
+</div>
+<div>
+<h1 class="font-headline-md text-headline-md font-bold text-on-primary">Compliance Watch</h1>
+<p class="font-label-sm text-label-sm text-on-primary/70">Enterprise Platform</p>
+</div>
+</div>
+<ul class="flex-1 space-y-1">
+<li>
+<a class="flex items-center gap-3 px-6 py-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined" data-icon="dashboard">dashboard</span>
+                    Overview
+                </a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-6 py-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined" data-icon="library_books">library_books</span>
+                    Source Library
+                </a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-6 py-3 text-on-primary bg-primary-fixed-dim/20 font-bold border-l-4 border-secondary-container transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined" data-icon="difference">difference</span>
+                    Change Intelligence
+                </a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-6 py-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined" data-icon="gavel">gavel</span>
+                    Standard Clauses
+                </a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-6 py-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined" data-icon="menu_book">menu_book</span>
+                    Knowledge Center
+                </a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-6 py-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined" data-icon="settings_suggest">settings_suggest</span>
+                    System Admin
+                </a>
+</li>
+</ul>
+</nav>
+<!-- Main Content Area -->
+<div class="ml-[240px] flex-1 flex flex-col h-full overflow-hidden relative">
+<!-- TopNavBar -->
+<header class="fixed top-0 right-0 left-[240px] h-header-height bg-surface border-b border-border-subtle flex justify-between items-center px-margin-desktop z-10">
+<div class="flex items-center gap-4">
+<div class="flex items-center gap-2 text-on-surface-variant font-label-md">
+<span>Change Intelligence</span>
+<span class="material-symbols-outlined text-sm" data-icon="chevron_right">chevron_right</span>
+<span>Conflict Resolution</span>
+<span class="material-symbols-outlined text-sm" data-icon="chevron_right">chevron_right</span>
+<span class="text-primary font-bold">Clause 4.2.1a</span>
+</div>
+</div>
+<div class="flex items-center gap-6">
+<div class="relative">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline" data-icon="search">search</span>
+<input class="pl-9 pr-4 py-1.5 border border-border-subtle rounded-DEFAULT text-sm focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary w-64 bg-surface-container-lowest" placeholder="Search specific clauses..." type="text"/>
+</div>
+<div class="flex items-center gap-4">
+<button class="text-on-surface-variant hover:text-primary transition-all">
+<span class="material-symbols-outlined" data-icon="notifications">notifications</span>
+</button>
+<button class="text-on-surface-variant hover:text-primary transition-all">
+<span class="material-symbols-outlined" data-icon="help_outline">help_outline</span>
+</button>
+<div class="w-8 h-8 rounded-full bg-primary-fixed-dim overflow-hidden border border-border-subtle">
+<img alt="User Avatar" class="w-full h-full object-cover" data-alt="Professional headshot of a senior regulatory analyst wearing a dark blazer over a light blue collared shirt. The lighting is soft and corporate, set against a neutral gray background. The analyst has a focused, methodical expression suitable for an enterprise platform environment." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAIxr8Mw7H675R6e3kVPgXEBXBgTuy1WYNup2oZFns-WxCSGEDJPBRsfHDBXt58o44JNT70OzWCr_l6gu0p70wKrcwHD4YVzlaGFIHfw8pUcxKsMElGHU4_xv35dgBSZHHvYkefjdkhZiED4qTUSvi0EvC15IfexLJdMDgepn1L8p-ibfnkMk0IAKlh0Je26-QqP_kljrUC4B0FyCZWr1G4RMSA4qGmUvVIJmGsUTtoImOF4NSwCkkAPP2SrIbPzMpUOsm3p1CBMQ"/>
+</div>
+</div>
+</div>
+</header>
+<!-- Page Content -->
+<main class="flex-1 mt-[64px] p-gutter overflow-hidden flex flex-col gap-gutter">
+<!-- Context Header -->
+<div class="bg-surface border border-border-subtle rounded-lg p-4 flex justify-between items-start shrink-0 shadow-sm">
+<div>
+<div class="flex items-center gap-2 mb-2">
+<span class="bg-status-warning/20 text-status-warning px-2 py-0.5 rounded font-label-sm uppercase tracking-wider">High Priority Conflict</span>
+<h2 class="font-headline-md text-headline-md text-primary">Interpretation Divergence: Data Retention Scope</h2>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant max-w-4xl">
+                        A conflict has been detected between Team Alpha and Team Beta regarding the application of Clause 4.2.1a concerning anonymized dataset retention periods under the new directive. A tie-breaker decision is required from a Senior Technical Auditor.
+                    </p>
+</div>
+<div class="flex gap-3">
+<button class="px-4 py-2 border border-border-subtle rounded text-primary font-label-sm hover:bg-surface-container transition-colors">View Original Directive</button>
+<button class="px-4 py-2 bg-secondary text-on-secondary rounded font-label-sm hover:bg-primary transition-colors shadow-sm">Commit Final Decision</button>
+</div>
+</div>
+<!-- Split Screen Core -->
+<div class="flex-1 flex gap-gutter overflow-hidden">
+<!-- Left Pane: Interpretation A -->
+<div class="flex-1 flex flex-col bg-surface border border-border-subtle rounded-lg overflow-hidden shadow-sm">
+<div class="px-4 py-3 border-b border-border-subtle bg-surface-container-low flex justify-between items-center shrink-0">
+<div class="flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-secondary-container"></span>
+<h3 class="font-label-sm text-label-sm text-primary uppercase tracking-wider">Interpretation A (Alpha Team)</h3>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Submitted by: J. Smith (2h ago)</span>
+</div>
+<div class="p-4 flex-1 overflow-y-auto custom-scrollbar bg-white">
+<div class="prose prose-sm max-w-none text-on-surface">
+<p class="font-body-md text-body-md mb-4 leading-relaxed">
+                                Under our reading of 4.2.1a, "anonymized datasets utilized for secondary machine learning training" are exempt from the standard 90-day purge cycle, provided that the cryptographic hashing standard (SHA-256 or better) is maintained.
+                            </p>
+<div class="p-3 bg-status-success/10 border-l-4 border-status-success rounded-r mb-4">
+<h4 class="font-label-sm text-label-sm text-status-success mb-1">Key Argument</h4>
+<p class="font-body-md text-body-md text-sm">The clause specifically uses the term "identifiable raw telemetry," which does not encompass aggregated, anonymized batches.</p>
+</div>
+<h4 class="font-label-sm text-label-sm text-on-surface-variant uppercase mt-6 mb-2 border-b border-border-subtle pb-1">Impact Analysis</h4>
+<table class="w-full text-left border-collapse">
+<thead>
+<tr>
+<th class="py-2 font-label-sm text-label-sm text-on-surface-variant border-b border-border-subtle">System Area</th>
+<th class="py-2 font-label-sm text-label-sm text-on-surface-variant border-b border-border-subtle">Risk Level</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="py-2 border-b border-border-subtle text-sm">ML Training Pipelines</td>
+<td class="py-2 border-b border-border-subtle text-sm text-status-success">Low</td>
+</tr>
+<tr>
+<td class="py-2 border-b border-border-subtle text-sm">Storage Costs</td>
+<td class="py-2 border-b border-border-subtle text-sm text-status-warning">Medium (+12%)</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="p-3 border-t border-border-subtle bg-surface-container-low flex justify-end shrink-0">
+<button class="px-3 py-1.5 border border-border-subtle rounded text-primary font-label-sm hover:bg-surface transition-colors flex items-center gap-1">
+<span class="material-symbols-outlined text-sm" data-icon="thumb_up">thumb_up</span> Endorse
+                         </button>
+</div>
+</div>
+<!-- Middle Divider (Visual Only) -->
+<div class="flex items-center justify-center shrink-0 w-8 relative">
+<div class="absolute inset-y-0 w-px bg-border-subtle"></div>
+<div class="w-8 h-8 rounded-full bg-surface border border-border-subtle z-10 flex items-center justify-center text-outline">
+<span class="material-symbols-outlined text-sm" data-icon="compare_arrows">compare_arrows</span>
+</div>
+</div>
+<!-- Right Pane: Interpretation B -->
+<div class="flex-1 flex flex-col bg-surface border border-border-subtle rounded-lg overflow-hidden shadow-sm">
+<div class="px-4 py-3 border-b border-border-subtle bg-surface-container-low flex justify-between items-center shrink-0">
+<div class="flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-status-critical"></span>
+<h3 class="font-label-sm text-label-sm text-primary uppercase tracking-wider">Interpretation B (Beta Team)</h3>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Submitted by: A. Chen (1h ago)</span>
+</div>
+<div class="p-4 flex-1 overflow-y-auto custom-scrollbar bg-white">
+<div class="prose prose-sm max-w-none text-on-surface">
+<p class="font-body-md text-body-md mb-4 leading-relaxed">
+                                We contend that 4.2.1a does NOT grant an exemption. The phrase "all derived datasets regardless of obfuscation state" supersedes previous allowances. The 90-day purge is mandatory across all environments.
+                            </p>
+<div class="p-3 bg-status-critical/10 border-l-4 border-status-critical rounded-r mb-4">
+<h4 class="font-label-sm text-label-sm text-status-critical mb-1">Key Argument</h4>
+<p class="font-body-md text-body-md text-sm">Recent precedent (Case ref: EU-2023-89B) dictates that cryptographic hashing is reversible with quantum approximation, thereby nullifying the "anonymized" safe harbor.</p>
+</div>
+<h4 class="font-label-sm text-label-sm text-on-surface-variant uppercase mt-6 mb-2 border-b border-border-subtle pb-1">Impact Analysis</h4>
+<table class="w-full text-left border-collapse">
+<thead>
+<tr>
+<th class="py-2 font-label-sm text-label-sm text-on-surface-variant border-b border-border-subtle">System Area</th>
+<th class="py-2 font-label-sm text-label-sm text-on-surface-variant border-b border-border-subtle">Risk Level</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="py-2 border-b border-border-subtle text-sm">ML Model Accuracy</td>
+<td class="py-2 border-b border-border-subtle text-sm text-status-critical">High (Degradation expected)</td>
+</tr>
+<tr>
+<td class="py-2 border-b border-border-subtle text-sm">Compliance Stance</td>
+<td class="py-2 border-b border-border-subtle text-sm text-status-success">Secure</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="p-3 border-t border-border-subtle bg-surface-container-low flex justify-end shrink-0">
+<button class="px-3 py-1.5 border border-border-subtle rounded text-primary font-label-sm hover:bg-surface transition-colors flex items-center gap-1">
+<span class="material-symbols-outlined text-sm" data-icon="thumb_up">thumb_up</span> Endorse
+                         </button>
+</div>
+</div>
+<!-- Far Right: Tie-Breaker Drawer (Mocked as permanently open pane for this view) -->
+<div class="w-[320px] flex flex-col bg-surface border border-border-subtle rounded-lg overflow-hidden shadow-sm shrink-0">
+<div class="px-4 py-3 border-b border-border-subtle bg-primary text-on-primary flex justify-between items-center shrink-0">
+<h3 class="font-label-sm text-label-sm uppercase tracking-wider flex items-center gap-2">
+<span class="material-symbols-outlined text-sm" data-icon="forum">forum</span>
+                            Tie-Breaker Thread
+                        </h3>
+</div>
+<div class="flex-1 overflow-y-auto p-4 space-y-4 bg-surface-container-lowest">
+<!-- Comment 1 -->
+<div class="flex gap-3">
+<div class="w-8 h-8 rounded-full bg-secondary-container shrink-0 flex items-center justify-center text-primary font-bold text-xs">JS</div>
+<div>
+<div class="flex items-baseline gap-2 mb-1">
+<span class="font-label-sm text-label-sm font-bold">J. Smith</span>
+<span class="text-xs text-on-surface-variant">2h ago</span>
+</div>
+<p class="text-sm bg-surface-container-low p-2 rounded border border-border-subtle">I strongly advise reviewing the technical addendum before ruling. Hashing methodologies meet current NIST standards.</p>
+</div>
+</div>
+<!-- Comment 2 -->
+<div class="flex gap-3">
+<div class="w-8 h-8 rounded-full bg-error-container shrink-0 flex items-center justify-center text-on-error-container font-bold text-xs">AC</div>
+<div>
+<div class="flex items-baseline gap-2 mb-1">
+<span class="font-label-sm text-label-sm font-bold">A. Chen</span>
+<span class="text-xs text-on-surface-variant">1h ago</span>
+</div>
+<p class="text-sm bg-surface-container-low p-2 rounded border border-border-subtle">NIST standards are lagging behind the specific wording of this new directive. We cannot risk a strict liability violation.</p>
+</div>
+</div>
+</div>
+<!-- Input Area -->
+<div class="p-3 border-t border-border-subtle bg-surface shrink-0">
+<label class="sr-only" for="comment-input">Add comment</label>
+<textarea class="w-full text-sm border border-border-subtle rounded p-2 focus:border-secondary focus:ring-1 focus:ring-secondary resize-none bg-surface-container-lowest" id="comment-input" placeholder="Add your technical assessment..." rows="3"></textarea>
+<div class="flex justify-between items-center mt-2">
+<button class="text-outline hover:text-primary transition-colors">
+<span class="material-symbols-outlined text-sm" data-icon="attach_file">attach_file</span>
+</button>
+<button class="px-3 py-1.5 bg-primary text-on-primary rounded font-label-sm hover:bg-secondary transition-colors">Post Comment</button>
+</div>
+</div>
+</div>
+</div>
+</main>
+</div>
+<style>
+        /* Custom scrollbar for data-heavy panes */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f4f3f7;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #c4c6cf;
+            border-radius: 3px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #74777f;
+        }
+    </style>
+</body></html>

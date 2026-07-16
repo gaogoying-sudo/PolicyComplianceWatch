@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Compliance Watch - KCC/MSIT Certification Portal</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "on-background": "#1a1c1e",
+                      "tertiary-fixed-dim": "#f2bc82",
+                      "surface-dim": "#dad9dd",
+                      "primary-fixed-dim": "#adc7f7",
+                      "inverse-on-surface": "#f1f0f4",
+                      "surface-container-low": "#f4f3f7",
+                      "outline-variant": "#c4c6cf",
+                      "on-secondary": "#ffffff",
+                      "surface-container-highest": "#e3e2e6",
+                      "on-primary-container": "#86a0cd",
+                      "status-critical": "#E53E3E",
+                      "surface-bright": "#faf9fd",
+                      "on-tertiary": "#ffffff",
+                      "on-error": "#ffffff",
+                      "secondary-container": "#7db6ff",
+                      "border-subtle": "#E2E8F0",
+                      "error": "#ba1a1a",
+                      "inverse-surface": "#2f3033",
+                      "tertiary-container": "#4f2e00",
+                      "background": "#faf9fd",
+                      "surface": "#faf9fd",
+                      "on-tertiary-container": "#c6955e",
+                      "on-surface": "#1a1c1e",
+                      "on-secondary-fixed": "#001c38",
+                      "surface-variant": "#e3e2e6",
+                      "primary-fixed": "#d6e3ff",
+                      "on-surface-variant": "#43474e",
+                      "on-primary": "#ffffff",
+                      "on-tertiary-fixed": "#2b1700",
+                      "tertiary": "#321b00",
+                      "on-secondary-fixed-variant": "#004881",
+                      "primary-container": "#1a365d",
+                      "tertiary-fixed": "#ffddba",
+                      "secondary-fixed": "#d3e4ff",
+                      "on-primary-fixed": "#001b3c",
+                      "surface-container": "#efedf1",
+                      "on-error-container": "#93000a",
+                      "surface-tint": "#455f88",
+                      "error-container": "#ffdad6",
+                      "on-secondary-container": "#00477f",
+                      "primary": "#002045",
+                      "bg-app": "#F7FAFC",
+                      "status-warning": "#D69E2E",
+                      "surface-container-high": "#e9e7eb",
+                      "on-tertiary-fixed-variant": "#633f0f",
+                      "inverse-primary": "#adc7f7",
+                      "outline": "#74777f",
+                      "surface-container-lowest": "#ffffff",
+                      "status-ai": "#805AD5",
+                      "on-primary-fixed-variant": "#2d476f",
+                      "secondary": "#1960a3",
+                      "status-success": "#38A169",
+                      "secondary-fixed-dim": "#a2c9ff"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.125rem",
+                      "lg": "0.25rem",
+                      "xl": "0.5rem",
+                      "full": "0.75rem"
+              },
+              "spacing": {
+                      "header-height": "64px",
+                      "gutter": "24px",
+                      "sidebar-width": "240px",
+                      "margin-mobile": "16px",
+                      "margin-desktop": "32px"
+              },
+              "fontFamily": {
+                      "label-md": [
+                              "Inter"
+                      ],
+                      "headline-lg": [
+                              "Inter"
+                      ],
+                      "label-sm": [
+                              "Inter"
+                      ],
+                      "headline-md": [
+                              "Inter"
+                      ],
+                      "body-md": [
+                              "Inter"
+                      ]
+              },
+              "fontSize": {
+                      "label-md": [
+                              "12px",
+                              {
+                                      "lineHeight": "16px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "headline-lg": [
+                              "24px",
+                              {
+                                      "lineHeight": "32px",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "label-sm": [
+                              "11px",
+                              {
+                                      "lineHeight": "14px",
+                                      "letterSpacing": "0.02em",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "headline-md": [
+                              "20px",
+                              {
+                                      "lineHeight": "28px",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "body-md": [
+                              "14px",
+                              {
+                                      "lineHeight": "20px",
+                                      "fontWeight": "400"
+                              }
+                      ]
+              }
+      },
+          },
+        }
+      </script>
+<style>
+        body {
+            background-color: theme('colors.bg-app');
+        }
+    </style>
+</head>
+<body class="text-on-surface flex min-h-screen">
+<!-- SideNavBar -->
+<nav class="fixed left-0 top-0 h-full w-[240px] bg-primary text-on-primary flex flex-col py-6 z-20">
+<div class="px-6 mb-8">
+<h1 class="font-headline-md text-headline-md font-bold text-on-primary flex items-center gap-2">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">security</span>
+                Compliance Watch
+            </h1>
+<p class="font-label-sm text-label-sm text-on-primary/70 mt-1">Enterprise Platform</p>
+</div>
+<ul class="flex flex-col gap-1 px-4 flex-1">
+<li>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-DEFAULT text-on-primary bg-primary-fixed-dim/20 font-bold border-l-4 border-secondary-container transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined text-lg">dashboard</span>
+<span class="font-label-md text-label-md">Overview</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-DEFAULT text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined text-lg">library_books</span>
+<span class="font-label-md text-label-md">Source Library</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-DEFAULT text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined text-lg">difference</span>
+<span class="font-label-md text-label-md">Change Intelligence</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-DEFAULT text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined text-lg">gavel</span>
+<span class="font-label-md text-label-md">Standard Clauses</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-DEFAULT text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined text-lg">menu_book</span>
+<span class="font-label-md text-label-md">Knowledge Center</span>
+</a>
+</li>
+<li class="mt-auto">
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-DEFAULT text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined text-lg">settings_suggest</span>
+<span class="font-label-md text-label-md">System Admin</span>
+</a>
+</li>
+</ul>
+</nav>
+<!-- Main Content Area -->
+<div class="flex-1 ml-[240px] flex flex-col min-h-screen relative">
+<!-- TopNavBar -->
+<header class="fixed top-0 right-0 left-[240px] h-header-height bg-surface border-b border-border-subtle flex justify-between items-center px-margin-desktop z-10">
+<div class="flex items-center gap-4 flex-1">
+<div class="relative w-96">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-lg">search</span>
+<input class="w-full h-9 pl-10 pr-4 bg-surface-container-lowest border border-border-subtle rounded-DEFAULT font-body-md text-body-md text-on-surface focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary transition-all" placeholder="Search applications, rep ID, or clauses..." type="text"/>
+</div>
+<div class="flex items-center gap-2 text-on-surface-variant">
+<span class="font-body-md text-body-md cursor-pointer hover:text-primary transition-all">South Korea KCC/MSIT</span>
+<span class="material-symbols-outlined text-sm">chevron_right</span>
+<span class="font-body-md text-body-md text-primary font-bold border-b-2 border-primary pb-1">Certification Portal</span>
+</div>
+</div>
+<div class="flex items-center gap-4">
+<button class="text-primary hover:text-primary transition-all p-2 rounded-full hover:bg-surface-container-low">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+<button class="text-primary hover:text-primary transition-all p-2 rounded-full hover:bg-surface-container-low">
+<span class="material-symbols-outlined">help_outline</span>
+</button>
+<div class="w-8 h-8 rounded-full bg-secondary-container flex items-center justify-center text-primary font-bold font-label-md text-label-md border border-border-subtle overflow-hidden cursor-pointer">
+<img alt="User Avatar" class="object-cover w-full h-full" data-alt="A small, professional headshot of an Asian male executive in his 40s wearing a dark navy suit and white shirt, set against a neutral light grey background. The lighting is soft and corporate, perfectly exposed for a business profile avatar. The image feels clean, modern, and trustworthy, matching a high-end enterprise application interface." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCKvNkzuVX4i3yyoF7VpHXmD1SWv5jruTBNEH4xlXfbVI1JFu-K3iaVSiItZfnBtJLZpQMyJtkNeM9qejVZI1jk2Ytc6JXILdhIjfpcf2FyzFdfy4Rb5k5SMBHNTcmhqEw3l377g0AcFeh1gakbGB5Wf7sCFbKIwkaXqldxjWA6DLMKFGnf5lJAqlKTnRZw7zI_Zqnzrm5h_2URWb_Q9wnA6oBLaukpeF1ISfE6XZ2FnzgfdTxxNcGCCdBxQnO4a7_7e-6_l1M7bQ"/>
+</div>
+</div>
+</header>
+<!-- Dashboard Canvas -->
+<main class="flex-1 mt-header-height p-gutter w-full max-w-[1600px] mx-auto grid grid-cols-12 gap-gutter">
+<!-- Page Header -->
+<div class="col-span-12 flex justify-between items-end mb-2">
+<div>
+<h2 class="font-headline-lg text-headline-lg text-on-surface">KCC/MSIT Workspace</h2>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">Manage South Korean RRA applications, local representatives, and KC marks.</p>
+</div>
+<div class="flex gap-3">
+<button class="px-4 py-2 border border-border-subtle text-primary bg-surface rounded-DEFAULT font-label-sm text-label-sm uppercase tracking-wider hover:bg-surface-container-low transition-colors">
+                        Generate Report
+                    </button>
+<button class="px-4 py-2 bg-secondary text-on-secondary rounded-DEFAULT font-label-sm text-label-sm uppercase tracking-wider hover:bg-secondary/90 transition-colors flex items-center gap-2 shadow-sm">
+<span class="material-symbols-outlined text-sm">add</span>
+                        New Application
+                    </button>
+</div>
+</div>
+<!-- Bento Grid Structure -->
+<!-- Tracking Log (Spans 8 cols) -->
+<div class="col-span-12 lg:col-span-8 bg-surface border border-border-subtle rounded-lg flex flex-col h-[500px]">
+<div class="px-5 py-4 border-b border-border-subtle flex justify-between items-center bg-surface-container-lowest rounded-t-lg">
+<h3 class="font-headline-md text-headline-md text-on-surface flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary">checklist</span>
+                        RRA Application Tracking Log
+                    </h3>
+<div class="flex gap-2">
+<span class="px-2 py-1 bg-status-warning/10 text-status-warning rounded-DEFAULT font-label-sm text-label-sm border border-status-warning/20">3 Action Required</span>
+<span class="px-2 py-1 bg-status-success/10 text-status-success rounded-DEFAULT font-label-sm text-label-sm border border-status-success/20">12 Approved</span>
+</div>
+</div>
+<div class="flex-1 overflow-auto">
+<table class="w-full text-left border-collapse">
+<thead class="sticky top-0 bg-surface-container-low border-b border-border-subtle z-10">
+<tr>
+<th class="px-5 py-3 font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Application ID</th>
+<th class="px-5 py-3 font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Equipment Name</th>
+<th class="px-5 py-3 font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Type</th>
+<th class="px-5 py-3 font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Status</th>
+<th class="px-5 py-3 font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider text-right">Actions</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-border-subtle font-body-md text-body-md">
+<tr class="hover:bg-surface-container-lowest transition-colors cursor-pointer group">
+<td class="px-5 py-3 font-semibold text-primary">RRA-2023-9042</td>
+<td class="px-5 py-3 text-on-surface">Industrial IoT Gateway Series X</td>
+<td class="px-5 py-3 text-on-surface-variant">RF / EMC</td>
+<td class="px-5 py-3">
+<div class="flex items-center gap-1.5">
+<div class="w-2 h-2 rounded-full bg-status-warning"></div>
+<span class="text-status-warning font-medium">Test Report Review</span>
+</div>
+</td>
+<td class="px-5 py-3 text-right text-on-surface-variant">
+<button class="p-1 hover:text-primary transition-colors"><span class="material-symbols-outlined text-sm">visibility</span></button>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-lowest transition-colors cursor-pointer group bg-status-success/5 border-l-2 border-l-status-success">
+<td class="px-5 py-3 font-semibold text-primary">RRA-2023-8810</td>
+<td class="px-5 py-3 text-on-surface">Smart Meter Comm Module v2</td>
+<td class="px-5 py-3 text-on-surface-variant">Wireless (Bluetooth/Wi-Fi)</td>
+<td class="px-5 py-3">
+<div class="flex items-center gap-1.5">
+<div class="w-2 h-2 rounded-full bg-status-success"></div>
+<span class="text-status-success font-medium">Certificate Issued</span>
+</div>
+</td>
+<td class="px-5 py-3 text-right text-on-surface-variant">
+<button class="p-1 hover:text-primary transition-colors"><span class="material-symbols-outlined text-sm">visibility</span></button>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-lowest transition-colors cursor-pointer group">
+<td class="px-5 py-3 font-semibold text-primary">RRA-2023-9105</td>
+<td class="px-5 py-3 text-on-surface">Enterprise Router ER-900</td>
+<td class="px-5 py-3 text-on-surface-variant">EMC only</td>
+<td class="px-5 py-3">
+<div class="flex items-center gap-1.5">
+<div class="w-2 h-2 rounded-full bg-outline-variant"></div>
+<span class="text-on-surface-variant font-medium">Draft Drafted</span>
+</div>
+</td>
+<td class="px-5 py-3 text-right text-on-surface-variant">
+<button class="p-1 hover:text-primary transition-colors"><span class="material-symbols-outlined text-sm">visibility</span></button>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-lowest transition-colors cursor-pointer group">
+<td class="px-5 py-3 font-semibold text-primary">RRA-2023-8955</td>
+<td class="px-5 py-3 text-on-surface">Medical Display Monitor 4K</td>
+<td class="px-5 py-3 text-on-surface-variant">RF / EMC</td>
+<td class="px-5 py-3">
+<div class="flex items-center gap-1.5">
+<div class="w-2 h-2 rounded-full bg-status-critical"></div>
+<span class="text-status-critical font-medium">Missing Rep Auth</span>
+</div>
+</td>
+<td class="px-5 py-3 text-right text-on-surface-variant">
+<button class="p-1 hover:text-primary transition-colors"><span class="material-symbols-outlined text-sm">visibility</span></button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="p-3 border-t border-border-subtle bg-surface-container-lowest rounded-b-lg flex justify-center">
+<button class="text-secondary font-label-sm text-label-sm uppercase tracking-wider hover:underline flex items-center gap-1">
+                        View All Applications <span class="material-symbols-outlined text-sm">arrow_forward</span>
+</button>
+</div>
+</div>
+<!-- Local Representative Panel (Spans 4 cols) -->
+<div class="col-span-12 lg:col-span-4 flex flex-col gap-gutter h-[500px]">
+<div class="flex-1 bg-surface border border-border-subtle rounded-lg flex flex-col overflow-hidden">
+<div class="px-5 py-4 border-b border-border-subtle flex justify-between items-center bg-surface-container-lowest">
+<h3 class="font-headline-md text-headline-md text-on-surface flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary">person_pin_circle</span>
+                            Local Representative
+                        </h3>
+<button class="p-1 text-on-surface-variant hover:text-primary transition-colors"><span class="material-symbols-outlined">edit</span></button>
+</div>
+<div class="p-5 flex flex-col gap-4 bg-surface-container-lowest flex-1 relative overflow-hidden">
+<!-- Abstract Map Background overlay -->
+<div class="absolute right-0 bottom-0 opacity-5 pointer-events-none w-48 h-48">
+<span class="material-symbols-outlined text-[200px]" style="font-variation-settings: 'FILL' 1;">map</span>
+</div>
+<div class="flex items-start gap-3">
+<div class="w-10 h-10 rounded-DEFAULT bg-primary-fixed-dim/20 flex items-center justify-center text-primary font-bold shrink-0">
+                                KS
+                            </div>
+<div>
+<h4 class="font-body-md text-body-md font-bold text-on-surface">Korea Standards Solutions Co., Ltd.</h4>
+<p class="font-label-md text-label-md text-on-surface-variant mt-0.5">Primary Appointed Representative</p>
+</div>
+</div>
+<div class="grid grid-cols-2 gap-y-3 mt-2 font-body-md text-body-md">
+<div class="col-span-2 border-t border-border-subtle pt-3">
+<span class="text-on-surface-variant text-label-sm uppercase tracking-wider block mb-1">Business Reg. No.</span>
+<span class="text-on-surface font-mono bg-surface-container px-2 py-0.5 rounded text-sm">123-45-67890</span>
+</div>
+<div class="col-span-2">
+<span class="text-on-surface-variant text-label-sm uppercase tracking-wider block mb-1">Contact Person</span>
+<span class="text-on-surface flex items-center gap-1"><span class="material-symbols-outlined text-sm text-on-surface-variant">person</span> Mr. Ji-hoon Park</span>
+</div>
+<div class="col-span-2">
+<span class="text-on-surface-variant text-label-sm uppercase tracking-wider block mb-1">Email</span>
+<a class="text-secondary hover:underline flex items-center gap-1" href="mailto:jpark@kss-compliance.kr"><span class="material-symbols-outlined text-sm">mail</span> jpark@kss-compliance.kr</a>
+</div>
+</div>
+<div class="mt-auto pt-4 flex gap-2">
+<button class="flex-1 py-1.5 border border-border-subtle text-primary bg-surface rounded-DEFAULT font-label-sm text-label-sm uppercase tracking-wider hover:bg-surface-container-low transition-colors">
+                                View Agreement
+                            </button>
+<button class="flex-1 py-1.5 border border-status-critical/30 text-status-critical bg-error-container/10 rounded-DEFAULT font-label-sm text-label-sm uppercase tracking-wider hover:bg-error-container/30 transition-colors">
+                                Revoke Auth
+                            </button>
+</div>
+</div>
+</div>
+<!-- KC Mark Generator Teaser -->
+<div class="bg-gradient-to-br from-primary-container to-primary text-on-primary rounded-lg border border-primary-fixed-dim/30 p-5 relative overflow-hidden group cursor-pointer h-[160px] flex flex-col justify-between">
+<div class="absolute -right-6 -top-6 opacity-10 group-hover:opacity-20 transition-opacity">
+<span class="material-symbols-outlined text-[120px]">qr_code_scanner</span>
+</div>
+<div>
+<h3 class="font-headline-md text-headline-md font-bold flex items-center gap-2">
+<span class="material-symbols-outlined">qr_code_2</span> KC Mark Label Generator
+                        </h3>
+<p class="font-label-md text-label-md text-on-primary/80 mt-1 max-w-[80%]">Generate compliant EPS vector graphics with your RRA certification numbers.</p>
+</div>
+<div class="flex justify-end">
+<span class="font-label-sm text-label-sm uppercase tracking-widest flex items-center gap-1 text-secondary-fixed-dim">Open Tool <span class="material-symbols-outlined text-sm">arrow_forward</span></span>
+</div>
+</div>
+</div>
+</main>
+</div>
+</body></html>

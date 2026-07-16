@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+
+<html class="h-full" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Internal Audits - Compliance Watch</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "on-background": "#1a1c1e",
+                    "tertiary-fixed-dim": "#f2bc82",
+                    "surface-dim": "#dad9dd",
+                    "primary-fixed-dim": "#adc7f7",
+                    "inverse-on-surface": "#f1f0f4",
+                    "surface-container-low": "#f4f3f7",
+                    "outline-variant": "#c4c6cf",
+                    "on-secondary": "#ffffff",
+                    "surface-container-highest": "#e3e2e6",
+                    "on-primary-container": "#86a0cd",
+                    "status-critical": "#E53E3E",
+                    "surface-bright": "#faf9fd",
+                    "on-tertiary": "#ffffff",
+                    "on-error": "#ffffff",
+                    "secondary-container": "#7db6ff",
+                    "border-subtle": "#E2E8F0",
+                    "error": "#ba1a1a",
+                    "inverse-surface": "#2f3033",
+                    "tertiary-container": "#4f2e00",
+                    "background": "#faf9fd",
+                    "surface": "#faf9fd",
+                    "on-tertiary-container": "#c6955e",
+                    "on-surface": "#1a1c1e",
+                    "on-secondary-fixed": "#001c38",
+                    "surface-variant": "#e3e2e6",
+                    "primary-fixed": "#d6e3ff",
+                    "on-surface-variant": "#43474e",
+                    "on-primary": "#ffffff",
+                    "on-tertiary-fixed": "#2b1700",
+                    "tertiary": "#321b00",
+                    "on-secondary-fixed-variant": "#004881",
+                    "primary-container": "#1a365d",
+                    "tertiary-fixed": "#ffddba",
+                    "secondary-fixed": "#d3e4ff",
+                    "on-primary-fixed": "#001b3c",
+                    "surface-container": "#efedf1",
+                    "on-error-container": "#93000a",
+                    "surface-tint": "#455f88",
+                    "error-container": "#ffdad6",
+                    "on-secondary-container": "#00477f",
+                    "primary": "#002045",
+                    "bg-app": "#F7FAFC",
+                    "status-warning": "#D69E2E",
+                    "surface-container-high": "#e9e7eb",
+                    "on-tertiary-fixed-variant": "#633f0f",
+                    "inverse-primary": "#adc7f7",
+                    "outline": "#74777f",
+                    "surface-container-lowest": "#ffffff",
+                    "status-ai": "#805AD5",
+                    "on-primary-fixed-variant": "#2d476f",
+                    "secondary": "#1960a3",
+                    "status-success": "#38A169",
+                    "secondary-fixed-dim": "#a2c9ff"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.125rem",
+                    "lg": "0.25rem",
+                    "xl": "0.5rem",
+                    "full": "0.75rem"
+            },
+            "spacing": {
+                    "header-height": "64px",
+                    "gutter": "24px",
+                    "sidebar-width": "240px",
+                    "margin-mobile": "16px",
+                    "margin-desktop": "32px"
+            },
+            "fontFamily": {
+                    "label-md": [
+                            "Inter"
+                    ],
+                    "headline-lg": [
+                            "Inter"
+                    ],
+                    "label-sm": [
+                            "Inter"
+                    ],
+                    "headline-md": [
+                            "Inter"
+                    ],
+                    "body-md": [
+                            "Inter"
+                    ]
+            },
+            "fontSize": {
+                    "label-md": [
+                            "12px",
+                            {
+                                    "lineHeight": "16px",
+                                    "fontWeight": "400"
+                            }
+                    ],
+                    "headline-lg": [
+                            "24px",
+                            {
+                                    "lineHeight": "32px",
+                                    "fontWeight": "700"
+                            }
+                    ],
+                    "label-sm": [
+                            "11px",
+                            {
+                                    "lineHeight": "14px",
+                                    "letterSpacing": "0.02em",
+                                    "fontWeight": "600"
+                            }
+                    ],
+                    "headline-md": [
+                            "20px",
+                            {
+                                    "lineHeight": "28px",
+                                    "fontWeight": "700"
+                            }
+                    ],
+                    "body-md": [
+                            "14px",
+                            {
+                                    "lineHeight": "20px",
+                                    "fontWeight": "400"
+                            }
+                    ]
+            }
+          }
+        }
+      }
+    </script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+    </style>
+</head>
+<body class="bg-bg-app h-full text-on-surface font-body-md overflow-hidden antialiased selection:bg-primary selection:text-on-primary">
+<!-- SideNavBar -->
+<nav class="fixed left-0 top-0 h-full w-sidebar-width bg-primary flex flex-col py-6 z-50">
+<div class="px-6 mb-8">
+<h1 class="font-headline-md text-headline-md font-bold text-on-primary">Compliance Watch</h1>
+<span class="text-on-primary/70 font-label-md text-label-md">Enterprise Platform</span>
+</div>
+<ul class="flex-1 overflow-y-auto">
+<li>
+<a class="flex items-center gap-3 px-6 py-3 text-on-primary bg-primary-fixed-dim/20 font-bold border-l-4 border-secondary-container transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined text-[20px]">dashboard</span>
+<span class="font-label-md text-label-md">Overview</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-6 py-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out border-l-4 border-transparent" href="#">
+<span class="material-symbols-outlined text-[20px]">library_books</span>
+<span class="font-label-md text-label-md">Source Library</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-6 py-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out border-l-4 border-transparent" href="#">
+<span class="material-symbols-outlined text-[20px]">difference</span>
+<span class="font-label-md text-label-md">Change Intelligence</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-6 py-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out border-l-4 border-transparent" href="#">
+<span class="material-symbols-outlined text-[20px]">gavel</span>
+<span class="font-label-md text-label-md">Standard Clauses</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-6 py-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out border-l-4 border-transparent" href="#">
+<span class="material-symbols-outlined text-[20px]">menu_book</span>
+<span class="font-label-md text-label-md">Knowledge Center</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-6 py-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out border-l-4 border-transparent" href="#">
+<span class="material-symbols-outlined text-[20px]">settings_suggest</span>
+<span class="font-label-md text-label-md">System Admin</span>
+</a>
+</li>
+</ul>
+</nav>
+<!-- Main Content Area -->
+<div class="ml-sidebar-width h-full flex flex-col relative">
+<!-- TopNavBar -->
+<header class="fixed top-0 right-0 left-sidebar-width h-header-height bg-surface border-b border-border-subtle flex justify-between items-center px-margin-desktop z-40">
+<div class="flex items-center gap-2">
+<nav aria-label="Breadcrumb" class="flex text-on-surface-variant font-label-md text-label-md">
+<ol class="inline-flex items-center space-x-1 md:space-x-3">
+<li class="inline-flex items-center cursor-pointer hover:text-primary transition-all">
+                            Overview
+                        </li>
+<li>
+<div class="flex items-center">
+<span class="material-symbols-outlined text-[16px] mx-1">chevron_right</span>
+<span class="text-primary font-bold border-b-2 border-primary pb-1 cursor-pointer transition-all ml-1 md:ml-2">Active Audits</span>
+</div>
+</li>
+</ol>
+</nav>
+</div>
+<div class="flex items-center gap-6">
+<!-- Search -->
+<div class="relative group hidden lg:block">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[18px]">search</span>
+<input class="w-64 pl-9 pr-4 py-1.5 bg-surface-container border border-border-subtle rounded text-body-md font-body-md focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary transition-all" placeholder="Search audits, clauses..." type="text"/>
+</div>
+<div class="flex items-center gap-4 text-on-surface-variant">
+<button class="hover:text-primary transition-colors">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+<button class="hover:text-primary transition-colors">
+<span class="material-symbols-outlined">help_outline</span>
+</button>
+<div class="h-8 w-8 rounded-full bg-primary-fixed-dim/30 overflow-hidden border border-border-subtle cursor-pointer shrink-0">
+<img alt="User Avatar" class="w-full h-full object-cover" data-alt="A professional headshot of a corporate auditor in a bright, modern office setting, wearing a dark blue suit jacket. The lighting is soft and natural, casting subtle highlights on their face, creating an authoritative yet approachable demeanor. High quality, corporate photography style." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBS6Okl5QN8PlcLaMny4LuxwC0aZGdRcRZGfTqm8hUNqxqrTDOcuC8h704aDc4BXDQxMH1lYoBSu2898m2DUtHWvxy5yA-aYI9sBf9aejHwRtjJnwgmlwvN21IUZ9QM69HSKma_Z8KzJKj7HPE0_IOs5UORj_I2CCFBfarrk0bLcKtdBUvMGJ6QViwMSXX8raMmc_aVgGSmVAsJFUdX34BTzauyScijjk4VAUVu5Wp9MqQt6MoKx2A6DinMAiIaPNDiljyzA2JgLQ"/>
+</div>
+</div>
+</div>
+</header>
+<!-- Main Workspace -->
+<main class="flex-1 mt-header-height overflow-y-auto p-margin-desktop bg-bg-app">
+<!-- Page Header -->
+<div class="flex justify-between items-end mb-6">
+<div>
+<h2 class="font-headline-lg text-headline-lg text-primary mb-1">Active Internal Audits</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">Manage and track ongoing compliance assessments.</p>
+</div>
+<div class="flex gap-3">
+<button class="px-4 py-2 border border-border-subtle rounded font-label-sm text-label-sm uppercase text-primary hover:bg-surface-container-lowest transition-colors flex items-center gap-2">
+<span class="material-symbols-outlined text-[16px]">filter_list</span>
+                        Filter
+                    </button>
+<button class="px-4 py-2 bg-[#2B6CB0] text-on-primary rounded font-label-sm text-label-sm uppercase hover:bg-secondary transition-colors flex items-center gap-2 shadow-sm">
+<span class="material-symbols-outlined text-[16px]">add</span>
+                        New Audit
+                    </button>
+</div>
+</div>
+<!-- Bento Grid Layout -->
+<div class="grid grid-cols-12 gap-gutter">
+<!-- Main Task List (Spans 8 cols) -->
+<div class="col-span-12 xl:col-span-8 flex flex-col gap-4">
+<!-- Audit Card 1 -->
+<div class="bg-surface border border-border-subtle rounded flex flex-col hover:border-secondary transition-colors group">
+<div class="p-5 border-b border-border-subtle flex justify-between items-start">
+<div class="flex gap-4">
+<div class="w-10 h-10 rounded bg-primary-fixed-dim/20 flex items-center justify-center text-primary shrink-0">
+<span class="material-symbols-outlined">policy</span>
+</div>
+<div>
+<div class="flex items-center gap-2 mb-1">
+<h3 class="font-headline-md text-headline-md text-primary">Q3 ISO 27001 Surveillance</h3>
+<span class="px-2 py-0.5 rounded-full bg-status-ai/10 text-status-ai font-label-sm text-label-sm border border-status-ai/20">High Priority</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant max-w-2xl">Scope: Review of access controls, data encryption standards, and physical security measures across North American data centers.</p>
+</div>
+</div>
+<button class="text-on-surface-variant hover:text-primary">
+<span class="material-symbols-outlined">more_vert</span>
+</button>
+</div>
+<div class="p-5 bg-surface-container-lowest flex flex-col gap-4">
+<!-- Progress -->
+<div>
+<div class="flex justify-between font-label-md text-label-md mb-2">
+<span class="text-on-surface-variant">Completion Status</span>
+<span class="font-bold text-primary">68%</span>
+</div>
+<div class="w-full h-1.5 bg-surface-variant rounded-full overflow-hidden">
+<div class="h-full bg-status-success rounded-full" style="width: 68%;"></div>
+</div>
+</div>
+<!-- Meta info -->
+<div class="flex items-center gap-6 text-on-surface-variant font-label-md text-label-md">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[16px]">calendar_today</span>
+                                    Due: Oct 15, 2024
+                                </div>
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[16px]">person</span>
+                                    Lead: Sarah Jenkins
+                                </div>
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[16px]">fact_check</span>
+                                    45/66 Controls Verified
+                                </div>
+</div>
+</div>
+</div>
+<!-- Audit Card 2 -->
+<div class="bg-surface border border-border-subtle rounded flex flex-col hover:border-secondary transition-colors group">
+<div class="p-5 border-b border-border-subtle flex justify-between items-start">
+<div class="flex gap-4">
+<div class="w-10 h-10 rounded bg-primary-fixed-dim/20 flex items-center justify-center text-primary shrink-0">
+<span class="material-symbols-outlined">account_balance</span>
+</div>
+<div>
+<div class="flex items-center gap-2 mb-1">
+<h3 class="font-headline-md text-headline-md text-primary">Annual GDPR Compliance Check</h3>
+<span class="px-2 py-0.5 rounded-full bg-status-warning/10 text-status-warning font-label-sm text-label-sm border border-status-warning/20">At Risk</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant max-w-2xl">Scope: Evaluation of data processing agreements, consent mechanisms, and right-to-be-forgotten procedures for EU operations.</p>
+</div>
+</div>
+<button class="text-on-surface-variant hover:text-primary">
+<span class="material-symbols-outlined">more_vert</span>
+</button>
+</div>
+<div class="p-5 bg-surface-container-lowest flex flex-col gap-4">
+<!-- Progress -->
+<div>
+<div class="flex justify-between font-label-md text-label-md mb-2">
+<span class="text-on-surface-variant">Completion Status</span>
+<span class="font-bold text-primary">32%</span>
+</div>
+<div class="w-full h-1.5 bg-surface-variant rounded-full overflow-hidden">
+<div class="h-full bg-status-warning rounded-full" style="width: 32%;"></div>
+</div>
+</div>
+<!-- Meta info -->
+<div class="flex items-center gap-6 text-on-surface-variant font-label-md text-label-md">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[16px]">calendar_today</span>
+                                    Due: Nov 01, 2024
+                                </div>
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[16px]">person</span>
+                                    Lead: Marcus Wei
+                                </div>
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[16px]">fact_check</span>
+                                    12/38 Controls Verified
+                                </div>
+</div>
+</div>
+</div>
+</div>
+<!-- Right Side Panel (Spans 4 cols) -->
+<div class="col-span-12 xl:col-span-4 flex flex-col gap-gutter">
+<!-- Quick Stats -->
+<div class="bg-surface border border-border-subtle rounded p-5">
+<h4 class="font-label-sm text-label-sm uppercase text-on-surface-variant mb-4 tracking-wider">Audit Overview</h4>
+<div class="grid grid-cols-2 gap-4">
+<div class="bg-bg-app border border-border-subtle rounded p-3 text-center">
+<span class="block font-headline-lg text-headline-lg text-primary">12</span>
+<span class="block font-label-md text-label-md text-on-surface-variant mt-1">Active Audits</span>
+</div>
+<div class="bg-bg-app border border-border-subtle rounded p-3 text-center">
+<span class="block font-headline-lg text-headline-lg text-status-warning">3</span>
+<span class="block font-label-md text-label-md text-on-surface-variant mt-1">Nearing Deadline</span>
+</div>
+<div class="bg-bg-app border border-border-subtle rounded p-3 text-center">
+<span class="block font-headline-lg text-headline-lg text-status-critical">1</span>
+<span class="block font-label-md text-label-md text-on-surface-variant mt-1">Critical Issues</span>
+</div>
+<div class="bg-bg-app border border-border-subtle rounded p-3 text-center">
+<span class="block font-headline-lg text-headline-lg text-status-success">85%</span>
+<span class="block font-label-md text-label-md text-on-surface-variant mt-1">Avg Completion</span>
+</div>
+</div>
+</div>
+<!-- Upcoming Deadlines -->
+<div class="bg-surface border border-border-subtle rounded flex flex-col flex-1">
+<div class="p-4 border-b border-border-subtle bg-surface-container-lowest">
+<h4 class="font-label-sm text-label-sm uppercase text-primary font-bold tracking-wider">Recent Activity</h4>
+</div>
+<ul class="flex-1 p-4 space-y-4">
+<li class="flex gap-3">
+<div class="mt-1 w-2 h-2 rounded-full bg-secondary shrink-0"></div>
+<div>
+<p class="font-body-md text-body-md text-on-surface">Evidence uploaded for Control AC-2.</p>
+<span class="font-label-md text-label-md text-on-surface-variant">Sarah J. • 2 hrs ago</span>
+</div>
+</li>
+<li class="flex gap-3">
+<div class="mt-1 w-2 h-2 rounded-full bg-status-warning shrink-0"></div>
+<div>
+<p class="font-body-md text-body-md text-on-surface">GDPR Audit flagged as 'At Risk' due to missing DPA documents.</p>
+<span class="font-label-md text-label-md text-on-surface-variant">System • 5 hrs ago</span>
+</div>
+</li>
+<li class="flex gap-3">
+<div class="mt-1 w-2 h-2 rounded-full bg-status-success shrink-0"></div>
+<div>
+<p class="font-body-md text-body-md text-on-surface">SOC 2 Type II final report generated.</p>
+<span class="font-label-md text-label-md text-on-surface-variant">David K. • 1 day ago</span>
+</div>
+</li>
+</ul>
+</div>
+</div>
+</div>
+</main>
+</div>
+</body></html>

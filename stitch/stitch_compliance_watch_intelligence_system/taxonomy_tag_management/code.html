@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Compliance Watch - Taxonomy Management</title>
+<!-- Material Symbols -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Google Fonts: Inter -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "on-surface-variant": "#43474e",
+                    "on-secondary-container": "#00477f",
+                    "on-secondary-fixed": "#001c38",
+                    "tertiary-container": "#4f2e00",
+                    "secondary-fixed-dim": "#a2c9ff",
+                    "error-container": "#ffdad6",
+                    "primary-fixed": "#d6e3ff",
+                    "surface-bright": "#faf9fd",
+                    "secondary": "#1960a3",
+                    "inverse-on-surface": "#f1f0f4",
+                    "surface-variant": "#e3e2e6",
+                    "tertiary": "#321b00",
+                    "surface-dim": "#dad9dd",
+                    "secondary-fixed": "#d3e4ff",
+                    "status-critical": "#E53E3E",
+                    "on-background": "#1a1c1e",
+                    "error": "#ba1a1a",
+                    "border-subtle": "#E2E8F0",
+                    "surface-container-lowest": "#ffffff",
+                    "status-warning": "#D69E2E",
+                    "surface-container-highest": "#e3e2e6",
+                    "on-secondary": "#ffffff",
+                    "inverse-primary": "#adc7f7",
+                    "primary-fixed-dim": "#adc7f7",
+                    "tertiary-fixed": "#ffddba",
+                    "outline": "#74777f",
+                    "secondary-container": "#7db6ff",
+                    "tertiary-fixed-dim": "#f2bc82",
+                    "on-primary-container": "#86a0cd",
+                    "on-error": "#ffffff",
+                    "on-secondary-fixed-variant": "#004881",
+                    "on-error-container": "#93000a",
+                    "surface-tint": "#455f88",
+                    "on-tertiary-fixed": "#2b1700",
+                    "on-tertiary-container": "#c6955e",
+                    "primary": "#002045",
+                    "on-tertiary-fixed-variant": "#633f0f",
+                    "on-surface": "#1a1c1e",
+                    "on-tertiary": "#ffffff",
+                    "bg-app": "#F7FAFC",
+                    "background": "#faf9fd",
+                    "primary-container": "#1a365d",
+                    "surface": "#faf9fd",
+                    "surface-container": "#efedf1",
+                    "status-ai": "#805AD5",
+                    "outline-variant": "#c4c6cf",
+                    "surface-container-high": "#e9e7eb",
+                    "status-success": "#38A169",
+                    "inverse-surface": "#2f3033",
+                    "surface-container-low": "#f4f3f7",
+                    "on-primary-fixed": "#001b3c",
+                    "on-primary": "#ffffff",
+                    "on-primary-fixed-variant": "#2d476f"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.125rem",
+                    "lg": "0.25rem",
+                    "xl": "0.5rem",
+                    "full": "0.75rem"
+            },
+            "spacing": {
+                    "margin-desktop": "32px",
+                    "header-height": "64px",
+                    "gutter": "24px",
+                    "sidebar-width": "240px",
+                    "margin-mobile": "16px"
+            },
+            "fontFamily": {
+                    "label-sm": ["Inter"],
+                    "body-md": ["Inter"],
+                    "headline-md": ["Inter"],
+                    "headline-lg": ["Inter"],
+                    "label-md": ["Inter"]
+            },
+            "fontSize": {
+                    "label-sm": ["11px", {"lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600"}],
+                    "body-md": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                    "headline-md": ["20px", {"lineHeight": "28px", "fontWeight": "700"}],
+                    "headline-lg": ["24px", {"lineHeight": "32px", "fontWeight": "700"}],
+                    "label-md": ["12px", {"lineHeight": "16px", "fontWeight": "400"}]
+            }
+          }
+        }
+      }
+    </script>
+<style>
+        /* Base styles to ensure consistency with design system */
+        body {
+            background-color: theme('colors.bg-app');
+            color: theme('colors.on-surface');
+        }
+
+        /* Custom scrollbar for dense data views */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: theme('colors.outline-variant');
+            border-radius: theme('borderRadius.full');
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: theme('colors.outline');
+        }
+    </style>
+</head>
+<body class="antialiased min-h-screen overflow-x-hidden">
+<!-- Shared Component: SideNavBar -->
+<nav class="bg-primary dark:bg-primary-container fixed left-0 top-0 h-full w-[240px] z-20 flex flex-col h-full py-6">
+<!-- Brand / Header -->
+<div class="px-6 mb-8 flex items-center gap-3">
+<div class="w-8 h-8 rounded bg-primary-fixed flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-primary text-xl" style="font-variation-settings: 'FILL' 1;">shield</span>
+</div>
+<div>
+<h1 class="font-headline-md text-headline-md font-bold text-on-primary truncate">Compliance Watch</h1>
+<p class="font-label-sm text-label-sm text-on-primary/70">Enterprise Platform</p>
+</div>
+</div>
+<!-- Navigation Links -->
+<ul class="flex-1 flex flex-col gap-1 px-3">
+<li>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined text-[20px]">dashboard</span>
+<span>Overview</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined text-[20px]">library_books</span>
+<span>Source Library</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined text-[20px]">difference</span>
+<span>Change Intelligence</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined text-[20px]">gavel</span>
+<span>Standard Clauses</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined text-[20px]">menu_book</span>
+<span>Knowledge Center</span>
+</a>
+</li>
+<!-- Active State: System Admin -->
+<li>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-r-lg text-on-primary bg-primary-fixed-dim/20 font-bold border-l-4 border-secondary-container transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">settings_suggest</span>
+<span>System Admin</span>
+</a>
+</li>
+</ul>
+</nav>
+<!-- Shared Component: TopNavBar -->
+<header class="bg-surface dark:bg-surface-container-lowest fixed top-0 right-0 left-[240px] h-header-height z-10 border-b border-border-subtle dark:border-outline-variant flex justify-between items-center px-margin-desktop h-full w-[calc(100%-240px)]">
+<!-- Left: Search & Breadcrumbs -->
+<div class="flex items-center gap-6 h-full">
+<!-- Global Search (on_left as per JSON) -->
+<div class="relative w-64 group">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[18px]">search</span>
+<input class="w-full pl-9 pr-3 py-1.5 bg-surface-container-low border border-border-subtle rounded text-body-md font-body-md text-on-surface focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary transition-all" placeholder="Search entity, ID, or clause..." type="text"/>
+</div>
+<!-- Vertical Divider -->
+<div class="h-6 w-px bg-border-subtle"></div>
+<!-- Breadcrumbs -->
+<nav class="flex items-center gap-2 h-full">
+<a class="text-on-surface-variant font-label-md hover:text-primary dark:hover:text-on-primary-container cursor-pointer transition-all flex items-center h-full" href="#">System Admin</a>
+<span class="material-symbols-outlined text-on-surface-variant text-[16px]">chevron_right</span>
+<span class="text-primary font-bold border-b-2 border-primary h-full flex items-center mt-[2px]">Taxonomy</span>
+</nav>
+</div>
+<!-- Right: Actions & Profile -->
+<div class="flex items-center gap-4">
+<button class="w-8 h-8 flex items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container hover:text-primary transition-all">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+<button class="w-8 h-8 flex items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container hover:text-primary transition-all">
+<span class="material-symbols-outlined">help_outline</span>
+</button>
+<div class="h-8 w-8 rounded-full border border-border-subtle overflow-hidden ml-2 cursor-pointer">
+<img alt="User Avatar" class="w-full h-full object-cover" data-alt="A professional headshot of a corporate compliance officer in a modern, brightly lit office environment. The lighting is soft and neutral, conveying trust and authority within a corporate setting." src="https://lh3.googleusercontent.com/aida-public/AB6AXuD3moh00G8A37CCPq7FYZ_atYnJjvna2JzA-wC0r8CVJTeWHZPSiW9U0f2CKGrEK5_3CW9lCPkYoRFtF09flqzgL_n-xE8ZORtNZ8NPZoEIltXyYWhhyjDkoSYUoD2NPOjwm2bmj8Oiz-RT8EEXzOAL8xg5mLkEqR11lgPUr76uRzSZKYt-lXw2WvJyCFg1qOtfWI4P5dK8n117-Pf5aE9TBlv3Qa3fSlgTeBN2MBt42-WGs-wSgCHqVEJdj-ixmLIPVxvLVqmmjw"/>
+</div>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="ml-[240px] pt-[64px] min-h-screen p-gutter">
+<!-- Page Header -->
+<div class="flex justify-between items-end mb-6">
+<div>
+<h2 class="font-headline-lg text-headline-lg text-on-surface mb-1">Global Taxonomy Management</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">Configure and version structural dimensions for tagging and reporting.</p>
+</div>
+<div class="flex items-center gap-3">
+<div class="flex items-center gap-2 bg-surface-container-lowest border border-border-subtle px-3 py-1.5 rounded-lg text-body-md font-body-md">
+<span class="w-2 h-2 rounded-full bg-status-success"></span>
+<span class="text-on-surface font-semibold">v4.2.0 (Active)</span>
+<span class="material-symbols-outlined text-on-surface-variant text-[18px] cursor-pointer hover:text-on-surface">arrow_drop_down</span>
+</div>
+<button class="px-4 py-1.5 border border-border-subtle rounded-lg text-body-md font-body-md text-on-surface-variant hover:bg-surface-container transition-colors flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px]">history</span>
+                    View History
+                </button>
+<button class="px-4 py-1.5 bg-secondary text-on-secondary rounded-lg text-body-md font-body-md font-semibold hover:bg-primary transition-colors flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px]">publish</span>
+                    Create Draft
+                </button>
+</div>
+</div>
+<!-- 12-Column Grid Layout -->
+<div class="grid grid-cols-12 gap-gutter">
+<!-- Left Panel: Taxonomy Dimensions (Col 1-3) -->
+<div class="col-span-3 flex flex-col gap-4">
+<!-- Dimension Selector Card -->
+<div class="bg-surface-container-lowest border border-border-subtle rounded-xl overflow-hidden flex flex-col">
+<div class="px-4 py-3 bg-surface-container-low border-b border-border-subtle">
+<h3 class="font-label-md text-label-md font-bold uppercase tracking-wider text-on-surface-variant">Taxonomy Dimensions</h3>
+</div>
+<div class="flex flex-col py-2">
+<!-- Active Item -->
+<button class="flex items-center justify-between px-4 py-2.5 bg-primary-fixed/30 border-l-4 border-secondary text-left group">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-secondary text-[20px]" style="font-variation-settings: 'FILL' 1;">public</span>
+<span class="font-body-md text-body-md font-semibold text-on-surface">Jurisdictions</span>
+</div>
+<span class="text-xs bg-surface-container text-on-surface-variant px-2 py-0.5 rounded font-label-sm">24 Nodes</span>
+</button>
+<button class="flex items-center justify-between px-4 py-2.5 hover:bg-surface-container-low text-left border-l-4 border-transparent group transition-colors">
+<div class="flex items-center gap-3 text-on-surface-variant group-hover:text-on-surface">
+<span class="material-symbols-outlined text-[20px]">account_balance</span>
+<span class="font-body-md text-body-md">Regulatory Areas</span>
+</div>
+<span class="text-xs bg-surface-container text-on-surface-variant px-2 py-0.5 rounded font-label-sm">156 Nodes</span>
+</button>
+<button class="flex items-center justify-between px-4 py-2.5 hover:bg-surface-container-low text-left border-l-4 border-transparent group transition-colors">
+<div class="flex items-center gap-3 text-on-surface-variant group-hover:text-on-surface">
+<span class="material-symbols-outlined text-[20px]">sell</span>
+<span class="font-body-md text-body-md">Product Tags</span>
+</div>
+<span class="text-xs bg-surface-container text-on-surface-variant px-2 py-0.5 rounded font-label-sm">89 Nodes</span>
+</button>
+<button class="flex items-center justify-between px-4 py-2.5 hover:bg-surface-container-low text-left border-l-4 border-transparent group transition-colors">
+<div class="flex items-center gap-3 text-on-surface-variant group-hover:text-on-surface">
+<span class="material-symbols-outlined text-[20px]">warning</span>
+<span class="font-body-md text-body-md">Change Severities</span>
+</div>
+<span class="text-xs bg-surface-container text-on-surface-variant px-2 py-0.5 rounded font-label-sm">4 Nodes</span>
+</button>
+</div>
+</div>
+<!-- Structure Health Card -->
+<div class="bg-surface-container-lowest border border-border-subtle rounded-xl p-4">
+<h3 class="font-label-md text-label-md font-bold uppercase tracking-wider text-on-surface-variant mb-4">Structure Health</h3>
+<div class="space-y-4">
+<div>
+<div class="flex justify-between text-body-md font-body-md mb-1">
+<span class="text-on-surface-variant">Orphaned Nodes</span>
+<span class="text-on-surface font-semibold">0</span>
+</div>
+<div class="w-full bg-surface-container h-1.5 rounded-full overflow-hidden">
+<div class="bg-status-success h-full" style="width: 100%"></div>
+</div>
+</div>
+<div>
+<div class="flex justify-between text-body-md font-body-md mb-1">
+<span class="text-on-surface-variant">Mapping Coverage</span>
+<span class="text-on-surface font-semibold">92%</span>
+</div>
+<div class="w-full bg-surface-container h-1.5 rounded-full overflow-hidden">
+<div class="bg-status-warning h-full" style="width: 92%"></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Right Panel: Tree Editor (Col 4-12) -->
+<div class="col-span-9 flex flex-col gap-4 h-[calc(100vh-140px)]">
+<div class="bg-surface-container-lowest border border-border-subtle rounded-xl flex flex-col flex-1 overflow-hidden shadow-sm">
+<!-- Toolbar -->
+<div class="px-4 py-3 border-b border-border-subtle flex justify-between items-center bg-surface-container-lowest">
+<div class="flex items-center gap-3">
+<div class="relative">
+<span class="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-on-surface-variant text-[16px]">filter_list</span>
+<input class="pl-8 pr-3 py-1 text-body-md font-body-md border border-border-subtle rounded bg-surface focus:outline-none focus:border-secondary w-48" placeholder="Filter nodes..." type="text"/>
+</div>
+<button class="text-on-surface-variant hover:text-on-surface transition-colors flex items-center gap-1 text-label-md font-label-md">
+<span class="material-symbols-outlined text-[16px]">unfold_more</span> Expand All
+                            </button>
+</div>
+<button class="px-3 py-1.5 border border-border-subtle rounded text-body-md font-body-md text-on-surface font-semibold hover:bg-surface-container transition-colors flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px]">add</span>
+                            Add Root Node
+                        </button>
+</div>
+<!-- Header Row for Tree Data -->
+<div class="grid grid-cols-12 gap-4 px-4 py-2 border-b border-border-subtle bg-surface-container-low">
+<div class="col-span-6 font-label-md text-label-md font-bold uppercase text-on-surface-variant">Hierarchy Level / Name</div>
+<div class="col-span-2 font-label-md text-label-md font-bold uppercase text-on-surface-variant">ISO Code</div>
+<div class="col-span-2 font-label-md text-label-md font-bold uppercase text-on-surface-variant text-right">Associated Rules</div>
+<div class="col-span-2 font-label-md text-label-md font-bold uppercase text-on-surface-variant text-right">Actions</div>
+</div>
+<!-- Tree Content (Scrollable) -->
+<div class="flex-1 overflow-y-auto">
+<!-- Root Node: Global -->
+<div class="group flex flex-col border-b border-border-subtle last:border-0 hover:bg-surface-container-low transition-colors">
+<div class="grid grid-cols-12 gap-4 px-4 py-2.5 items-center">
+<div class="col-span-6 flex items-center gap-2">
+<button class="w-5 h-5 flex items-center justify-center text-on-surface-variant hover:bg-surface-container rounded transition-colors">
+<span class="material-symbols-outlined text-[18px]">expand_more</span>
+</button>
+<span class="material-symbols-outlined text-on-surface-variant text-[18px]">language</span>
+<span class="font-body-md text-body-md font-semibold text-on-surface">Global</span>
+</div>
+<div class="col-span-2 font-body-md text-body-md text-on-surface-variant font-mono text-sm">GLB</div>
+<div class="col-span-2 text-right">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-surface-container text-on-surface-variant">1,204</span>
+</div>
+<div class="col-span-2 flex justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+<button class="p-1 text-on-surface-variant hover:text-secondary rounded hover:bg-secondary-fixed/50" title="Add Child">
+<span class="material-symbols-outlined text-[18px]">add_circle</span>
+</button>
+<button class="p-1 text-on-surface-variant hover:text-primary rounded hover:bg-surface-container" title="Edit">
+<span class="material-symbols-outlined text-[18px]">edit</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Level 1: North America -->
+<div class="group flex flex-col border-b border-border-subtle last:border-0 hover:bg-surface-container-low transition-colors">
+<div class="grid grid-cols-12 gap-4 px-4 py-2.5 items-center pl-8 relative">
+<!-- Tree connecting line -->
+<div class="absolute left-[22px] top-0 bottom-0 w-px bg-border-subtle"></div>
+<div class="absolute left-[22px] top-1/2 w-3 h-px bg-border-subtle"></div>
+<div class="col-span-6 flex items-center gap-2">
+<button class="w-5 h-5 flex items-center justify-center text-on-surface-variant hover:bg-surface-container rounded transition-colors z-10 bg-surface-container-lowest">
+<span class="material-symbols-outlined text-[18px]">expand_more</span>
+</button>
+<span class="material-symbols-outlined text-on-surface-variant text-[18px]">folder</span>
+<span class="font-body-md text-body-md font-semibold text-on-surface">North America</span>
+</div>
+<div class="col-span-2 font-body-md text-body-md text-on-surface-variant font-mono text-sm">NA</div>
+<div class="col-span-2 text-right">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-surface-container text-on-surface-variant">450</span>
+</div>
+<div class="col-span-2 flex justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+<button class="p-1 text-on-surface-variant hover:text-secondary rounded hover:bg-secondary-fixed/50" title="Add Child">
+<span class="material-symbols-outlined text-[18px]">add_circle</span>
+</button>
+<button class="p-1 text-on-surface-variant hover:text-primary rounded hover:bg-surface-container" title="Edit">
+<span class="material-symbols-outlined text-[18px]">edit</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Level 2: United States -->
+<div class="group flex flex-col border-b border-border-subtle last:border-0 hover:bg-surface-container-low transition-colors bg-primary-fixed-dim/5">
+<div class="grid grid-cols-12 gap-4 px-4 py-2.5 items-center pl-[52px] relative">
+<!-- Tree connecting lines -->
+<div class="absolute left-[22px] top-0 bottom-0 w-px bg-border-subtle"></div>
+<div class="absolute left-[42px] top-0 bottom-0 w-px bg-border-subtle"></div>
+<div class="absolute left-[42px] top-1/2 w-3 h-px bg-border-subtle"></div>
+<div class="col-span-6 flex items-center gap-2">
+<button class="w-5 h-5 flex items-center justify-center text-on-surface-variant hover:bg-surface-container rounded transition-colors z-10 bg-surface-container-lowest">
+<span class="material-symbols-outlined text-[18px]">expand_more</span>
+</button>
+<span class="material-symbols-outlined text-secondary text-[18px]" style="font-variation-settings: 'FILL' 1;">location_on</span>
+<span class="font-body-md text-body-md text-on-surface">United States</span>
+</div>
+<div class="col-span-2 font-body-md text-body-md text-on-surface-variant font-mono text-sm">US</div>
+<div class="col-span-2 text-right">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-surface-container text-on-surface-variant">380</span>
+</div>
+<div class="col-span-2 flex justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+<button class="p-1 text-on-surface-variant hover:text-secondary rounded hover:bg-secondary-fixed/50" title="Add Child">
+<span class="material-symbols-outlined text-[18px]">add_circle</span>
+</button>
+<button class="p-1 text-on-surface-variant hover:text-primary rounded hover:bg-surface-container" title="Edit">
+<span class="material-symbols-outlined text-[18px]">edit</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Level 3: Federal -->
+<div class="group flex flex-col border-b border-border-subtle last:border-0 hover:bg-surface-container-low transition-colors">
+<div class="grid grid-cols-12 gap-4 px-4 py-2.5 items-center pl-[76px] relative">
+<!-- Tree connecting lines -->
+<div class="absolute left-[22px] top-0 bottom-0 w-px bg-border-subtle"></div>
+<div class="absolute left-[42px] top-0 bottom-0 w-px bg-border-subtle"></div>
+<div class="absolute left-[66px] top-0 bottom-0 w-px bg-border-subtle"></div>
+<div class="absolute left-[66px] top-1/2 w-3 h-px bg-border-subtle"></div>
+<div class="col-span-6 flex items-center gap-2">
+<div class="w-5 h-5"></div> <!-- Spacer for no children -->
+<span class="material-symbols-outlined text-outline text-[18px]">description</span>
+<span class="font-body-md text-body-md text-on-surface">Federal (US)</span>
+</div>
+<div class="col-span-2 font-body-md text-body-md text-on-surface-variant font-mono text-sm">US-FED</div>
+<div class="col-span-2 text-right">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-surface-container text-on-surface-variant">210</span>
+</div>
+<div class="col-span-2 flex justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+<button class="p-1 text-on-surface-variant hover:text-primary rounded hover:bg-surface-container" title="Edit">
+<span class="material-symbols-outlined text-[18px]">edit</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Level 3: California -->
+<div class="group flex flex-col border-b border-border-subtle last:border-0 hover:bg-surface-container-low transition-colors">
+<div class="grid grid-cols-12 gap-4 px-4 py-2.5 items-center pl-[76px] relative">
+<!-- Tree connecting lines -->
+<div class="absolute left-[22px] top-0 bottom-0 w-px bg-border-subtle"></div>
+<div class="absolute left-[42px] top-0 bottom-0 w-px bg-border-subtle"></div>
+<div class="absolute left-[66px] top-0 bottom-1/2 w-px bg-border-subtle"></div> <!-- Last child, stop line half way -->
+<div class="absolute left-[66px] top-1/2 w-3 h-px bg-border-subtle"></div>
+<div class="col-span-6 flex items-center gap-2">
+<div class="w-5 h-5"></div>
+<span class="material-symbols-outlined text-outline text-[18px]">description</span>
+<span class="font-body-md text-body-md text-on-surface">California</span>
+</div>
+<div class="col-span-2 font-body-md text-body-md text-on-surface-variant font-mono text-sm">US-CA</div>
+<div class="col-span-2 text-right">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-surface-container text-on-surface-variant">170</span>
+</div>
+<div class="col-span-2 flex justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+<button class="p-1 text-on-surface-variant hover:text-primary rounded hover:bg-surface-container" title="Edit">
+<span class="material-symbols-outlined text-[18px]">edit</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Level 2: Canada -->
+<div class="group flex flex-col border-b border-border-subtle last:border-0 hover:bg-surface-container-low transition-colors">
+<div class="grid grid-cols-12 gap-4 px-4 py-2.5 items-center pl-[52px] relative">
+<!-- Tree connecting lines -->
+<div class="absolute left-[22px] top-0 bottom-0 w-px bg-border-subtle"></div>
+<div class="absolute left-[42px] top-0 bottom-1/2 w-px bg-border-subtle"></div>
+<div class="absolute left-[42px] top-1/2 w-3 h-px bg-border-subtle"></div>
+<div class="col-span-6 flex items-center gap-2">
+<button class="w-5 h-5 flex items-center justify-center text-on-surface-variant hover:bg-surface-container rounded transition-colors z-10 bg-surface-container-lowest">
+<span class="material-symbols-outlined text-[18px]">chevron_right</span>
+</button>
+<span class="material-symbols-outlined text-on-surface-variant text-[18px]">location_on</span>
+<span class="font-body-md text-body-md text-on-surface">Canada</span>
+</div>
+<div class="col-span-2 font-body-md text-body-md text-on-surface-variant font-mono text-sm">CA</div>
+<div class="col-span-2 text-right">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-surface-container text-on-surface-variant">70</span>
+</div>
+<div class="col-span-2 flex justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+<button class="p-1 text-on-surface-variant hover:text-secondary rounded hover:bg-secondary-fixed/50" title="Add Child">
+<span class="material-symbols-outlined text-[18px]">add_circle</span>
+</button>
+<button class="p-1 text-on-surface-variant hover:text-primary rounded hover:bg-surface-container" title="Edit">
+<span class="material-symbols-outlined text-[18px]">edit</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+</body></html>

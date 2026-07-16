@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Compliance Watch - Risk Heatmap</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "secondary-fixed": "#d3e4ff",
+                        "surface-variant": "#e3e2e6",
+                        "on-primary-fixed-variant": "#2d476f",
+                        "tertiary-fixed-dim": "#f2bc82",
+                        "on-primary-container": "#86a0cd",
+                        "on-primary-fixed": "#001b3c",
+                        "background": "#faf9fd",
+                        "error-container": "#ffdad6",
+                        "surface-container": "#efedf1",
+                        "secondary-fixed-dim": "#a2c9ff",
+                        "status-ai": "#805AD5",
+                        "on-tertiary": "#ffffff",
+                        "outline-variant": "#c4c6cf",
+                        "status-warning": "#D69E2E",
+                        "surface-dim": "#dad9dd",
+                        "on-secondary-fixed-variant": "#004881",
+                        "primary-fixed": "#d6e3ff",
+                        "primary-container": "#1a365d",
+                        "outline": "#74777f",
+                        "primary": "#002045",
+                        "on-tertiary-container": "#c6955e",
+                        "on-surface": "#1a1c1e",
+                        "on-surface-variant": "#43474e",
+                        "surface-tint": "#455f88",
+                        "on-error-container": "#93000a",
+                        "surface-container-highest": "#e3e2e6",
+                        "surface-container-low": "#f4f3f7",
+                        "primary-fixed-dim": "#adc7f7",
+                        "on-secondary-container": "#00477f",
+                        "status-critical": "#E53E3E",
+                        "on-error": "#ffffff",
+                        "tertiary": "#321b00",
+                        "inverse-surface": "#2f3033",
+                        "border-subtle": "#E2E8F0",
+                        "on-tertiary-fixed-variant": "#633f0f",
+                        "tertiary-container": "#4f2e00",
+                        "on-secondary-fixed": "#001c38",
+                        "secondary-container": "#7db6ff",
+                        "on-background": "#1a1c1e",
+                        "inverse-primary": "#adc7f7",
+                        "bg-app": "#F7FAFC",
+                        "on-tertiary-fixed": "#2b1700",
+                        "secondary": "#1960a3",
+                        "surface": "#faf9fd",
+                        "error": "#ba1a1a",
+                        "surface-container-high": "#e9e7eb",
+                        "on-primary": "#ffffff",
+                        "inverse-on-surface": "#f1f0f4",
+                        "on-secondary": "#ffffff",
+                        "tertiary-fixed": "#ffddba",
+                        "status-success": "#38A169",
+                        "surface-container-lowest": "#ffffff",
+                        "surface-bright": "#faf9fd"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                    "spacing": {
+                        "margin-desktop": "32px",
+                        "margin-mobile": "16px",
+                        "gutter": "24px",
+                        "sidebar-width": "240px",
+                        "header-height": "64px"
+                    },
+                    "fontFamily": {
+                        "label-sm": ["Inter"],
+                        "label-md": ["Inter"],
+                        "headline-md": ["Inter"],
+                        "body-md": ["Inter"],
+                        "headline-lg": ["Inter"]
+                    },
+                    "fontSize": {
+                        "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+                        "label-md": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+                        "headline-md": ["20px", { "lineHeight": "28px", "fontWeight": "700" }],
+                        "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+                        "headline-lg": ["24px", { "lineHeight": "32px", "fontWeight": "700" }]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        .heatmap-cell {
+            transition: transform 0.1s ease-in-out, box-shadow 0.1s ease-in-out;
+        }
+        .heatmap-cell:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            z-index: 10;
+        }
+
+        /* Custom scrollbar for data tables/matrices */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #c1c1c1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #a8a8a8;
+        }
+    </style>
+</head>
+<body class="bg-bg-app text-on-surface font-body-md min-h-screen overflow-x-hidden flex">
+<!-- SideNavBar -->
+<nav class="fixed left-0 top-0 h-full w-[240px] bg-primary dark:bg-primary-container text-on-primary dark:text-on-primary-container flex flex-col py-6 z-50">
+<div class="px-6 mb-8 flex items-center gap-3">
+<div class="w-8 h-8 rounded bg-on-primary flex items-center justify-center text-primary">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">shield</span>
+</div>
+<div>
+<h1 class="font-headline-md text-headline-md font-bold text-on-primary leading-tight">Compliance Watch</h1>
+<p class="font-label-sm text-label-sm text-on-primary/70">Enterprise Platform</p>
+</div>
+</div>
+<div class="flex-1 overflow-y-auto">
+<ul class="space-y-1">
+<li>
+<a class="flex items-center gap-3 px-6 py-3 text-on-primary bg-primary-fixed-dim/20 font-bold border-l-4 border-secondary-container transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined">dashboard</span>
+<span class="font-label-md text-label-md">Overview</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-6 py-3 border-l-4 border-transparent text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined">library_books</span>
+<span class="font-label-md text-label-md">Source Library</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-6 py-3 border-l-4 border-transparent text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined">difference</span>
+<span class="font-label-md text-label-md">Change Intelligence</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-6 py-3 border-l-4 border-transparent text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined">gavel</span>
+<span class="font-label-md text-label-md">Standard Clauses</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-6 py-3 border-l-4 border-transparent text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined">menu_book</span>
+<span class="font-label-md text-label-md">Knowledge Center</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-6 py-3 border-l-4 border-transparent text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined">settings_suggest</span>
+<span class="font-label-md text-label-md">System Admin</span>
+</a>
+</li>
+</ul>
+</div>
+<div class="mt-auto px-6 pt-4 border-t border-on-primary/10">
+<div class="flex items-center gap-3">
+<img class="w-8 h-8 rounded-full object-cover" data-alt="A professional headshot of a corporate compliance officer in a modern office setting. The lighting is bright and clean, typical of a professional corporate environment. The image serves as a subtle user avatar in a dark navy sidebar." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBUeahmAyojwDvMam4Yzhs5V8Bkp22aBvFp1EmfY_QCS-K1-JmUxT4LfP6UNflpKzMY5zwS96RE-79ElcRxj6iX3xwKsT12YBIcm3Gq0uRI-SCn2KSxv2Qm8RaxBiQJ29bmLl4K3gGveE7DhYxdctDDSnuUJVZQmxhutXhoKQSM19MxVGiwLT4xM0V5-qu8O1wVsMcSSOqOr0S_lmxRva01LpGPgKt0xr6W7Vp5zz7WAqTNU6rLPqCnBFcWKVCXVtZYFEscjVTfSw"/>
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm text-on-primary">J. Doe</span>
+<span class="font-label-sm text-label-sm text-on-primary/70 opacity-75">Global Risk Dir.</span>
+</div>
+</div>
+</div>
+</nav>
+<!-- Main Content Area -->
+<div class="flex-1 ml-[240px] flex flex-col min-h-screen">
+<!-- TopNavBar -->
+<header class="fixed top-0 right-0 left-[240px] h-header-height bg-surface dark:bg-surface-container-lowest border-b border-border-subtle dark:border-outline-variant flex justify-between items-center px-margin-desktop z-40">
+<div class="flex items-center gap-4">
+<div class="flex items-center text-on-surface-variant font-body-md text-body-md">
+<span class="hover:text-primary dark:hover:text-on-primary-container cursor-pointer transition-all">Overview</span>
+<span class="material-symbols-outlined mx-2 text-[16px]">chevron_right</span>
+<span class="text-primary font-bold border-b-2 border-primary pb-1">Risk Heatmap</span>
+</div>
+</div>
+<div class="flex items-center gap-6">
+<!-- Search -->
+<div class="relative hidden lg:block w-64">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[18px]">search</span>
+<input class="w-full pl-9 pr-3 py-1.5 bg-surface-container-low border border-border-subtle rounded text-body-md font-body-md focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary transition-all" placeholder="Search jurisdictions, products..." type="text"/>
+</div>
+<div class="flex items-center gap-3 text-on-surface-variant">
+<button class="w-8 h-8 flex items-center justify-center rounded hover:bg-surface-container transition-colors relative">
+<span class="material-symbols-outlined text-[20px]">notifications</span>
+<span class="absolute top-1.5 right-1.5 w-2 h-2 bg-status-critical rounded-full border border-surface"></span>
+</button>
+<button class="w-8 h-8 flex items-center justify-center rounded hover:bg-surface-container transition-colors">
+<span class="material-symbols-outlined text-[20px]">help_outline</span>
+</button>
+</div>
+</div>
+</header>
+<!-- Page Canvas -->
+<main class="flex-1 mt-header-height p-margin-desktop bg-bg-app">
+<div class="flex justify-between items-end mb-6">
+<div>
+<h2 class="font-headline-lg text-headline-lg text-on-surface">Compliance Risk Heatmap</h2>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">Cross-jurisdictional risk assessment by product line.</p>
+</div>
+<div class="flex gap-3">
+<button class="flex items-center gap-2 px-4 py-2 border border-border-subtle rounded bg-surface hover:bg-surface-container-low text-primary font-label-md text-label-md transition-colors shadow-sm">
+<span class="material-symbols-outlined text-[18px]">download</span>
+                        Export Report
+                    </button>
+<button class="flex items-center gap-2 px-4 py-2 bg-secondary text-on-secondary rounded hover:bg-primary transition-colors shadow-sm font-label-md text-label-md">
+<span class="material-symbols-outlined text-[18px]">add</span>
+                        New Assessment
+                    </button>
+</div>
+</div>
+<!-- Dashboard Layout Grid -->
+<div class="grid grid-cols-1 xl:grid-cols-12 gap-gutter items-start">
+<!-- Filter Sidebar (Left) -->
+<div class="xl:col-span-3 space-y-6">
+<!-- Filters Card -->
+<div class="bg-surface border border-border-subtle rounded-lg p-5 shadow-sm">
+<div class="flex items-center justify-between mb-4 pb-3 border-b border-border-subtle">
+<h3 class="font-headline-md text-[16px] leading-[24px] font-bold text-on-surface flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px]">filter_list</span>
+                                Matrix Filters
+                            </h3>
+<button class="text-secondary text-label-md font-label-md hover:underline">Reset</button>
+</div>
+<!-- Probability Filter -->
+<div class="mb-5">
+<label class="block font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider mb-2">Probability (Y-Axis)</label>
+<div class="space-y-2">
+<label class="flex items-center gap-2 cursor-pointer">
+<input checked="" class="rounded border-border-subtle text-secondary focus:ring-secondary w-4 h-4" type="checkbox"/>
+<span class="font-body-md text-body-md">High (&gt;75%)</span>
+</label>
+<label class="flex items-center gap-2 cursor-pointer">
+<input checked="" class="rounded border-border-subtle text-secondary focus:ring-secondary w-4 h-4" type="checkbox"/>
+<span class="font-body-md text-body-md">Medium (25-75%)</span>
+</label>
+<label class="flex items-center gap-2 cursor-pointer">
+<input checked="" class="rounded border-border-subtle text-secondary focus:ring-secondary w-4 h-4" type="checkbox"/>
+<span class="font-body-md text-body-md">Low (&lt;25%)</span>
+</label>
+</div>
+</div>
+<!-- Impact Filter -->
+<div class="mb-5">
+<label class="block font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider mb-2">Impact (X-Axis)</label>
+<div class="space-y-2">
+<label class="flex items-center gap-2 cursor-pointer">
+<input checked="" class="rounded border-border-subtle text-secondary focus:ring-secondary w-4 h-4" type="checkbox"/>
+<span class="font-body-md text-body-md">Critical (Tier 1)</span>
+</label>
+<label class="flex items-center gap-2 cursor-pointer">
+<input checked="" class="rounded border-border-subtle text-secondary focus:ring-secondary w-4 h-4" type="checkbox"/>
+<span class="font-body-md text-body-md">Significant (Tier 2)</span>
+</label>
+<label class="flex items-center gap-2 cursor-pointer">
+<input checked="" class="rounded border-border-subtle text-secondary focus:ring-secondary w-4 h-4" type="checkbox"/>
+<span class="font-body-md text-body-md">Moderate (Tier 3)</span>
+</label>
+</div>
+</div>
+<!-- Regulatory Body -->
+<div>
+<label class="block font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider mb-2">Regulatory Body</label>
+<select class="w-full border-border-subtle rounded bg-surface-container-lowest text-body-md font-body-md focus:border-secondary focus:ring-1 focus:ring-secondary">
+<option>All Regulators</option>
+<option>SEC (US)</option>
+<option>FCA (UK)</option>
+<option>ESMA (EU)</option>
+<option>MAS (SG)</option>
+</select>
+</div>
+</div>
+<!-- Summary Stats Mini Card -->
+<div class="bg-surface border border-border-subtle rounded-lg p-5 shadow-sm">
+<h3 class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider mb-4">Risk Distribution</h3>
+<div class="space-y-3">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<div class="w-3 h-3 rounded-sm bg-status-critical"></div>
+<span class="font-body-md text-body-md">High Risk</span>
+</div>
+<span class="font-label-md text-label-md font-bold">12</span>
+</div>
+<div class="w-full bg-surface-container rounded-full h-1.5">
+<div class="bg-status-critical h-1.5 rounded-full" style="width: 15%"></div>
+</div>
+<div class="flex items-center justify-between pt-2">
+<div class="flex items-center gap-2">
+<div class="w-3 h-3 rounded-sm bg-status-warning"></div>
+<span class="font-body-md text-body-md">Medium Risk</span>
+</div>
+<span class="font-label-md text-label-md font-bold">34</span>
+</div>
+<div class="w-full bg-surface-container rounded-full h-1.5">
+<div class="bg-status-warning h-1.5 rounded-full" style="width: 45%"></div>
+</div>
+<div class="flex items-center justify-between pt-2">
+<div class="flex items-center gap-2">
+<div class="w-3 h-3 rounded-sm bg-status-success"></div>
+<span class="font-body-md text-body-md">Low Risk</span>
+</div>
+<span class="font-label-md text-label-md font-bold">42</span>
+</div>
+<div class="w-full bg-surface-container rounded-full h-1.5">
+<div class="bg-status-success h-1.5 rounded-full" style="width: 60%"></div>
+</div>
+</div>
+</div>
+</div>
+<!-- Heatmap Main Area (Right) -->
+<div class="xl:col-span-9 bg-surface border border-border-subtle rounded-lg shadow-sm flex flex-col h-[700px]">
+<div class="p-4 border-b border-border-subtle flex justify-between items-center bg-surface-bright">
+<div class="flex items-center gap-4">
+<h3 class="font-headline-md text-[16px] leading-[24px] font-bold text-on-surface">Global Matrix View</h3>
+<div class="flex items-center gap-2 text-label-md font-label-md text-on-surface-variant bg-surface-container-low px-2 py-1 rounded border border-border-subtle">
+<span class="material-symbols-outlined text-[16px]">info</span>
+                                Y: Jurisdiction | X: Product Line
+                            </div>
+</div>
+<div class="flex gap-2">
+<button class="p-1.5 text-on-surface-variant hover:bg-surface-container rounded transition-colors" title="Zoom In">
+<span class="material-symbols-outlined text-[20px]">zoom_in</span>
+</button>
+<button class="p-1.5 text-on-surface-variant hover:bg-surface-container rounded transition-colors" title="Zoom Out">
+<span class="material-symbols-outlined text-[20px]">zoom_out</span>
+</button>
+</div>
+</div>
+<!-- The Matrix Container -->
+<div class="flex-1 overflow-auto p-4 relative">
+<!-- Matrix Grid Structure -->
+<div class="min-w-[800px]">
+<!-- Header Row (Product Lines) -->
+<div class="flex mb-2">
+<!-- Top Left Empty Corner -->
+<div class="w-40 flex-shrink-0"></div>
+<!-- Columns -->
+<div class="flex-1 grid grid-cols-6 gap-1">
+<div class="font-label-sm text-label-sm text-center text-on-surface-variant p-2 border-b border-border-subtle uppercase truncate" title="Equities Trading">Equities</div>
+<div class="font-label-sm text-label-sm text-center text-on-surface-variant p-2 border-b border-border-subtle uppercase truncate" title="Fixed Income">Fixed Inc.</div>
+<div class="font-label-sm text-label-sm text-center text-on-surface-variant p-2 border-b border-border-subtle uppercase truncate" title="Derivatives">Derivatives</div>
+<div class="font-label-sm text-label-sm text-center text-on-surface-variant p-2 border-b border-border-subtle uppercase truncate" title="Retail Banking">Retail</div>
+<div class="font-label-sm text-label-sm text-center text-on-surface-variant p-2 border-b border-border-subtle uppercase truncate" title="Wealth Management">Wealth</div>
+<div class="font-label-sm text-label-sm text-center text-on-surface-variant p-2 border-b border-border-subtle uppercase truncate" title="Digital Assets">Crypto</div>
+</div>
+</div>
+<!-- Row 1: North America -->
+<div class="flex mb-1 group">
+<div class="w-40 flex-shrink-0 flex items-center pr-4 border-r border-border-subtle">
+<span class="font-label-md text-label-md font-bold text-on-surface truncate">North America</span>
+</div>
+<div class="flex-1 grid grid-cols-6 gap-1 pl-1">
+<div class="heatmap-cell bg-status-success/20 border border-status-success/30 rounded p-2 h-16 flex flex-col justify-center items-center cursor-pointer relative group/cell">
+<span class="font-label-md font-bold text-status-success">1.2</span>
+</div>
+<div class="heatmap-cell bg-status-warning/20 border border-status-warning/30 rounded p-2 h-16 flex flex-col justify-center items-center cursor-pointer">
+<span class="font-label-md font-bold text-status-warning">3.4</span>
+</div>
+<div class="heatmap-cell bg-status-critical/20 border border-status-critical/30 rounded p-2 h-16 flex flex-col justify-center items-center cursor-pointer">
+<span class="font-label-md font-bold text-status-critical">4.8</span>
+</div>
+<div class="heatmap-cell bg-status-success/20 border border-status-success/30 rounded p-2 h-16 flex flex-col justify-center items-center cursor-pointer">
+<span class="font-label-md font-bold text-status-success">1.8</span>
+</div>
+<div class="heatmap-cell bg-status-warning/20 border border-status-warning/30 rounded p-2 h-16 flex flex-col justify-center items-center cursor-pointer">
+<span class="font-label-md font-bold text-status-warning">2.9</span>
+</div>
+<div class="heatmap-cell bg-status-critical/30 border border-status-critical/50 rounded p-2 h-16 flex flex-col justify-center items-center cursor-pointer">
+<span class="font-label-md font-bold text-status-critical">4.9</span>
+</div>
+</div>
+</div>
+<!-- Row 2: European Union -->
+<div class="flex mb-1 group">
+<div class="w-40 flex-shrink-0 flex items-center pr-4 border-r border-border-subtle">
+<span class="font-label-md text-label-md font-bold text-on-surface truncate">European Union</span>
+</div>
+<div class="flex-1 grid grid-cols-6 gap-1 pl-1">
+<div class="heatmap-cell bg-status-warning/20 border border-status-warning/30 rounded p-2 h-16 flex flex-col justify-center items-center cursor-pointer">
+<span class="font-label-md font-bold text-status-warning">2.5</span>
+</div>
+<div class="heatmap-cell bg-status-success/20 border border-status-success/30 rounded p-2 h-16 flex flex-col justify-center items-center cursor-pointer">
+<span class="font-label-md font-bold text-status-success">1.9</span>
+</div>
+<div class="heatmap-cell bg-status-critical/20 border border-status-critical/30 rounded p-2 h-16 flex flex-col justify-center items-center cursor-pointer">
+<span class="font-label-md font-bold text-status-critical">4.2</span>
+</div>
+<div class="heatmap-cell bg-status-warning/30 border border-status-warning/50 rounded p-2 h-16 flex flex-col justify-center items-center cursor-pointer">
+<span class="font-label-md font-bold text-status-warning">3.8</span>
+</div>
+<div class="heatmap-cell bg-status-success/20 border border-status-success/30 rounded p-2 h-16 flex flex-col justify-center items-center cursor-pointer">
+<span class="font-label-md font-bold text-status-success">1.5</span>
+</div>
+<div class="heatmap-cell bg-status-critical/40 border border-status-critical/60 rounded p-2 h-16 flex flex-col justify-center items-center cursor-pointer">
+<span class="font-label-md font-bold text-status-critical">5.0</span>
+<span class="material-symbols-outlined text-[14px] text-status-critical absolute top-1 right-1">priority_high</span>
+</div>
+</div>
+</div>
+<!-- Row 3: United Kingdom -->
+<div class="flex mb-1 group">
+<div class="w-40 flex-shrink-0 flex items-center pr-4 border-r border-border-subtle">
+<span class="font-label-md text-label-md font-bold text-on-surface truncate">United Kingdom</span>
+</div>
+<div class="flex-1 grid grid-cols-6 gap-1 pl-1">
+<div class="heatmap-cell bg-status-success/20 border border-status-success/30 rounded p-2 h-16 flex flex-col justify-center items-center cursor-pointer">
+<span class="font-label-md font-bold text-status-success">1.4</span>
+</div>
+<div class="heatmap-cell bg-status-success/20 border border-status-success/30 rounded p-2 h-16 flex flex-col justify-center items-center cursor-pointer">
+<span class="font-label-md font-bold text-status-success">1.7</span>
+</div>
+<div class="heatmap-cell bg-status-warning/20 border border-status-warning/30 rounded p-2 h-16 flex flex-col justify-center items-center cursor-pointer">
+<span class="font-label-md font-bold text-status-warning">3.1</span>
+</div>
+<div class="heatmap-cell bg-status-success/20 border border-status-success/30 rounded p-2 h-16 flex flex-col justify-center items-center cursor-pointer">
+<span class="font-label-md font-bold text-status-success">1.2</span>
+</div>
+<div class="heatmap-cell bg-status-warning/20 border border-status-warning/30 rounded p-2 h-16 flex flex-col justify-center items-center cursor-pointer">
+<span class="font-label-md font-bold text-status-warning">2.4</span>
+</div>
+<div class="heatmap-cell bg-status-critical/20 border border-status-critical/30 rounded p-2 h-16 flex flex-col justify-center items-center cursor-pointer">
+<span class="font-label-md font-bold text-status-critical">4.5</span>
+</div>
+</div>
+</div>
+<!-- Row 4: APAC (Ex-China) -->
+<div class="flex mb-1 group">
+<div class="w-40 flex-shrink-0 flex items-center pr-4 border-r border-border-subtle">
+<span class="font-label-md text-label-md font-bold text-on-surface truncate">APAC (Ex-China)</span>
+</div>
+<div class="flex-1 grid grid-cols-6 gap-1 pl-1">
+<div class="heatmap-cell bg-status-warning/20 border border-status-warning/30 rounded p-2 h-16 flex flex-col justify-center items-center cursor-pointer">
+<span class="font-label-md font-bold text-status-warning">2.8</span>
+</div>
+<div class="heatmap-cell bg-status-warning/20 border border-status-warning/30 rounded p-2 h-16 flex flex-col justify-center items-center cursor-pointer">
+<span class="font-label-md font-bold text-status-warning">2.9</span>
+</div>
+<div class="heatmap-cell bg-status-warning/20 border border-status-warning/30 rounded p-2 h-16 flex flex-col justify-center items-center cursor-pointer">
+<span class="font-label-md font-bold text-status-warning">3.2</span>
+</div>
+<div class="heatmap-cell bg-status-success/20 border border-status-success/30 rounded p-2 h-16 flex flex-col justify-center items-center cursor-pointer">
+<span class="font-label-md font-bold text-status-success">1.9</span>
+</div>
+<div class="heatmap-cell bg-status-success/20 border border-status-success/30 rounded p-2 h-16 flex flex-col justify-center items-center cursor-pointer">
+<span class="font-label-md font-bold text-status-success">2.0</span>
+</div>
+<div class="heatmap-cell bg-status-critical/20 border border-status-critical/30 rounded p-2 h-16 flex flex-col justify-center items-center cursor-pointer">
+<span class="font-label-md font-bold text-status-critical">4.1</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Legend / Footer -->
+<div class="p-4 border-t border-border-subtle bg-surface-container-lowest flex justify-between items-center text-label-md font-label-md text-on-surface-variant">
+<div class="flex items-center gap-6">
+<span class="font-bold">Risk Score Legend:</span>
+<div class="flex items-center gap-2">
+<div class="w-4 h-4 bg-status-success/20 border border-status-success/30 rounded-sm"></div>
+<span>1.0 - 2.0 (Low)</span>
+</div>
+<div class="flex items-center gap-2">
+<div class="w-4 h-4 bg-status-warning/20 border border-status-warning/30 rounded-sm"></div>
+<span>2.1 - 3.9 (Med)</span>
+</div>
+<div class="flex items-center gap-2">
+<div class="w-4 h-4 bg-status-critical/30 border border-status-critical/50 rounded-sm"></div>
+<span>4.0 - 5.0 (High)</span>
+</div>
+</div>
+<div>Last updated: Today, 09:41 AM UTC</div>
+</div>
+</div>
+</div>
+</main>
+</div>
+</body></html>

@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Global Search Overlay - Compliance Watch</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "surface-container-high": "#e9e7eb",
+                        "on-primary": "#ffffff",
+                        "on-secondary-container": "#00477f",
+                        "surface-tint": "#455f88",
+                        "primary": "#002045",
+                        "secondary-fixed-dim": "#a2c9ff",
+                        "on-primary-container": "#86a0cd",
+                        "surface-bright": "#faf9fd",
+                        "surface": "#faf9fd",
+                        "secondary-container": "#7db6ff",
+                        "secondary": "#1960a3",
+                        "on-error": "#ffffff",
+                        "status-success": "#38A169",
+                        "outline-variant": "#c4c6cf",
+                        "surface-dim": "#dad9dd",
+                        "on-primary-fixed-variant": "#2d476f",
+                        "outline": "#74777f",
+                        "tertiary-container": "#4f2e00",
+                        "on-tertiary": "#ffffff",
+                        "on-primary-fixed": "#001b3c",
+                        "surface-container-highest": "#e3e2e6",
+                        "border-subtle": "#E2E8F0",
+                        "on-tertiary-fixed": "#2b1700",
+                        "on-secondary-fixed-variant": "#004881",
+                        "tertiary": "#321b00",
+                        "secondary-fixed": "#d3e4ff",
+                        "on-error-container": "#93000a",
+                        "tertiary-fixed-dim": "#f2bc82",
+                        "primary-fixed-dim": "#adc7f7",
+                        "primary-fixed": "#d6e3ff",
+                        "on-background": "#1a1c1e",
+                        "primary-container": "#1a365d",
+                        "status-warning": "#D69E2E",
+                        "on-tertiary-container": "#c6955e",
+                        "status-critical": "#E53E3E",
+                        "inverse-on-surface": "#f1f0f4",
+                        "on-secondary-fixed": "#001c38",
+                        "on-secondary": "#ffffff",
+                        "on-tertiary-fixed-variant": "#633f0f",
+                        "inverse-primary": "#adc7f7",
+                        "error-container": "#ffdad6",
+                        "status-ai": "#805AD5",
+                        "surface-variant": "#e3e2e6",
+                        "inverse-surface": "#2f3033",
+                        "bg-app": "#F7FAFC",
+                        "surface-container": "#efedf1",
+                        "surface-container-low": "#f4f3f7",
+                        "background": "#faf9fd",
+                        "tertiary-fixed": "#ffddba",
+                        "surface-container-lowest": "#ffffff",
+                        "error": "#ba1a1a",
+                        "on-surface-variant": "#43474e",
+                        "on-surface": "#1a1c1e"
+                    },
+                    borderRadius: {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                    spacing: {
+                        "header-height": "64px",
+                        "margin-mobile": "16px",
+                        "gutter": "24px",
+                        "sidebar-width": "240px",
+                        "margin-desktop": "32px"
+                    },
+                    fontFamily: {
+                        "headline-md": ["Inter"],
+                        "headline-lg": ["Inter"],
+                        "label-sm": ["Inter"],
+                        "label-md": ["Inter"],
+                        "body-md": ["Inter"]
+                    },
+                    fontSize: {
+                        "headline-md": ["20px", { lineHeight: "28px", fontWeight: "700" }],
+                        "headline-lg": ["24px", { lineHeight: "32px", fontWeight: "700" }],
+                        "label-sm": ["11px", { lineHeight: "14px", letterSpacing: "0.02em", fontWeight: "600" }],
+                        "label-md": ["12px", { lineHeight: "16px", fontWeight: "400" }],
+                        "body-md": ["14px", { lineHeight: "20px", fontWeight: "400" }]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background-color: #E2E8F0; border-radius: 4px; }
+        .custom-scrollbar:hover::-webkit-scrollbar-thumb { background-color: #c4c6cf; }
+    </style>
+</head>
+<body class="bg-bg-app text-on-surface font-body-md text-body-md h-screen w-screen overflow-hidden antialiased flex">
+<!-- Background Shell: SideNavBar (Passive Context) -->
+<nav class="hidden md:flex flex-col h-full py-6 fixed left-0 top-0 w-sidebar-width bg-primary border-r border-border-subtle z-0">
+<div class="px-6 mb-8 flex items-center gap-3">
+<div class="w-8 h-8 rounded bg-secondary flex items-center justify-center text-on-primary font-bold">CW</div>
+<div>
+<h1 class="font-headline-md text-headline-md font-bold text-on-primary">Compliance Watch</h1>
+<p class="font-label-md text-label-md text-on-primary/70">Enterprise Platform</p>
+</div>
+</div>
+<ul class="flex flex-col flex-1 px-4 space-y-1">
+<li><a class="flex items-center gap-3 px-4 py-3 rounded-lg text-on-primary bg-primary-fixed-dim/20 font-bold border-l-4 border-secondary-container transition-colors duration-150 ease-in-out" href="#"><span class="material-symbols-outlined" data-weight="fill" style="font-variation-settings: 'FILL' 1;">dashboard</span><span class="font-label-md text-label-md">Overview</span></a></li>
+<li><a class="flex items-center gap-3 px-4 py-3 rounded-lg text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#"><span class="material-symbols-outlined">library_books</span><span class="font-label-md text-label-md">Source Library</span></a></li>
+<li><a class="flex items-center gap-3 px-4 py-3 rounded-lg text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#"><span class="material-symbols-outlined">difference</span><span class="font-label-md text-label-md">Change Intelligence</span></a></li>
+<li><a class="flex items-center gap-3 px-4 py-3 rounded-lg text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#"><span class="material-symbols-outlined">gavel</span><span class="font-label-md text-label-md">Standard Clauses</span></a></li>
+<li><a class="flex items-center gap-3 px-4 py-3 rounded-lg text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#"><span class="material-symbols-outlined">menu_book</span><span class="font-label-md text-label-md">Knowledge Center</span></a></li>
+<li><a class="flex items-center gap-3 px-4 py-3 rounded-lg text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#"><span class="material-symbols-outlined">settings_suggest</span><span class="font-label-md text-label-md">System Admin</span></a></li>
+</ul>
+</nav>
+<!-- Background Shell: TopNavBar (Passive Context) -->
+<header class="hidden md:flex justify-between items-center px-margin-desktop h-header-height w-full fixed top-0 right-0 left-sidebar-width bg-surface border-b border-border-subtle z-0">
+<div class="flex items-center gap-2">
+<span class="font-body-md text-body-md text-on-surface-variant cursor-pointer hover:text-primary transition-all">Overview</span>
+<span class="material-symbols-outlined text-on-surface-variant text-[16px]">chevron_right</span>
+<span class="font-body-md text-body-md text-primary font-bold border-b-2 border-primary pb-1">Dashboard</span>
+</div>
+<div class="flex items-center gap-6">
+<div class="flex items-center gap-4 text-on-surface-variant">
+<span class="material-symbols-outlined cursor-pointer hover:text-primary transition-all">notifications</span>
+<span class="material-symbols-outlined cursor-pointer hover:text-primary transition-all">help_outline</span>
+</div>
+<div class="w-8 h-8 rounded-full bg-secondary-fixed flex items-center justify-center text-primary font-bold font-label-md">JD</div>
+</div>
+</header>
+<!-- Dummy Main Content Area -->
+<main class="ml-sidebar-width mt-header-height flex-1 p-gutter z-0 blur-[2px] opacity-60 pointer-events-none">
+<div class="w-full h-64 bg-surface rounded border border-border-subtle mb-gutter"></div>
+<div class="flex gap-gutter w-full h-96">
+<div class="flex-1 bg-surface rounded border border-border-subtle"></div>
+<div class="flex-1 bg-surface rounded border border-border-subtle"></div>
+</div>
+</main>
+<!-- ACTIVE SEARCH OVERLAY MODAL -->
+<div class="fixed inset-0 bg-primary/30 backdrop-blur-sm z-50 flex justify-center items-start pt-12 pb-12 px-margin-desktop animate-fade-in">
+<!-- Modal Container -->
+<div class="bg-surface w-full max-w-7xl h-[870px] rounded-lg border border-border-subtle shadow-2xl flex flex-col overflow-hidden">
+<!-- Global Search Input Header -->
+<div class="bg-surface-lowest px-6 py-5 border-b border-border-subtle flex items-center gap-4 shrink-0">
+<span class="material-symbols-outlined text-primary text-[28px]">search</span>
+<input autofocus="" class="flex-1 bg-transparent border-none outline-none focus:ring-0 font-headline-lg text-headline-lg text-primary placeholder:text-on-surface-variant/50" placeholder="Search across sources, clauses, and intelligence..." type="text" value="GDPR Data Retention Clause"/>
+<div class="flex items-center gap-2">
+<span class="px-2 py-1 bg-surface-container-high rounded text-on-surface-variant font-label-sm uppercase tracking-wider">Esc to close</span>
+<button class="w-10 h-10 rounded hover:bg-surface-container-high flex items-center justify-center text-on-surface-variant transition-colors">
+<span class="material-symbols-outlined">close</span>
+</button>
+</div>
+</div>
+<!-- Modal Body: Split View -->
+<div class="flex flex-1 overflow-hidden">
+<!-- Left Sidebar: Filters & Recent -->
+<aside class="w-[280px] bg-surface-container-low border-r border-border-subtle flex flex-col overflow-y-auto custom-scrollbar shrink-0">
+<!-- Filters Section -->
+<div class="p-5 border-b border-border-subtle">
+<h3 class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-widest mb-4">Refine Results</h3>
+<div class="space-y-4">
+<!-- Filter Group -->
+<div>
+<label class="font-label-md text-label-md text-primary font-semibold block mb-2">Jurisdiction</label>
+<select class="w-full bg-surface border border-border-subtle rounded px-3 py-2 font-body-md text-body-md focus:border-secondary focus:ring-1 focus:ring-secondary outline-none">
+<option>European Union (EU)</option>
+<option>United States (Federal)</option>
+<option>United Kingdom (UK)</option>
+<option>Global Standard</option>
+</select>
+</div>
+<!-- Filter Group -->
+<div>
+<label class="font-label-md text-label-md text-primary font-semibold block mb-2">Document Status</label>
+<div class="space-y-2">
+<label class="flex items-center gap-2 cursor-pointer">
+<input checked="" class="rounded border-border-subtle text-secondary focus:ring-secondary" type="checkbox"/>
+<span class="font-body-md text-body-md text-on-surface">Active / In Force</span>
+</label>
+<label class="flex items-center gap-2 cursor-pointer">
+<input checked="" class="rounded border-border-subtle text-secondary focus:ring-secondary" type="checkbox"/>
+<span class="font-body-md text-body-md text-on-surface">Draft / Proposed</span>
+</label>
+<label class="flex items-center gap-2 cursor-pointer">
+<input class="rounded border-border-subtle text-secondary focus:ring-secondary" type="checkbox"/>
+<span class="font-body-md text-body-md text-on-surface-variant">Repealed / Obsolete</span>
+</label>
+</div>
+</div>
+</div>
+</div>
+<!-- Recent Searches -->
+<div class="p-5">
+<h3 class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-widest mb-3">Recent Searches</h3>
+<ul class="space-y-1">
+<li><a class="flex items-center gap-3 py-1.5 px-2 -mx-2 rounded hover:bg-surface-variant/50 text-on-surface-variant transition-colors group" href="#"><span class="material-symbols-outlined text-[18px] group-hover:text-primary transition-colors">history</span><span class="font-body-md text-body-md truncate group-hover:text-primary transition-colors">SOC 2 Type II compliance matrix</span></a></li>
+<li><a class="flex items-center gap-3 py-1.5 px-2 -mx-2 rounded hover:bg-surface-variant/50 text-on-surface-variant transition-colors group" href="#"><span class="material-symbols-outlined text-[18px] group-hover:text-primary transition-colors">history</span><span class="font-body-md text-body-md truncate group-hover:text-primary transition-colors">California CPRA breach notification</span></a></li>
+<li><a class="flex items-center gap-3 py-1.5 px-2 -mx-2 rounded hover:bg-surface-variant/50 text-on-surface-variant transition-colors group" href="#"><span class="material-symbols-outlined text-[18px] group-hover:text-primary transition-colors">history</span><span class="font-body-md text-body-md truncate group-hover:text-primary transition-colors">ISO 27001 Annex A controls</span></a></li>
+</ul>
+</div>
+</aside>
+<!-- Right Main Content: Categorized Results -->
+<main class="flex-1 bg-surface overflow-y-auto custom-scrollbar p-8">
+<div class="flex justify-between items-end mb-6 border-b border-border-subtle pb-4">
+<p class="font-body-md text-body-md text-on-surface-variant">Found <strong class="text-primary font-semibold">1,248</strong> results in 0.4s</p>
+<div class="flex gap-2">
+<button class="px-3 py-1.5 rounded bg-secondary-fixed/30 text-secondary font-label-md font-semibold hover:bg-secondary-fixed transition-colors">Sort by Relevance</button>
+</div>
+</div>
+<!-- Category: Sources -->
+<section class="mb-10">
+<div class="flex items-center justify-between mb-4">
+<h2 class="font-headline-md text-headline-md text-primary font-bold flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary">library_books</span>
+                                Regulatory Sources
+                            </h2>
+<a class="font-label-md text-label-md text-secondary hover:underline" href="#">View all (312)</a>
+</div>
+<div class="border border-border-subtle rounded-lg bg-surface-lowest overflow-hidden">
+<!-- Result Row 1 -->
+<div class="group flex items-start gap-4 p-4 border-b border-border-subtle hover:bg-surface-container-low transition-colors cursor-pointer">
+<div class="w-10 h-10 rounded bg-primary-fixed-dim/20 flex items-center justify-center shrink-0 mt-1">
+<span class="material-symbols-outlined text-primary">policy</span>
+</div>
+<div class="flex-1 min-w-0">
+<div class="flex justify-between items-start mb-1">
+<h4 class="font-body-md text-body-md font-semibold text-primary truncate pr-4 text-base">General Data Protection Regulation (GDPR)</h4>
+<div class="flex items-center gap-3 shrink-0">
+<span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide border border-status-success text-status-success bg-status-success/5">In Force</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant w-16 text-right flex items-center justify-end gap-1"><span class="material-symbols-outlined text-[14px] text-status-ai">bolt</span> 98%</span>
+</div>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant line-clamp-2">Regulation (EU) 2016/679 of the European Parliament and of the Council of 27 April 2016 on the protection of natural persons with regard to the processing of personal data. Includes specific mandates on <strong class="text-primary bg-primary-fixed-dim/30 px-1 rounded">data retention</strong>.</p>
+<div class="mt-2 flex gap-4 text-on-surface-variant font-label-md text-label-md">
+<span class="flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">public</span> EU</span>
+<span class="flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">calendar_today</span> Updated: Oct 12, 2023</span>
+</div>
+</div>
+</div>
+<!-- Result Row 2 -->
+<div class="group flex items-start gap-4 p-4 hover:bg-surface-container-low transition-colors cursor-pointer">
+<div class="w-10 h-10 rounded bg-primary-fixed-dim/20 flex items-center justify-center shrink-0 mt-1">
+<span class="material-symbols-outlined text-primary">description</span>
+</div>
+<div class="flex-1 min-w-0">
+<div class="flex justify-between items-start mb-1">
+<h4 class="font-body-md text-body-md font-semibold text-primary truncate pr-4 text-base">EDPB Guidelines 05/2020 on consent</h4>
+<div class="flex items-center gap-3 shrink-0">
+<span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide border border-border-subtle text-on-surface-variant bg-surface-container-high">Guidance</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant w-16 text-right flex items-center justify-end gap-1"><span class="material-symbols-outlined text-[14px] text-status-ai">bolt</span> 85%</span>
+</div>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant line-clamp-2">European Data Protection Board guidelines elaborating on valid consent under GDPR, touching upon limitations of purpose and <strong class="text-primary bg-primary-fixed-dim/30 px-1 rounded">data retention</strong> periods tied to consent lifecycles.</p>
+<div class="mt-2 flex gap-4 text-on-surface-variant font-label-md text-label-md">
+<span class="flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">public</span> EU</span>
+<span class="flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">calendar_today</span> Updated: May 04, 2020</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Category: Standard Clauses -->
+<section class="mb-10">
+<div class="flex items-center justify-between mb-4">
+<h2 class="font-headline-md text-headline-md text-primary font-bold flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary">gavel</span>
+                                Standard Clauses
+                            </h2>
+<a class="font-label-md text-label-md text-secondary hover:underline" href="#">View all (84)</a>
+</div>
+<div class="border border-border-subtle rounded-lg bg-surface-lowest overflow-hidden">
+<!-- Clause Row 1 -->
+<div class="group flex items-start gap-4 p-4 border-b border-border-subtle hover:bg-surface-container-low transition-colors cursor-pointer">
+<div class="w-10 h-10 rounded bg-tertiary-fixed-dim/20 flex items-center justify-center shrink-0 mt-1">
+<span class="material-symbols-outlined text-tertiary-container">subject</span>
+</div>
+<div class="flex-1 min-w-0">
+<div class="flex justify-between items-start mb-1">
+<h4 class="font-body-md text-body-md font-semibold text-primary truncate pr-4 text-base">Standard Data Processing Agreement (DPA) - Retention Schedule</h4>
+<div class="flex items-center gap-3 shrink-0">
+<span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide border border-secondary text-secondary bg-secondary-fixed/20">Approved V2.1</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant w-16 text-right flex items-center justify-end gap-1"><span class="material-symbols-outlined text-[14px] text-status-ai">bolt</span> 92%</span>
+</div>
+</div>
+<div class="bg-surface-container-high/50 p-3 rounded mt-2 font-body-md text-body-md text-on-surface border border-border-subtle">
+                                        "Processor shall retain Company Personal Data strictly for the duration necessary to perform the Services. Upon termination, Processor commits to a maximum <strong class="text-primary bg-primary-fixed-dim/30 px-1 rounded">data retention</strong> period of 30 days before secure deletion..."
+                                    </div>
+<div class="mt-2 flex gap-4 text-on-surface-variant font-label-md text-label-md">
+<span class="flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">account_tree</span> Internal Legal Dept</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Category: Internal Interpretations -->
+<section>
+<div class="flex items-center justify-between mb-4">
+<h2 class="font-headline-md text-headline-md text-primary font-bold flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary">menu_book</span>
+                                Knowledge Center &amp; Interpretations
+                            </h2>
+<a class="font-label-md text-label-md text-secondary hover:underline" href="#">View all (16)</a>
+</div>
+<div class="border border-border-subtle rounded-lg bg-surface-lowest overflow-hidden">
+<!-- Interpretation Row -->
+<div class="group flex items-start gap-4 p-4 hover:bg-surface-container-low transition-colors cursor-pointer">
+<div class="w-10 h-10 rounded bg-surface-dim flex items-center justify-center shrink-0 mt-1">
+<span class="material-symbols-outlined text-on-surface-variant">lightbulb</span>
+</div>
+<div class="flex-1 min-w-0">
+<div class="flex justify-between items-start mb-1">
+<h4 class="font-body-md text-body-md font-semibold text-primary truncate pr-4 text-base">Memo: Applying Article 17 to Legacy Backup Systems</h4>
+<div class="flex items-center gap-3 shrink-0">
+<span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide border border-status-warning text-status-warning bg-status-warning/10">Under Review</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant w-16 text-right flex items-center justify-end gap-1"><span class="material-symbols-outlined text-[14px] text-status-ai">bolt</span> 78%</span>
+</div>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant line-clamp-2">Analysis of technical feasibility exemptions regarding <strong class="text-primary bg-primary-fixed-dim/30 px-1 rounded">data retention</strong> in immutable backup arrays, referencing recent CNIL enforcement actions.</p>
+<div class="mt-2 flex gap-4 text-on-surface-variant font-label-md text-label-md">
+<span class="flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">person</span> Author: Sarah Jenkins, Chief Privacy Officer</span>
+<span class="flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">calendar_today</span> Oct 01, 2023</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+</main>
+</div>
+<!-- Modal Footer -->
+<div class="bg-surface-container-lowest px-6 py-3 border-t border-border-subtle flex justify-between items-center shrink-0">
+<div class="flex items-center gap-4 text-on-surface-variant font-label-md text-label-md">
+<span class="flex items-center gap-1"><kbd class="bg-surface-container-high border border-border-subtle rounded px-1.5 py-0.5 text-[10px] font-mono font-semibold">↑</kbd> <kbd class="bg-surface-container-high border border-border-subtle rounded px-1.5 py-0.5 text-[10px] font-mono font-semibold">↓</kbd> to navigate</span>
+<span class="flex items-center gap-1"><kbd class="bg-surface-container-high border border-border-subtle rounded px-1.5 py-0.5 text-[10px] font-mono font-semibold">Enter</kbd> to select</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wide">Powered by CW AI</span>
+<span class="material-symbols-outlined text-status-ai text-[16px]">smart_toy</span>
+</div>
+</div>
+</div>
+</div>
+</body></html>

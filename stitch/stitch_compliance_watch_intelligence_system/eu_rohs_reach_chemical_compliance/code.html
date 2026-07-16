@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Compliance Watch - EU RoHS/REACH Dashboard</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "secondary-fixed": "#d3e4ff",
+                        "surface-variant": "#e3e2e6",
+                        "on-primary-fixed-variant": "#2d476f",
+                        "tertiary-fixed-dim": "#f2bc82",
+                        "on-primary-container": "#86a0cd",
+                        "on-primary-fixed": "#001b3c",
+                        "background": "#faf9fd",
+                        "error-container": "#ffdad6",
+                        "surface-container": "#efedf1",
+                        "secondary-fixed-dim": "#a2c9ff",
+                        "status-ai": "#805AD5",
+                        "on-tertiary": "#ffffff",
+                        "outline-variant": "#c4c6cf",
+                        "status-warning": "#D69E2E",
+                        "surface-dim": "#dad9dd",
+                        "on-secondary-fixed-variant": "#004881",
+                        "primary-fixed": "#d6e3ff",
+                        "primary-container": "#1a365d",
+                        "outline": "#74777f",
+                        "primary": "#002045",
+                        "on-tertiary-container": "#c6955e",
+                        "on-surface": "#1a1c1e",
+                        "on-surface-variant": "#43474e",
+                        "surface-tint": "#455f88",
+                        "on-error-container": "#93000a",
+                        "surface-container-highest": "#e3e2e6",
+                        "surface-container-low": "#f4f3f7",
+                        "primary-fixed-dim": "#adc7f7",
+                        "on-secondary-container": "#00477f",
+                        "status-critical": "#E53E3E",
+                        "on-error": "#ffffff",
+                        "tertiary": "#321b00",
+                        "inverse-surface": "#2f3033",
+                        "border-subtle": "#E2E8F0",
+                        "on-tertiary-fixed-variant": "#633f0f",
+                        "tertiary-container": "#4f2e00",
+                        "on-secondary-fixed": "#001c38",
+                        "secondary-container": "#7db6ff",
+                        "on-background": "#1a1c1e",
+                        "inverse-primary": "#adc7f7",
+                        "bg-app": "#F7FAFC",
+                        "on-tertiary-fixed": "#2b1700",
+                        "secondary": "#1960a3",
+                        "surface": "#faf9fd",
+                        "error": "#ba1a1a",
+                        "surface-container-high": "#e9e7eb",
+                        "on-primary": "#ffffff",
+                        "inverse-on-surface": "#f1f0f4",
+                        "on-secondary": "#ffffff",
+                        "tertiary-fixed": "#ffddba",
+                        "status-success": "#38A169",
+                        "surface-container-lowest": "#ffffff",
+                        "surface-bright": "#faf9fd"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                    "spacing": {
+                        "margin-desktop": "32px",
+                        "margin-mobile": "16px",
+                        "gutter": "24px",
+                        "sidebar-width": "240px",
+                        "header-height": "64px"
+                    },
+                    "fontFamily": {
+                        "label-sm": ["Inter"],
+                        "label-md": ["Inter"],
+                        "headline-md": ["Inter"],
+                        "body-md": ["Inter"],
+                        "headline-lg": ["Inter"]
+                    },
+                    "fontSize": {
+                        "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+                        "label-md": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+                        "headline-md": ["20px", { "lineHeight": "28px", "fontWeight": "700" }],
+                        "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+                        "headline-lg": ["24px", { "lineHeight": "32px", "fontWeight": "700" }]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        body { font-family: 'Inter', sans-serif; background-color: #F7FAFC; }
+    </style>
+</head>
+<body class="bg-bg-app text-on-surface flex min-h-screen">
+<!-- SideNavBar -->
+<nav class="fixed left-0 top-0 h-full w-[240px] bg-primary dark:bg-primary-container text-on-primary dark:text-on-primary-container flex flex-col py-6 z-20">
+<div class="px-6 mb-8">
+<h1 class="font-headline-md text-headline-md font-bold text-on-primary flex items-center gap-2">
+<span class="material-symbols-outlined" data-icon="shield">shield</span>
+                Compliance Watch
+            </h1>
+<p class="font-label-md text-label-md text-on-primary/70 mt-1">Enterprise Platform</p>
+</div>
+<div class="flex-1 overflow-y-auto">
+<ul class="flex flex-col gap-1">
+<li>
+<a class="flex items-center gap-3 px-6 py-3 text-on-primary bg-primary-fixed-dim/20 font-bold border-l-4 border-secondary-container transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined" data-icon="dashboard">dashboard</span>
+<span class="font-label-md text-label-md">Overview</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-6 py-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined" data-icon="library_books">library_books</span>
+<span>Source Library</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-6 py-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined" data-icon="difference">difference</span>
+<span>Change Intelligence</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-6 py-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined" data-icon="gavel">gavel</span>
+<span>Standard Clauses</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-6 py-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined" data-icon="menu_book">menu_book</span>
+<span>Knowledge Center</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-6 py-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined" data-icon="settings_suggest">settings_suggest</span>
+<span>System Admin</span>
+</a>
+</li>
+</ul>
+</div>
+</nav>
+<!-- TopNavBar -->
+<header class="fixed top-0 right-0 left-[240px] h-header-height bg-surface dark:bg-surface-container-lowest border-b border-border-subtle dark:border-outline-variant flex justify-between items-center px-margin-desktop z-10 flat no shadows">
+<div class="flex items-center gap-4 flex-1">
+<div class="relative w-64 group">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline" data-icon="search">search</span>
+<input class="w-full pl-10 pr-4 py-2 border border-border-subtle rounded-DEFAULT font-body-md text-body-md focus:outline-none focus:border-[#2B6CB0] focus:ring-1 focus:ring-[#2B6CB0] transition-all bg-transparent" placeholder="Search CAS RN or Substance..." type="text"/>
+</div>
+<nav class="hidden md:flex items-center gap-2 text-on-surface-variant font-label-md">
+<a class="hover:text-primary transition-colors" href="#">Compliance</a>
+<span class="material-symbols-outlined text-sm" data-icon="chevron_right">chevron_right</span>
+<span class="text-primary font-bold border-b-2 border-primary pb-1">EU RoHS/REACH</span>
+</nav>
+</div>
+<div class="flex items-center gap-4">
+<button class="p-2 text-on-surface-variant hover:text-primary transition-colors relative">
+<span class="material-symbols-outlined" data-icon="notifications">notifications</span>
+<span class="absolute top-1.5 right-1.5 w-2 h-2 bg-status-critical rounded-full"></span>
+</button>
+<button class="p-2 text-on-surface-variant hover:text-primary transition-colors">
+<span class="material-symbols-outlined" data-icon="help_outline">help_outline</span>
+</button>
+<div class="w-8 h-8 rounded-full bg-secondary-container overflow-hidden border border-border-subtle">
+<img alt="User Avatar" class="w-full h-full object-cover" data-alt="A professional headshot of a corporate compliance officer in a modern office setting. Bright, clear lighting, high resolution, conveying authority and focus. Wearing a smart casual dark navy blazer. Light blue background." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBLwuMEKAm_AcaGALbdTp9hAq_KMiLjsbycM_gthkw0icF-iQhSps885-PnAKXkMxyENMitdY4L3aKE4PxHhcMlyF0MjpzZujEu2RCjh0WMuCfK7l7RNFdePvBuf9w7oLH7AtPVy91sJzZm91ww4wMytDacaPiwfG0NoKzR9HpPkAWy6UC0xsuCDwdjd9YT9CZXA_bLIdA3VnCFRvvt7l2_MKZONxJgLt-Un0hoRnXMRXxDfSodBK33Ug5tbAs5vsvpHC_W5zIL3A"/>
+</div>
+</div>
+</header>
+<!-- Main Content -->
+<main class="ml-[240px] mt-[64px] p-margin-desktop w-full">
+<div class="flex justify-between items-end mb-6">
+<div>
+<h2 class="font-headline-lg text-headline-lg text-primary mb-1">EU RoHS &amp; REACH Monitor</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">Real-time status of SVHC restrictions and CE technical file readiness.</p>
+</div>
+<div class="flex gap-3">
+<button class="px-4 py-2 bg-surface border border-border-subtle text-primary font-body-md text-body-md rounded-DEFAULT hover:bg-surface-variant transition-colors flex items-center gap-2">
+<span class="material-symbols-outlined text-sm" data-icon="download">download</span>
+                    Export Report
+                </button>
+<button class="px-4 py-2 bg-[#2B6CB0] text-on-primary font-body-md text-body-md rounded-DEFAULT hover:bg-[#1a4b82] transition-colors flex items-center gap-2 shadow-sm">
+<span class="material-symbols-outlined text-sm" data-icon="add">add</span>
+                    New Declaration
+                </button>
+</div>
+</div>
+<!-- KPI Bento Grid -->
+<div class="grid grid-cols-1 md:grid-cols-4 gap-gutter mb-8">
+<div class="bg-surface border border-border-subtle rounded-lg p-5 flex flex-col justify-between">
+<div class="flex justify-between items-start mb-4">
+<span class="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">SVHC Count</span>
+<span class="material-symbols-outlined text-status-warning bg-status-warning/10 p-1.5 rounded-DEFAULT" data-icon="warning">warning</span>
+</div>
+<div>
+<div class="font-headline-lg text-headline-lg text-primary">235</div>
+<div class="font-label-sm text-label-sm text-status-warning mt-1">+2 added this month</div>
+</div>
+</div>
+<div class="bg-surface border border-border-subtle rounded-lg p-5 flex flex-col justify-between">
+<div class="flex justify-between items-start mb-4">
+<span class="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">RoHS Exemptions</span>
+<span class="material-symbols-outlined text-primary bg-primary/10 p-1.5 rounded-DEFAULT" data-icon="policy">policy</span>
+</div>
+<div>
+<div class="font-headline-lg text-headline-lg text-primary">12</div>
+<div class="font-label-sm text-label-sm text-status-critical mt-1 flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]" data-icon="error">error</span>
+                        3 expiring in 90 days
+                    </div>
+</div>
+</div>
+<div class="bg-surface border border-border-subtle rounded-lg p-5 flex flex-col justify-between">
+<div class="flex justify-between items-start mb-4">
+<span class="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">Tech File Status</span>
+<span class="material-symbols-outlined text-status-success bg-status-success/10 p-1.5 rounded-DEFAULT" data-icon="check_circle">check_circle</span>
+</div>
+<div>
+<div class="font-headline-lg text-headline-lg text-primary">94%</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant mt-1">Ready for CE Marking</div>
+</div>
+</div>
+<div class="bg-surface border border-border-subtle rounded-lg p-5 flex flex-col justify-between">
+<div class="flex justify-between items-start mb-4">
+<span class="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">SCIP Submissions</span>
+<span class="material-symbols-outlined text-status-ai bg-status-ai/10 p-1.5 rounded-DEFAULT" data-icon="send_time_extension">send_time_extension</span>
+</div>
+<div>
+<div class="font-headline-lg text-headline-lg text-primary">842</div>
+<div class="font-label-sm text-label-sm text-status-success mt-1">All dossiers accepted</div>
+</div>
+</div>
+</div>
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-gutter">
+<!-- Materials Compliance Table -->
+<div class="lg:col-span-2 bg-surface border border-border-subtle rounded-lg overflow-hidden flex flex-col">
+<div class="p-4 border-b border-border-subtle flex justify-between items-center bg-surface-container-lowest">
+<h3 class="font-headline-md text-[16px] font-bold text-primary">BOM Substance Scan</h3>
+<div class="flex gap-2">
+<span class="px-2 py-1 bg-surface-variant text-on-surface-variant font-label-sm text-label-sm rounded-DEFAULT border border-outline-variant cursor-pointer hover:bg-surface-dim">Filter: All</span>
+</div>
+</div>
+<div class="overflow-x-auto flex-1">
+<table class="w-full text-left border-collapse">
+<thead class="bg-surface-container-low font-label-sm text-label-sm text-on-surface-variant uppercase border-b border-border-subtle">
+<tr>
+<th class="p-3 font-semibold">Component / Part</th>
+<th class="p-3 font-semibold">Substance (CAS)</th>
+<th class="p-3 font-semibold">Concentration</th>
+<th class="p-3 font-semibold">RoHS</th>
+<th class="p-3 font-semibold">REACH</th>
+<th class="p-3 font-semibold">Action</th>
+</tr>
+</thead>
+<tbody class="font-body-md text-body-md text-on-surface divide-y divide-border-subtle">
+<tr class="hover:bg-surface-container-lowest cursor-pointer group">
+<td class="p-3">
+<div class="font-semibold text-primary">PCB Assembly V2</div>
+<div class="text-label-sm text-on-surface-variant">PN-8842-A</div>
+</td>
+<td class="p-3">Lead (7439-92-1)</td>
+<td class="p-3 text-status-warning font-semibold">0.4% w/w</td>
+<td class="p-3">
+<span class="inline-flex items-center gap-1 px-2 py-1 rounded bg-status-warning/10 text-status-warning font-label-sm">
+<span class="material-symbols-outlined text-[14px]" data-icon="warning">warning</span>
+                                        Exempt (7c-I)
+                                    </span>
+</td>
+<td class="p-3">
+<span class="inline-flex items-center gap-1 px-2 py-1 rounded bg-status-success/10 text-status-success font-label-sm">
+<span class="material-symbols-outlined text-[14px]" data-icon="check">check</span>
+                                        Pass
+                                    </span>
+</td>
+<td class="p-3 text-right">
+<span class="material-symbols-outlined text-on-surface-variant group-hover:text-primary" data-icon="more_vert">more_vert</span>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-lowest cursor-pointer group bg-error-container/20">
+<td class="p-3">
+<div class="font-semibold text-primary">Casing Polymer Base</div>
+<div class="text-label-sm text-on-surface-variant">PN-1022-C</div>
+</td>
+<td class="p-3">DEHP (117-81-7)</td>
+<td class="p-3 text-status-critical font-semibold">0.15% w/w</td>
+<td class="p-3">
+<span class="inline-flex items-center gap-1 px-2 py-1 rounded bg-status-critical/10 text-status-critical font-label-sm">
+<span class="material-symbols-outlined text-[14px]" data-icon="cancel">cancel</span>
+                                        Fail
+                                    </span>
+</td>
+<td class="p-3">
+<span class="inline-flex items-center gap-1 px-2 py-1 rounded bg-status-critical/10 text-status-critical font-label-sm">
+<span class="material-symbols-outlined text-[14px]" data-icon="cancel">cancel</span>
+                                        SVHC &gt; 0.1%
+                                    </span>
+</td>
+<td class="p-3 text-right">
+<span class="material-symbols-outlined text-on-surface-variant group-hover:text-primary" data-icon="more_vert">more_vert</span>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-lowest cursor-pointer group">
+<td class="p-3">
+<div class="font-semibold text-primary">Copper Wiring Harness</div>
+<div class="text-label-sm text-on-surface-variant">PN-3310-W</div>
+</td>
+<td class="p-3">None Detected</td>
+<td class="p-3 text-status-success font-semibold">0%</td>
+<td class="p-3">
+<span class="inline-flex items-center gap-1 px-2 py-1 rounded bg-status-success/10 text-status-success font-label-sm">
+<span class="material-symbols-outlined text-[14px]" data-icon="check">check</span>
+                                        Pass
+                                    </span>
+</td>
+<td class="p-3">
+<span class="inline-flex items-center gap-1 px-2 py-1 rounded bg-status-success/10 text-status-success font-label-sm">
+<span class="material-symbols-outlined text-[14px]" data-icon="check">check</span>
+                                        Pass
+                                    </span>
+</td>
+<td class="p-3 text-right">
+<span class="material-symbols-outlined text-on-surface-variant group-hover:text-primary" data-icon="more_vert">more_vert</span>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- AI Intelligence / Recent Updates Pane -->
+<div class="bg-surface border border-border-subtle rounded-lg p-5 flex flex-col gap-4">
+<div class="flex items-center gap-2 border-b border-border-subtle pb-3">
+<span class="material-symbols-outlined text-status-ai" data-icon="auto_awesome">auto_awesome</span>
+<h3 class="font-headline-md text-[16px] font-bold text-primary">Regulatory Intelligence</h3>
+</div>
+<div class="flex flex-col gap-3">
+<div class="p-3 bg-surface-container-low border border-border-subtle rounded text-sm relative overflow-hidden">
+<div class="absolute left-0 top-0 bottom-0 w-1 bg-status-warning"></div>
+<div class="font-bold text-primary mb-1">ECHA SVHC Candidate List Update</div>
+<p class="text-on-surface-variant text-label-md mb-2">2 new substances added to the candidate list on Jan 23. ECHA mandates SCIP database updates within 6 months.</p>
+<a class="text-[#2B6CB0] font-label-sm hover:underline flex items-center gap-1" href="#">View Impact Assessment <span class="material-symbols-outlined text-[12px]" data-icon="arrow_forward">arrow_forward</span></a>
+</div>
+<div class="p-3 bg-surface-container-low border border-border-subtle rounded text-sm relative overflow-hidden">
+<div class="absolute left-0 top-0 bottom-0 w-1 bg-status-critical"></div>
+<div class="font-bold text-primary mb-1">RoHS Exemption 6(c) Review</div>
+<p class="text-on-surface-variant text-label-md mb-2">Draft delegated directive suggests non-renewal for certain alloy applications. Affects 4 active products.</p>
+<a class="text-[#2B6CB0] font-label-sm hover:underline flex items-center gap-1" href="#">Review Affected BOMs <span class="material-symbols-outlined text-[12px]" data-icon="arrow_forward">arrow_forward</span></a>
+</div>
+</div>
+</div>
+</div>
+</main>
+</body></html>

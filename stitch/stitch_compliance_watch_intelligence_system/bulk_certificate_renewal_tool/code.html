@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+
+<html class="h-full" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Bulk Renewal Management - Compliance Watch</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "on-background": "#1a1c1e",
+                        "tertiary-fixed-dim": "#f2bc82",
+                        "surface-dim": "#dad9dd",
+                        "primary-fixed-dim": "#adc7f7",
+                        "inverse-on-surface": "#f1f0f4",
+                        "surface-container-low": "#f4f3f7",
+                        "outline-variant": "#c4c6cf",
+                        "on-secondary": "#ffffff",
+                        "surface-container-highest": "#e3e2e6",
+                        "on-primary-container": "#86a0cd",
+                        "status-critical": "#E53E3E",
+                        "surface-bright": "#faf9fd",
+                        "on-tertiary": "#ffffff",
+                        "on-error": "#ffffff",
+                        "secondary-container": "#7db6ff",
+                        "border-subtle": "#E2E8F0",
+                        "error": "#ba1a1a",
+                        "inverse-surface": "#2f3033",
+                        "tertiary-container": "#4f2e00",
+                        "background": "#faf9fd",
+                        "surface": "#faf9fd",
+                        "on-tertiary-container": "#c6955e",
+                        "on-surface": "#1a1c1e",
+                        "on-secondary-fixed": "#001c38",
+                        "surface-variant": "#e3e2e6",
+                        "primary-fixed": "#d6e3ff",
+                        "on-surface-variant": "#43474e",
+                        "on-primary": "#ffffff",
+                        "on-tertiary-fixed": "#2b1700",
+                        "tertiary": "#321b00",
+                        "on-secondary-fixed-variant": "#004881",
+                        "primary-container": "#1a365d",
+                        "tertiary-fixed": "#ffddba",
+                        "secondary-fixed": "#d3e4ff",
+                        "on-primary-fixed": "#001b3c",
+                        "surface-container": "#efedf1",
+                        "on-error-container": "#93000a",
+                        "surface-tint": "#455f88",
+                        "error-container": "#ffdad6",
+                        "on-secondary-container": "#00477f",
+                        "primary": "#002045",
+                        "bg-app": "#F7FAFC",
+                        "status-warning": "#D69E2E",
+                        "surface-container-high": "#e9e7eb",
+                        "on-tertiary-fixed-variant": "#633f0f",
+                        "inverse-primary": "#adc7f7",
+                        "outline": "#74777f",
+                        "surface-container-lowest": "#ffffff",
+                        "status-ai": "#805AD5",
+                        "on-primary-fixed-variant": "#2d476f",
+                        "secondary": "#1960a3",
+                        "status-success": "#38A169",
+                        "secondary-fixed-dim": "#a2c9ff"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                    "spacing": {
+                        "header-height": "64px",
+                        "gutter": "24px",
+                        "sidebar-width": "240px",
+                        "margin-mobile": "16px",
+                        "margin-desktop": "32px"
+                    },
+                    "fontFamily": {
+                        "label-md": ["Inter"],
+                        "headline-lg": ["Inter"],
+                        "label-sm": ["Inter"],
+                        "headline-md": ["Inter"],
+                        "body-md": ["Inter"]
+                    },
+                    "fontSize": {
+                        "label-md": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+                        "headline-lg": ["24px", { "lineHeight": "32px", "fontWeight": "700" }],
+                        "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+                        "headline-md": ["20px", { "lineHeight": "28px", "fontWeight": "700" }],
+                        "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        /* Custom Scrollbar for Data Tables */
+        .table-container::-webkit-scrollbar {
+            height: 8px;
+            width: 8px;
+        }
+        .table-container::-webkit-scrollbar-track {
+            background: #F7FAFC;
+        }
+        .table-container::-webkit-scrollbar-thumb {
+            background: #c4c6cf;
+            border-radius: 4px;
+        }
+        .table-container::-webkit-scrollbar-thumb:hover {
+            background: #74777f;
+        }
+    </style>
+</head>
+<body class="bg-bg-app text-on-background h-full overflow-hidden flex font-body-md">
+<!-- SideNavBar -->
+<nav class="fixed left-0 top-0 h-full w-[240px] bg-primary text-on-primary flex flex-col py-6 z-20">
+<div class="px-6 mb-8 flex items-center gap-3">
+<div class="w-8 h-8 rounded bg-on-primary/10 flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-on-primary" style="font-variation-settings: 'FILL' 1;">policy</span>
+</div>
+<div>
+<h1 class="font-headline-md text-headline-md font-bold text-on-primary truncate">Compliance Watch</h1>
+<p class="font-label-sm text-label-sm text-on-primary/70 uppercase tracking-wider">Enterprise Platform</p>
+</div>
+</div>
+<ul class="flex-1 flex flex-col gap-1 px-3">
+<!-- Active: System Admin (closest fit for a batch management tool if viewed as admin, or Overview. Let's use Overview as a general dashboard entry point, but "System Admin" might fit better for batch tools. Let's default to Overview for general user.) -->
+<li>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined" data-icon="dashboard">dashboard</span>
+                    Overview
+                </a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined" data-icon="library_books">library_books</span>
+                    Source Library
+                </a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-primary bg-primary-fixed-dim/20 font-bold border-l-4 border-secondary-container transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined" data-icon="difference">difference</span>
+                    Change Intelligence
+                </a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined" data-icon="gavel">gavel</span>
+                    Standard Clauses
+                </a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined" data-icon="menu_book">menu_book</span>
+                    Knowledge Center
+                </a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined" data-icon="settings_suggest">settings_suggest</span>
+                    System Admin
+                </a>
+</li>
+</ul>
+<div class="px-6 mt-auto">
+<div class="flex items-center gap-3 py-3 border-t border-on-primary/10">
+<img alt="User Avatar" class="w-8 h-8 rounded-full object-cover border border-on-primary/20" data-alt="A small, professional headshot of a corporate user in a light-mode enterprise dashboard context. The image is cropped to a circle, featuring a smiling individual against a neutral, well-lit background. The style is clean, corporate, and high-quality, fitting for a modern web application." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBqsrBV8zHyrRnD3ks6MJBPe64UFdlRoFEyB5Pu6VflRhoEU5lbX1UB4XJk9U94sHBBWaOSdvTlAyO5BUBRUpjSaZV7cCLaUvtw3ntRvSs5nertqVOvzLeZvehwT6NOZESNL-z3RQ6k_-KyfOisU_0wg8xXOd6mlMVkE6PXArP5-n41eVa-npFr5aVtey5qkH1Fr50282p4xX1oDxTRy1YpAVKPfy_o93NVlMRYbtKSTjM-HNYzQHBHFLcTfwmxZvgMYbj6boSFVg"/>
+<div class="flex-1 min-w-0">
+<p class="font-label-sm text-label-sm text-on-primary truncate">A. Specialist</p>
+<p class="font-label-sm text-label-sm text-on-primary/70 truncate text-[10px]">Regulatory Ops</p>
+</div>
+</div>
+</div>
+</nav>
+<!-- Main Content Area -->
+<div class="flex-1 flex flex-col ml-[240px] min-h-0 bg-bg-app relative">
+<!-- TopNavBar -->
+<header class="fixed top-0 right-0 left-[240px] h-header-height bg-surface border-b border-border-subtle flex justify-between items-center px-margin-desktop w-[calc(100%-240px)] z-10">
+<div class="flex items-center gap-4 flex-1">
+<nav aria-label="Breadcrumb">
+<ol class="flex items-center space-x-2 font-body-md text-body-md text-on-surface-variant">
+<li>
+<a class="hover:text-primary transition-all cursor-pointer" href="#">Compliance Watch</a>
+</li>
+<li>
+<span class="material-symbols-outlined text-[16px]">chevron_right</span>
+</li>
+<li>
+<a class="hover:text-primary transition-all cursor-pointer" href="#">Change Intelligence</a>
+</li>
+<li>
+<span class="material-symbols-outlined text-[16px]">chevron_right</span>
+</li>
+<li aria-current="page" class="text-primary font-bold border-b-2 border-primary pb-1 mt-1">
+                            Bulk Renewal Workbench
+                        </li>
+</ol>
+</nav>
+<div class="ml-8 relative hidden lg:block max-w-md w-full">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]">search</span>
+<input class="w-full h-9 pl-10 pr-4 bg-surface rounded-DEFAULT border border-border-subtle focus:border-secondary focus:ring-1 focus:ring-secondary focus:outline-none font-body-md text-body-md transition-shadow placeholder:text-on-surface-variant/70" placeholder="Search certificates by ID, entity, or jurisdiction..." type="text"/>
+</div>
+</div>
+<div class="flex items-center gap-4">
+<button class="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-variant/50 hover:text-primary transition-colors relative">
+<span class="material-symbols-outlined" data-icon="notifications">notifications</span>
+<span class="absolute top-1 right-1 w-2 h-2 bg-status-critical rounded-full border-2 border-surface"></span>
+</button>
+<button class="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-variant/50 hover:text-primary transition-colors">
+<span class="material-symbols-outlined" data-icon="help_outline">help_outline</span>
+</button>
+</div>
+</header>
+<!-- Main Canvas -->
+<main class="flex-1 mt-header-height overflow-y-auto p-margin-desktop">
+<!-- Page Header & Global Actions -->
+<div class="flex justify-between items-end mb-6">
+<div>
+<h2 class="font-headline-lg text-headline-lg text-primary tracking-tight">Expiring Certificates Batch</h2>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">Select entities below to initiate a synchronized renewal workflow.</p>
+</div>
+<div class="flex gap-3">
+<button class="px-4 py-2 bg-surface border border-border-subtle rounded-DEFAULT font-label-sm text-label-sm text-primary font-bold hover:bg-surface-variant/30 transition-colors flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px]">download</span>
+                        Export List
+                    </button>
+<button class="px-4 py-2 bg-secondary text-on-primary rounded-DEFAULT font-label-sm text-label-sm font-bold hover:bg-secondary/90 transition-colors shadow-sm flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px]">autorenew</span>
+                        Initiate Bulk Renewal
+                        <span class="bg-on-primary/20 px-1.5 py-0.5 rounded text-[10px] ml-1">54 Selected</span>
+</button>
+</div>
+</div>
+<!-- Dashboard Bento Grid -->
+<div class="grid grid-cols-12 gap-gutter mb-gutter">
+<!-- Metric Card 1 -->
+<div class="col-span-3 bg-surface border border-border-subtle rounded-lg p-5 flex flex-col justify-between">
+<div class="flex justify-between items-start mb-2">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Critical Expirations</span>
+<span class="material-symbols-outlined text-status-critical bg-status-critical/10 rounded p-1 text-[16px]">warning</span>
+</div>
+<div class="flex items-baseline gap-2">
+<span class="font-headline-lg text-headline-lg text-on-surface">12</span>
+<span class="font-label-sm text-label-sm text-status-critical">&lt; 15 Days</span>
+</div>
+</div>
+<!-- Metric Card 2 -->
+<div class="col-span-3 bg-surface border border-border-subtle rounded-lg p-5 flex flex-col justify-between">
+<div class="flex justify-between items-start mb-2">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Upcoming Expirations</span>
+<span class="material-symbols-outlined text-status-warning bg-status-warning/10 rounded p-1 text-[16px]">schedule</span>
+</div>
+<div class="flex items-baseline gap-2">
+<span class="font-headline-lg text-headline-lg text-on-surface">84</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">15-60 Days</span>
+</div>
+</div>
+<!-- Workflow Progress Card -->
+<div class="col-span-6 bg-surface border border-border-subtle rounded-lg p-5">
+<div class="flex justify-between items-start mb-4">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Active Bulk Renewals</span>
+<button class="text-secondary hover:underline font-label-sm text-label-sm flex items-center gap-1">
+                            View All <span class="material-symbols-outlined text-[14px]">arrow_forward</span>
+</button>
+</div>
+<div class="space-y-4">
+<!-- Progress Item -->
+<div>
+<div class="flex justify-between text-body-md text-body-md mb-1">
+<span class="font-semibold text-primary">Batch_2023_Q4_EU</span>
+<span class="text-on-surface-variant">78% Complete</span>
+</div>
+<div class="w-full bg-surface-variant rounded-full h-1.5">
+<div class="bg-secondary h-1.5 rounded-full" style="width: 78%"></div>
+</div>
+<div class="flex justify-between mt-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant">42/54 Forms Pre-populated</span>
+<span class="font-label-sm text-label-sm text-status-ai flex items-center gap-1">
+<span class="material-symbols-outlined text-[12px]">auto_awesome</span> AI Assisting Evidence
+                                </span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Data Table Section -->
+<div class="bg-surface border border-border-subtle rounded-lg flex flex-col bg-white">
+<!-- Table Toolbar -->
+<div class="p-4 border-b border-border-subtle flex justify-between items-center bg-surface-container-lowest rounded-t-lg">
+<div class="flex gap-2">
+<!-- Filter Chips -->
+<button class="px-3 py-1.5 bg-surface-variant/50 border border-border-subtle rounded-full font-label-sm text-label-sm flex items-center gap-1 hover:bg-surface-variant transition-colors text-primary">
+                            Jurisdiction: EMEA <span class="material-symbols-outlined text-[14px] cursor-pointer hover:text-status-critical">close</span>
+</button>
+<button class="px-3 py-1.5 bg-surface border border-border-subtle border-dashed rounded-full font-label-sm text-label-sm flex items-center gap-1 text-on-surface-variant hover:bg-surface-variant/30 transition-colors">
+<span class="material-symbols-outlined text-[14px]">add</span> Add Filter
+                        </button>
+</div>
+<div class="flex gap-2">
+<div class="relative">
+<span class="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-on-surface-variant text-[16px]">filter_list</span>
+<select class="pl-8 pr-8 py-1.5 bg-surface border border-border-subtle rounded-DEFAULT font-label-sm text-label-sm text-on-surface appearance-none focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary">
+<option>Sort: Expiry (Earliest)</option>
+<option>Sort: Expiry (Latest)</option>
+<option>Sort: Entity Name</option>
+</select>
+</div>
+</div>
+</div>
+<!-- Table -->
+<div class="table-container overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="border-b border-border-subtle bg-surface-bright">
+<th class="p-4 w-12 sticky left-0 bg-surface-bright z-10 border-r border-border-subtle/50">
+<input checked="" class="rounded border-outline-variant text-secondary focus:ring-secondary cursor-pointer" type="checkbox"/>
+</th>
+<th class="p-4 font-label-sm text-label-sm uppercase text-on-surface-variant tracking-wider whitespace-nowrap">Entity / License ID</th>
+<th class="p-4 font-label-sm text-label-sm uppercase text-on-surface-variant tracking-wider whitespace-nowrap">Jurisdiction</th>
+<th class="p-4 font-label-sm text-label-sm uppercase text-on-surface-variant tracking-wider whitespace-nowrap">Expiry Date</th>
+<th class="p-4 font-label-sm text-label-sm uppercase text-on-surface-variant tracking-wider whitespace-nowrap">Evidence Readiness</th>
+<th class="p-4 font-label-sm text-label-sm uppercase text-on-surface-variant tracking-wider whitespace-nowrap">Risk Level</th>
+<th class="p-4 font-label-sm text-label-sm uppercase text-on-surface-variant tracking-wider w-12"></th>
+</tr>
+</thead>
+<tbody class="font-body-md text-body-md text-on-surface divide-y divide-border-subtle">
+<!-- Row 1 -->
+<tr class="hover:bg-surface-container-low transition-colors bg-secondary-fixed/10">
+<td class="p-4 sticky left-0 z-10 border-r border-border-subtle/50 bg-white">
+<div class="absolute inset-0 bg-secondary-fixed/10 -z-10"></div>
+<input checked="" class="rounded border-outline-variant text-secondary focus:ring-secondary cursor-pointer" type="checkbox"/>
+</td>
+<td class="p-4">
+<div class="font-semibold text-primary">Global Finance Corp LLC</div>
+<div class="text-label-md text-on-surface-variant font-mono mt-0.5">LIC-2021-88392</div>
+</td>
+<td class="p-4">
+<div class="flex items-center gap-2">
+<span class="w-4 h-3 bg-surface-variant inline-block border border-border-subtle rounded-sm" style="background-image: linear-gradient(to right, #001489 33%, #FFFFFF 33%, #FFFFFF 66%, #ED2939 66%);"></span>
+                                        France (AMF)
+                                    </div>
+</td>
+<td class="p-4">
+<div class="flex items-center gap-1.5 text-status-critical font-medium">
+<span class="material-symbols-outlined text-[16px]">event_busy</span>
+                                        Oct 15, 2023 (12 days)
+                                    </div>
+</td>
+<td class="p-4">
+<div class="flex items-center gap-2">
+<div class="w-16 h-1.5 bg-surface-variant rounded-full">
+<div class="bg-status-success h-1.5 rounded-full" style="width: 100%"></div>
+</div>
+<span class="font-label-sm text-label-sm text-status-success">100%</span>
+</div>
+<div class="text-label-sm text-on-surface-variant mt-1">Ready for pre-fill</div>
+</td>
+<td class="p-4">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-status-critical/10 text-status-critical border border-status-critical/20">
+                                        HIGH
+                                    </span>
+</td>
+<td class="p-4 text-right">
+<button class="text-on-surface-variant hover:text-primary transition-colors">
+<span class="material-symbols-outlined text-[20px]">more_vert</span>
+</button>
+</td>
+</tr>
+<!-- Row 2 -->
+<tr class="hover:bg-surface-container-low transition-colors bg-secondary-fixed/10">
+<td class="p-4 sticky left-0 z-10 border-r border-border-subtle/50 bg-white">
+<div class="absolute inset-0 bg-secondary-fixed/10 -z-10"></div>
+<input checked="" class="rounded border-outline-variant text-secondary focus:ring-secondary cursor-pointer" type="checkbox"/>
+</td>
+<td class="p-4">
+<div class="font-semibold text-primary">Nordic Trading Hub AB</div>
+<div class="text-label-md text-on-surface-variant font-mono mt-0.5">LIC-2022-1044</div>
+</td>
+<td class="p-4">
+<div class="flex items-center gap-2">
+<span class="w-4 h-3 bg-surface-variant inline-block border border-border-subtle rounded-sm" style="background-image: linear-gradient(to right, #005293 30%, #fecb00 30%, #fecb00 50%, #005293 50%);"></span>
+                                        Sweden (FI)
+                                    </div>
+</td>
+<td class="p-4">
+<div class="flex items-center gap-1.5 text-status-warning font-medium">
+<span class="material-symbols-outlined text-[16px]">schedule</span>
+                                        Nov 02, 2023 (30 days)
+                                    </div>
+</td>
+<td class="p-4">
+<div class="flex items-center gap-2">
+<div class="w-16 h-1.5 bg-surface-variant rounded-full">
+<div class="bg-status-warning h-1.5 rounded-full" style="width: 60%"></div>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface">60%</span>
+</div>
+<div class="text-label-sm text-on-surface-variant mt-1 flex items-center gap-1">
+<span class="material-symbols-outlined text-[12px] text-status-warning">error</span> Missing Audits
+                                    </div>
+</td>
+<td class="p-4">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-status-warning/10 text-status-warning border border-status-warning/20">
+                                        MEDIUM
+                                    </span>
+</td>
+<td class="p-4 text-right">
+<button class="text-on-surface-variant hover:text-primary transition-colors">
+<span class="material-symbols-outlined text-[20px]">more_vert</span>
+</button>
+</td>
+</tr>
+<!-- Row 3 (Unselected) -->
+<tr class="hover:bg-surface-container-low transition-colors">
+<td class="p-4 sticky left-0 z-10 border-r border-border-subtle/50 bg-surface-bright">
+<input class="rounded border-outline-variant text-secondary focus:ring-secondary cursor-pointer" type="checkbox"/>
+</td>
+<td class="p-4">
+<div class="font-semibold text-primary">Iberia Wealth Mgmt</div>
+<div class="text-label-md text-on-surface-variant font-mono mt-0.5">LIC-2020-5591</div>
+</td>
+<td class="p-4">
+<div class="flex items-center gap-2">
+<span class="w-4 h-3 bg-surface-variant inline-block border border-border-subtle rounded-sm" style="background-image: linear-gradient(to bottom, #AA151B 33%, #F1BF00 33%, #F1BF00 66%, #AA151B 66%);"></span>
+                                        Spain (CNMV)
+                                    </div>
+</td>
+<td class="p-4">
+<div class="flex items-center gap-1.5 text-on-surface font-medium">
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant">event</span>
+                                        Dec 15, 2023 (73 days)
+                                    </div>
+</td>
+<td class="p-4">
+<div class="flex items-center gap-2">
+<div class="w-16 h-1.5 bg-surface-variant rounded-full">
+<div class="bg-status-success h-1.5 rounded-full" style="width: 100%"></div>
+</div>
+<span class="font-label-sm text-label-sm text-status-success">100%</span>
+</div>
+</td>
+<td class="p-4">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-surface-variant text-on-surface border border-border-subtle">
+                                        LOW
+                                    </span>
+</td>
+<td class="p-4 text-right">
+<button class="text-on-surface-variant hover:text-primary transition-colors">
+<span class="material-symbols-outlined text-[20px]">more_vert</span>
+</button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Pagination Footer -->
+<div class="p-4 border-t border-border-subtle flex justify-between items-center bg-surface-container-lowest rounded-b-lg">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Showing 1 to 50 of 214 certificates</span>
+<div class="flex gap-1">
+<button class="w-8 h-8 flex items-center justify-center rounded border border-border-subtle text-on-surface-variant hover:bg-surface-variant transition-colors disabled:opacity-50" disabled="">
+<span class="material-symbols-outlined text-[18px]">chevron_left</span>
+</button>
+<button class="w-8 h-8 flex items-center justify-center rounded border border-secondary bg-secondary/10 text-secondary font-bold text-label-sm transition-colors">1</button>
+<button class="w-8 h-8 flex items-center justify-center rounded border border-border-subtle text-on-surface-variant hover:bg-surface-variant transition-colors font-label-sm text-label-sm">2</button>
+<button class="w-8 h-8 flex items-center justify-center rounded border border-border-subtle text-on-surface-variant hover:bg-surface-variant transition-colors font-label-sm text-label-sm">3</button>
+<span class="w-8 h-8 flex items-center justify-center text-on-surface-variant">...</span>
+<button class="w-8 h-8 flex items-center justify-center rounded border border-border-subtle text-on-surface-variant hover:bg-surface-variant transition-colors">
+<span class="material-symbols-outlined text-[18px]">chevron_right</span>
+</button>
+</div>
+</div>
+</div>
+</main>
+</div>
+</body></html>

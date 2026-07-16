@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>FCC Wireless Approval Workspace - Compliance Watch</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "secondary-fixed": "#d3e4ff",
+                    "surface-variant": "#e3e2e6",
+                    "on-primary-fixed-variant": "#2d476f",
+                    "tertiary-fixed-dim": "#f2bc82",
+                    "on-primary-container": "#86a0cd",
+                    "on-primary-fixed": "#001b3c",
+                    "background": "#faf9fd",
+                    "error-container": "#ffdad6",
+                    "surface-container": "#efedf1",
+                    "secondary-fixed-dim": "#a2c9ff",
+                    "status-ai": "#805AD5",
+                    "on-tertiary": "#ffffff",
+                    "outline-variant": "#c4c6cf",
+                    "status-warning": "#D69E2E",
+                    "surface-dim": "#dad9dd",
+                    "on-secondary-fixed-variant": "#004881",
+                    "primary-fixed": "#d6e3ff",
+                    "primary-container": "#1a365d",
+                    "outline": "#74777f",
+                    "primary": "#002045",
+                    "on-tertiary-container": "#c6955e",
+                    "on-surface": "#1a1c1e",
+                    "on-surface-variant": "#43474e",
+                    "surface-tint": "#455f88",
+                    "on-error-container": "#93000a",
+                    "surface-container-highest": "#e3e2e6",
+                    "surface-container-low": "#f4f3f7",
+                    "primary-fixed-dim": "#adc7f7",
+                    "on-secondary-container": "#00477f",
+                    "status-critical": "#E53E3E",
+                    "on-error": "#ffffff",
+                    "tertiary": "#321b00",
+                    "inverse-surface": "#2f3033",
+                    "border-subtle": "#E2E8F0",
+                    "on-tertiary-fixed-variant": "#633f0f",
+                    "tertiary-container": "#4f2e00",
+                    "on-secondary-fixed": "#001c38",
+                    "secondary-container": "#7db6ff",
+                    "on-background": "#1a1c1e",
+                    "inverse-primary": "#adc7f7",
+                    "bg-app": "#F7FAFC",
+                    "on-tertiary-fixed": "#2b1700",
+                    "secondary": "#1960a3",
+                    "surface": "#faf9fd",
+                    "error": "#ba1a1a",
+                    "surface-container-high": "#e9e7eb",
+                    "on-primary": "#ffffff",
+                    "inverse-on-surface": "#f1f0f4",
+                    "on-secondary": "#ffffff",
+                    "tertiary-fixed": "#ffddba",
+                    "status-success": "#38A169",
+                    "surface-container-lowest": "#ffffff",
+                    "surface-bright": "#faf9fd"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.125rem",
+                    "lg": "0.25rem",
+                    "xl": "0.5rem",
+                    "full": "0.75rem"
+            },
+            "spacing": {
+                    "margin-desktop": "32px",
+                    "margin-mobile": "16px",
+                    "gutter": "24px",
+                    "sidebar-width": "240px",
+                    "header-height": "64px"
+            },
+            "fontFamily": {
+                    "label-sm": [
+                            "Inter"
+                    ],
+                    "label-md": [
+                            "Inter"
+                    ],
+                    "headline-md": [
+                            "Inter"
+                    ],
+                    "body-md": [
+                            "Inter"
+                    ],
+                    "headline-lg": [
+                            "Inter"
+                    ]
+            },
+            "fontSize": {
+                    "label-sm": [
+                            "11px",
+                            {
+                                    "lineHeight": "14px",
+                                    "letterSpacing": "0.02em",
+                                    "fontWeight": "600"
+                            }
+                    ],
+                    "label-md": [
+                            "12px",
+                            {
+                                    "lineHeight": "16px",
+                                    "fontWeight": "400"
+                            }
+                    ],
+                    "headline-md": [
+                            "20px",
+                            {
+                                    "lineHeight": "28px",
+                                    "fontWeight": "700"
+                            }
+                    ],
+                    "body-md": [
+                            "14px",
+                            {
+                                    "lineHeight": "20px",
+                                    "fontWeight": "400"
+                            }
+                    ],
+                    "headline-lg": [
+                            "24px",
+                            {
+                                    "lineHeight": "32px",
+                                    "fontWeight": "700"
+                            }
+                    ]
+            }
+    },
+        },
+      }
+    </script>
+<style>
+        body {
+            background-color: theme('colors.bg-app');
+        }
+    </style>
+</head>
+<body class="text-on-background font-body-md antialiased overflow-hidden">
+<!-- SideNavBar (Shared Component) -->
+<nav class="fixed left-0 top-0 h-full w-[240px] bg-primary dark:bg-primary-container flex flex-col py-6 z-50">
+<div class="px-6 mb-8 flex items-center gap-3">
+<div class="w-8 h-8 rounded bg-on-primary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-primary" data-icon="policy">policy</span>
+</div>
+<div>
+<h1 class="font-headline-md text-headline-md font-bold text-on-primary tracking-tight leading-tight">Compliance Watch</h1>
+<p class="font-label-sm text-label-sm text-on-primary/70">Enterprise Platform</p>
+</div>
+</div>
+<div class="flex-1 overflow-y-auto mt-4 px-3 space-y-1">
+<a class="flex items-center gap-3 px-3 py-2 rounded-DEFAULT text-on-primary bg-primary-fixed-dim/20 font-bold border-l-4 border-secondary-container transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined" data-icon="dashboard">dashboard</span>
+<span class="font-label-md text-label-md">Overview</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-DEFAULT text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out ml-1" href="#">
+<span class="material-symbols-outlined" data-icon="library_books">library_books</span>
+<span class="font-label-md text-label-md">Source Library</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-DEFAULT text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out ml-1" href="#">
+<span class="material-symbols-outlined" data-icon="difference">difference</span>
+<span class="font-label-md text-label-md">Change Intelligence</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-DEFAULT text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out ml-1" href="#">
+<span class="material-symbols-outlined" data-icon="gavel">gavel</span>
+<span class="font-label-md text-label-md">Standard Clauses</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-DEFAULT text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out ml-1" href="#">
+<span class="material-symbols-outlined" data-icon="menu_book">menu_book</span>
+<span class="font-label-md text-label-md">Knowledge Center</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-DEFAULT text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out ml-1" href="#">
+<span class="material-symbols-outlined" data-icon="settings_suggest">settings_suggest</span>
+<span class="font-label-md text-label-md">System Admin</span>
+</a>
+</div>
+</nav>
+<!-- TopNavBar (Shared Component) -->
+<header class="fixed top-0 right-0 left-[240px] h-header-height bg-surface dark:bg-surface-container-lowest flex justify-between items-center px-margin-desktop w-[calc(100%-240px)] border-b border-border-subtle dark:border-outline-variant z-40">
+<div class="flex items-center flex-1 gap-6">
+<nav aria-label="Breadcrumbs">
+<ol class="flex items-center space-x-2 text-on-surface-variant font-body-md text-body-md">
+<li>
+<a class="hover:text-primary dark:hover:text-on-primary-container cursor-pointer transition-all" href="#">Compliance Watch</a>
+</li>
+<li><span class="material-symbols-outlined text-sm" data-icon="chevron_right">chevron_right</span></li>
+<li>
+<a class="text-primary font-bold border-b-2 border-primary pb-1 cursor-pointer transition-all" href="#">FCC Wireless Approval</a>
+</li>
+</ol>
+</nav>
+<div class="relative max-w-md w-full ml-8 hidden lg:block">
+<div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+<span class="material-symbols-outlined text-outline" data-icon="search">search</span>
+</div>
+<input class="block w-full pl-10 pr-3 py-1.5 border border-border-subtle rounded-DEFAULT leading-5 bg-surface text-on-surface placeholder-outline focus:outline-none focus:ring-1 focus:ring-secondary focus:border-secondary sm:text-sm transition-colors duration-200" placeholder="Search FCC ID, Grantee Code, or Rule Part..." type="text"/>
+</div>
+</div>
+<div class="flex items-center gap-4 shrink-0">
+<button class="text-on-surface-variant hover:text-primary dark:hover:text-on-primary-container cursor-pointer transition-all rounded-full p-1 relative">
+<span class="material-symbols-outlined" data-icon="notifications">notifications</span>
+<span class="absolute top-1 right-1 block h-2 w-2 rounded-full bg-status-critical ring-2 ring-surface"></span>
+</button>
+<button class="text-on-surface-variant hover:text-primary dark:hover:text-on-primary-container cursor-pointer transition-all rounded-full p-1">
+<span class="material-symbols-outlined" data-icon="help_outline">help_outline</span>
+</button>
+<div class="h-8 w-8 rounded-full bg-primary-fixed flex items-center justify-center overflow-hidden border border-border-subtle shrink-0 cursor-pointer ml-2">
+<img alt="User Avatar" class="h-full w-full object-cover" data-alt="Professional headshot of a corporate compliance officer in a modern office setting. The lighting is bright and clean, reflecting a professional and trustworthy environment. The color palette features neutral tones with a hint of navy blue. The image is a sharp, high-quality photograph suitable for a user avatar." src="https://lh3.googleusercontent.com/aida-public/AB6AXuA_sHWqm-uX49f-v2u0cyNxJDPoUSHPrKwq48CJ1D1XS-t_OHCWo5B5UgFbIpHjDROAN7IO9P7sA1P0hTsVy0gGLA4vJSPdk72gJVGBEYFUXiDDwuzUzsvD0YeNyQoH4vKC7assvROB8k2UQhWW6T0F1oNi-RGyCTy0bPdtk_wCMwI5FDLg6H6MPc-OfhfnRih-r95ty8pDFLHkDAP_jpnFSU9L-88OXmUPBCeB7G8G-skbpzm_1E8AOTb3NM_0DlbPklU4bohYrA"/>
+</div>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="ml-[240px] mt-[64px] h-[calc(100vh-64px)] overflow-y-auto bg-bg-app p-gutter">
+<!-- Header Section -->
+<div class="flex justify-between items-end mb-6">
+<div>
+<h2 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">FCC Wireless Workspace</h2>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">Monitor OET equipment authorizations and spectrum allocations.</p>
+</div>
+<div class="flex gap-3">
+<button class="px-4 py-2 border border-border-subtle rounded-DEFAULT font-label-md text-label-md text-primary bg-surface hover:bg-surface-container-low transition-colors flex items-center gap-2 font-semibold">
+<span class="material-symbols-outlined text-sm" data-icon="download">download</span>
+                    Export Report
+                </button>
+<button class="px-4 py-2 bg-secondary rounded-DEFAULT font-label-md text-label-md text-on-secondary hover:bg-primary transition-colors flex items-center gap-2 font-semibold shadow-sm">
+<span class="material-symbols-outlined text-sm" data-icon="add">add</span>
+                    New Application
+                </button>
+</div>
+</div>
+<!-- Bento Grid Layout -->
+<div class="grid grid-cols-12 gap-gutter">
+<!-- KPIs - 12 cols, spanning 3 items -->
+<div class="col-span-12 grid grid-cols-4 gap-gutter">
+<!-- KPI 1 -->
+<div class="bg-surface rounded-lg border border-border-subtle p-4 flex flex-col justify-between">
+<div class="flex justify-between items-start mb-2">
+<span class="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">Pending Grants</span>
+<span class="material-symbols-outlined text-outline text-lg" data-icon="hourglass_top">hourglass_top</span>
+</div>
+<div class="flex items-baseline gap-2">
+<span class="font-headline-lg text-headline-lg text-on-surface">14</span>
+<span class="font-label-sm text-label-sm text-status-warning flex items-center"><span class="material-symbols-outlined text-[10px]" data-icon="arrow_upward">arrow_upward</span> 2 this week</span>
+</div>
+</div>
+<!-- KPI 2 -->
+<div class="bg-surface rounded-lg border border-border-subtle p-4 flex flex-col justify-between">
+<div class="flex justify-between items-start mb-2">
+<span class="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">Active TCB Reviews</span>
+<span class="material-symbols-outlined text-outline text-lg" data-icon="fact_check">fact_check</span>
+</div>
+<div class="flex items-baseline gap-2">
+<span class="font-headline-lg text-headline-lg text-on-surface">8</span>
+<span class="font-label-sm text-label-sm text-outline">Across 3 labs</span>
+</div>
+</div>
+<!-- KPI 3 -->
+<div class="bg-surface rounded-lg border border-border-subtle p-4 flex flex-col justify-between">
+<div class="flex justify-between items-start mb-2">
+<span class="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">Permissive Changes</span>
+<span class="material-symbols-outlined text-outline text-lg" data-icon="published_with_changes">published_with_changes</span>
+</div>
+<div class="flex items-baseline gap-2">
+<span class="font-headline-lg text-headline-lg text-on-surface">5</span>
+<span class="font-label-sm text-label-sm text-status-critical flex items-center"><span class="material-symbols-outlined text-[10px]" data-icon="warning">warning</span> 1 Class III</span>
+</div>
+</div>
+<!-- KPI 4 -->
+<div class="bg-surface rounded-lg border border-border-subtle p-4 flex flex-col justify-between">
+<div class="flex justify-between items-start mb-2">
+<span class="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">Recent Approvals</span>
+<span class="material-symbols-outlined text-outline text-lg" data-icon="verified">verified</span>
+</div>
+<div class="flex items-baseline gap-2">
+<span class="font-headline-lg text-headline-lg text-on-surface">32</span>
+<span class="font-label-sm text-label-sm text-status-success flex items-center">Last 30 days</span>
+</div>
+</div>
+</div>
+<!-- Main Data Table - 8 cols -->
+<div class="col-span-12 xl:col-span-8 bg-surface rounded-lg border border-border-subtle flex flex-col h-[500px]">
+<div class="p-4 border-b border-border-subtle flex justify-between items-center bg-surface-container-lowest rounded-t-lg">
+<h3 class="font-headline-md text-headline-md text-on-surface text-base">Active Applications Tracker</h3>
+<div class="flex gap-2">
+<button class="p-1 rounded text-on-surface-variant hover:bg-surface-container hover:text-primary transition-colors">
+<span class="material-symbols-outlined text-sm" data-icon="filter_list">filter_list</span>
+</button>
+<button class="p-1 rounded text-on-surface-variant hover:bg-surface-container hover:text-primary transition-colors">
+<span class="material-symbols-outlined text-sm" data-icon="more_vert">more_vert</span>
+</button>
+</div>
+</div>
+<div class="flex-1 overflow-auto">
+<table class="w-full text-left border-collapse">
+<thead class="sticky top-0 bg-surface-container-low border-b border-border-subtle z-10 shadow-sm">
+<tr>
+<th class="py-2 px-4 font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider font-bold">FCC ID / Product</th>
+<th class="py-2 px-4 font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider font-bold">Rule Part(s)</th>
+<th class="py-2 px-4 font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider font-bold">Eq. Class</th>
+<th class="py-2 px-4 font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider font-bold">Status</th>
+<th class="py-2 px-4 font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider font-bold text-right">Actions</th>
+</tr>
+</thead>
+<tbody class="font-body-md text-body-md text-on-surface divide-y divide-border-subtle">
+<!-- Row 1 -->
+<tr class="hover:bg-surface-container-lowest transition-colors cursor-pointer group">
+<td class="py-3 px-4">
+<div class="font-semibold text-primary group-hover:underline">2AB3C-WDG10</div>
+<div class="text-xs text-on-surface-variant mt-0.5">IoT Gateway Pro</div>
+</td>
+<td class="py-3 px-4 text-sm">15C, 15E</td>
+<td class="py-3 px-4 text-sm">DTS, NII</td>
+<td class="py-3 px-4">
+<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-surface-variant text-on-surface-variant border border-outline-variant">
+<span class="w-1.5 h-1.5 rounded-full bg-status-warning"></span>
+                                        TCB Review
+                                    </span>
+</td>
+<td class="py-3 px-4 text-right">
+<button class="text-on-surface-variant hover:text-primary transition-colors p-1">
+<span class="material-symbols-outlined text-sm" data-icon="chevron_right">chevron_right</span>
+</button>
+</td>
+</tr>
+<!-- Row 2 -->
+<tr class="hover:bg-surface-container-lowest transition-colors cursor-pointer group bg-surface-container-lowest/50">
+<td class="py-3 px-4">
+<div class="font-semibold text-primary group-hover:underline">2AB3C-SNSR5</div>
+<div class="text-xs text-on-surface-variant mt-0.5">BLE Temp Sensor</div>
+</td>
+<td class="py-3 px-4 text-sm">15C</td>
+<td class="py-3 px-4 text-sm">DTS</td>
+<td class="py-3 px-4">
+<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-surface-variant text-on-surface-variant border border-outline-variant">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                                        Awaiting Test Data
+                                    </span>
+</td>
+<td class="py-3 px-4 text-right">
+<button class="text-on-surface-variant hover:text-primary transition-colors p-1">
+<span class="material-symbols-outlined text-sm" data-icon="chevron_right">chevron_right</span>
+</button>
+</td>
+</tr>
+<!-- Row 3 -->
+<tr class="hover:bg-surface-container-lowest transition-colors cursor-pointer group">
+<td class="py-3 px-4">
+<div class="font-semibold text-primary group-hover:underline">9XYZ-RADAR1</div>
+<div class="text-xs text-on-surface-variant mt-0.5">Automotive Sensor Module</div>
+</td>
+<td class="py-3 px-4 text-sm">95M</td>
+<td class="py-3 px-4 text-sm">CRF</td>
+<td class="py-3 px-4">
+<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-error-container text-on-error-container border border-status-critical/30">
+<span class="w-1.5 h-1.5 rounded-full bg-status-critical"></span>
+                                        Dismissed (Refile)
+                                    </span>
+</td>
+<td class="py-3 px-4 text-right">
+<button class="text-on-surface-variant hover:text-primary transition-colors p-1">
+<span class="material-symbols-outlined text-sm" data-icon="chevron_right">chevron_right</span>
+</button>
+</td>
+</tr>
+<!-- Row 4 -->
+<tr class="hover:bg-surface-container-lowest transition-colors cursor-pointer group bg-surface-container-lowest/50">
+<td class="py-3 px-4">
+<div class="font-semibold text-primary group-hover:underline">2AB3C-WIFI6E</div>
+<div class="text-xs text-on-surface-variant mt-0.5">Tri-band Access Point</div>
+</td>
+<td class="py-3 px-4 text-sm">15E</td>
+<td class="py-3 px-4 text-sm">6XD</td>
+<td class="py-3 px-4">
+<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-surface-variant text-on-surface-variant border border-outline-variant">
+<span class="w-1.5 h-1.5 rounded-full bg-status-warning"></span>
+                                        PBA Required
+                                    </span>
+</td>
+<td class="py-3 px-4 text-right">
+<button class="text-on-surface-variant hover:text-primary transition-colors p-1">
+<span class="material-symbols-outlined text-sm" data-icon="chevron_right">chevron_right</span>
+</button>
+</td>
+</tr>
+<!-- Row 5 -->
+<tr class="hover:bg-surface-container-lowest transition-colors cursor-pointer group">
+<td class="py-3 px-4">
+<div class="font-semibold text-primary group-hover:underline">4DEF-CELLMOD</div>
+<div class="text-xs text-on-surface-variant mt-0.5">LTE/5G WWAN Module</div>
+</td>
+<td class="py-3 px-4 text-sm">22, 24, 27</td>
+<td class="py-3 px-4 text-sm">PCB</td>
+<td class="py-3 px-4">
+<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-secondary-fixed text-on-secondary-fixed-variant border border-secondary-fixed-dim/50">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+                                        Granted (C2PC)
+                                    </span>
+</td>
+<td class="py-3 px-4 text-right">
+<button class="text-on-surface-variant hover:text-primary transition-colors p-1">
+<span class="material-symbols-outlined text-sm" data-icon="chevron_right">chevron_right</span>
+</button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="p-3 border-t border-border-subtle bg-surface-container-lowest rounded-b-lg flex justify-between items-center text-xs text-on-surface-variant">
+<span>Showing 1-5 of 14</span>
+<div class="flex gap-1">
+<button class="px-2 py-1 border border-border-subtle rounded text-outline cursor-not-allowed">Prev</button>
+<button class="px-2 py-1 border border-border-subtle rounded hover:bg-surface-container text-on-surface">Next</button>
+</div>
+</div>
+</div>
+<!-- Right Sidebar Area - 4 cols -->
+<div class="col-span-12 xl:col-span-4 flex flex-col gap-gutter h-[500px]">
+<!-- Grantee Search / Quick Action -->
+<div class="bg-surface rounded-lg border border-border-subtle p-4 shrink-0">
+<h3 class="font-headline-md text-headline-md text-on-surface text-base mb-3 flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary text-sm" data-icon="manage_search">manage_search</span>
+                        FCC Equipment Authorization Search
+                    </h3>
+<div class="flex flex-col gap-3">
+<div class="relative">
+<input class="block w-full pl-3 pr-10 py-2 border border-border-subtle rounded-DEFAULT text-sm bg-surface text-on-surface placeholder-outline focus:outline-none focus:ring-1 focus:ring-secondary focus:border-secondary transition-colors" placeholder="Enter Grantee Code (e.g., 2AB3C)" type="text"/>
+<button class="absolute inset-y-0 right-0 px-3 flex items-center text-outline hover:text-primary transition-colors">
+<span class="material-symbols-outlined text-sm" data-icon="search">search</span>
+</button>
+</div>
+<div class="flex gap-2">
+<button class="flex-1 py-1.5 bg-surface-container-low border border-border-subtle rounded-DEFAULT text-xs font-semibold text-on-surface-variant hover:bg-surface-container transition-colors">Recent Searches</button>
+<button class="flex-1 py-1.5 bg-surface-container-low border border-border-subtle rounded-DEFAULT text-xs font-semibold text-on-surface-variant hover:bg-surface-container transition-colors">Advanced KDB</button>
+</div>
+</div>
+</div>
+<!-- Frequency Band Monitor -->
+<div class="bg-surface rounded-lg border border-border-subtle flex flex-col flex-1 overflow-hidden">
+<div class="p-4 border-b border-border-subtle bg-surface-container-lowest">
+<h3 class="font-headline-md text-headline-md text-on-surface text-base flex justify-between items-center">
+                            Monitored Bands
+                            <span class="material-symbols-outlined text-outline text-sm cursor-pointer hover:text-primary" data-icon="settings">settings</span>
+</h3>
+</div>
+<div class="flex-1 overflow-y-auto p-4 space-y-4">
+<!-- Band Item 1 -->
+<div>
+<div class="flex justify-between items-center mb-1">
+<span class="font-label-sm text-label-sm font-bold text-on-surface">2.4 GHz ISM</span>
+<span class="font-label-sm text-label-sm text-status-success">Clear</span>
+</div>
+<div class="w-full bg-surface-container-high rounded-full h-1.5 mb-1 overflow-hidden flex">
+<div class="bg-status-success h-1.5 rounded-full" style="width: 25%"></div>
+<div class="bg-primary/20 h-1.5" style="width: 60%"></div>
+</div>
+<div class="flex justify-between text-[10px] text-on-surface-variant">
+<span>2400 MHz</span>
+<span>Part 15.247 / 15.249</span>
+<span>2483.5 MHz</span>
+</div>
+</div>
+<!-- Band Item 2 -->
+<div>
+<div class="flex justify-between items-center mb-1">
+<span class="font-label-sm text-label-sm font-bold text-on-surface">5 GHz U-NII</span>
+<span class="font-label-sm text-label-sm text-status-warning">DFS Req</span>
+</div>
+<div class="w-full bg-surface-container-high rounded-full h-1.5 mb-1 overflow-hidden flex">
+<div class="bg-secondary h-1.5 rounded-l-full" style="width: 30%"></div>
+<div class="bg-status-warning h-1.5" style="width: 40%"></div>
+<div class="bg-secondary/40 h-1.5 rounded-r-full" style="width: 20%"></div>
+</div>
+<div class="flex justify-between text-[10px] text-on-surface-variant">
+<span>5150 MHz</span>
+<span>Part 15.407</span>
+<span>5850 MHz</span>
+</div>
+</div>
+<!-- Band Item 3 -->
+<div>
+<div class="flex justify-between items-center mb-1">
+<span class="font-label-sm text-label-sm font-bold text-on-surface">6 GHz (Wi-Fi 6E)</span>
+<span class="font-label-sm text-label-sm text-primary">AFC Focus</span>
+</div>
+<div class="w-full bg-surface-container-high rounded-full h-1.5 mb-1 overflow-hidden flex">
+<div class="bg-primary/30 h-1.5 rounded-full w-full relative">
+<div class="absolute left-[20%] right-[30%] bg-primary h-1.5 rounded-full opacity-70 animate-pulse"></div>
+</div>
+</div>
+<div class="flex justify-between text-[10px] text-on-surface-variant">
+<span>5.925 GHz</span>
+<span>KDB 987594</span>
+<span>7.125 GHz</span>
+</div>
+</div>
+</div>
+<div class="p-3 bg-surface-container-lowest border-t border-border-subtle mt-auto">
+<div class="flex items-start gap-2 p-2 bg-secondary-fixed/30 rounded border border-secondary-fixed-dim/20">
+<span class="material-symbols-outlined text-secondary text-sm mt-0.5" data-icon="info">info</span>
+<p class="text-xs text-on-surface-variant leading-tight">Recent updates to KDB Publication 987594 regarding 6 GHz equipment authorizations were published 2 days ago.</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+</body></html>

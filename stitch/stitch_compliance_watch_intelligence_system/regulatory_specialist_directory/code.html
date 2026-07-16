@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+
+<html class="h-full bg-surface" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Compliance Watch - Specialist Directory</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "on-background": "#1a1c1e",
+                      "tertiary-fixed-dim": "#f2bc82",
+                      "surface-dim": "#dad9dd",
+                      "primary-fixed-dim": "#adc7f7",
+                      "inverse-on-surface": "#f1f0f4",
+                      "surface-container-low": "#f4f3f7",
+                      "outline-variant": "#c4c6cf",
+                      "on-secondary": "#ffffff",
+                      "surface-container-highest": "#e3e2e6",
+                      "on-primary-container": "#86a0cd",
+                      "status-critical": "#E53E3E",
+                      "surface-bright": "#faf9fd",
+                      "on-tertiary": "#ffffff",
+                      "on-error": "#ffffff",
+                      "secondary-container": "#7db6ff",
+                      "border-subtle": "#E2E8F0",
+                      "error": "#ba1a1a",
+                      "inverse-surface": "#2f3033",
+                      "tertiary-container": "#4f2e00",
+                      "background": "#faf9fd",
+                      "surface": "#faf9fd",
+                      "on-tertiary-container": "#c6955e",
+                      "on-surface": "#1a1c1e",
+                      "on-secondary-fixed": "#001c38",
+                      "surface-variant": "#e3e2e6",
+                      "primary-fixed": "#d6e3ff",
+                      "on-surface-variant": "#43474e",
+                      "on-primary": "#ffffff",
+                      "on-tertiary-fixed": "#2b1700",
+                      "tertiary": "#321b00",
+                      "on-secondary-fixed-variant": "#004881",
+                      "primary-container": "#1a365d",
+                      "tertiary-fixed": "#ffddba",
+                      "secondary-fixed": "#d3e4ff",
+                      "on-primary-fixed": "#001b3c",
+                      "surface-container": "#efedf1",
+                      "on-error-container": "#93000a",
+                      "surface-tint": "#455f88",
+                      "error-container": "#ffdad6",
+                      "on-secondary-container": "#00477f",
+                      "primary": "#002045",
+                      "bg-app": "#F7FAFC",
+                      "status-warning": "#D69E2E",
+                      "surface-container-high": "#e9e7eb",
+                      "on-tertiary-fixed-variant": "#633f0f",
+                      "inverse-primary": "#adc7f7",
+                      "outline": "#74777f",
+                      "surface-container-lowest": "#ffffff",
+                      "status-ai": "#805AD5",
+                      "on-primary-fixed-variant": "#2d476f",
+                      "secondary": "#1960a3",
+                      "status-success": "#38A169",
+                      "secondary-fixed-dim": "#a2c9ff"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.125rem",
+                      "lg": "0.25rem",
+                      "xl": "0.5rem",
+                      "full": "0.75rem"
+              },
+              "spacing": {
+                      "header-height": "64px",
+                      "gutter": "24px",
+                      "sidebar-width": "240px",
+                      "margin-mobile": "16px",
+                      "margin-desktop": "32px"
+              },
+              "fontFamily": {
+                      "label-md": [
+                              "Inter"
+                      ],
+                      "headline-lg": [
+                              "Inter"
+                      ],
+                      "label-sm": [
+                              "Inter"
+                      ],
+                      "headline-md": [
+                              "Inter"
+                      ],
+                      "body-md": [
+                              "Inter"
+                      ]
+              },
+              "fontSize": {
+                      "label-md": [
+                              "12px",
+                              {
+                                      "lineHeight": "16px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "headline-lg": [
+                              "24px",
+                              {
+                                      "lineHeight": "32px",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "label-sm": [
+                              "11px",
+                              {
+                                      "lineHeight": "14px",
+                                      "letterSpacing": "0.02em",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "headline-md": [
+                              "20px",
+                              {
+                                      "lineHeight": "28px",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "body-md": [
+                              "14px",
+                              {
+                                      "lineHeight": "20px",
+                                      "fontWeight": "400"
+                              }
+                      ]
+              }
+      },
+          },
+        }
+      </script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+</head>
+<body class="h-full overflow-hidden text-on-surface bg-bg-app antialiased flex">
+<!-- SideNavBar Component -->
+<nav class="hidden md:flex flex-col h-full py-6 bg-primary dark:bg-primary-container text-on-primary dark:text-on-primary-container fixed left-0 top-0 h-full w-[240px] z-50">
+<div class="px-6 mb-8 flex items-center gap-3">
+<span class="material-symbols-outlined text-[28px]" data-icon="policy" data-weight="fill" style="font-variation-settings: 'FILL' 1;">policy</span>
+<div>
+<div class="font-headline-md text-headline-md font-bold text-on-primary">Compliance Watch</div>
+<div class="text-[10px] uppercase tracking-wider text-on-primary/60 font-semibold mt-0.5">Enterprise Platform</div>
+</div>
+</div>
+<div class="flex-1 overflow-y-auto w-full">
+<ul class="flex flex-col space-y-1 w-full">
+<!-- Overview -->
+<li class="w-full">
+<a class="flex items-center gap-3 px-6 py-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out w-full" href="#">
+<span class="material-symbols-outlined text-[18px]" data-icon="dashboard">dashboard</span>
+                        Overview
+                    </a>
+</li>
+<!-- Source Library -->
+<li class="w-full">
+<a class="flex items-center gap-3 px-6 py-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out w-full" href="#">
+<span class="material-symbols-outlined text-[18px]" data-icon="library_books">library_books</span>
+                        Source Library
+                    </a>
+</li>
+<!-- Change Intelligence -->
+<li class="w-full">
+<a class="flex items-center gap-3 px-6 py-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out w-full" href="#">
+<span class="material-symbols-outlined text-[18px]" data-icon="difference">difference</span>
+                        Change Intelligence
+                    </a>
+</li>
+<!-- Standard Clauses -->
+<li class="w-full">
+<a class="flex items-center gap-3 px-6 py-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out w-full" href="#">
+<span class="material-symbols-outlined text-[18px]" data-icon="gavel">gavel</span>
+                        Standard Clauses
+                    </a>
+</li>
+<!-- Knowledge Center (Active for Directory) -->
+<li class="w-full">
+<a class="flex items-center gap-3 px-6 py-3 text-on-primary bg-primary-fixed-dim/20 font-bold border-l-4 border-secondary-container transition-colors duration-150 ease-in-out w-full" href="#">
+<span class="material-symbols-outlined text-[18px]" data-icon="menu_book">menu_book</span>
+                        Knowledge Center
+                    </a>
+</li>
+<!-- System Admin -->
+<li class="w-full">
+<a class="flex items-center gap-3 px-6 py-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out w-full" href="#">
+<span class="material-symbols-outlined text-[18px]" data-icon="settings_suggest">settings_suggest</span>
+                        System Admin
+                    </a>
+</li>
+</ul>
+</div>
+</nav>
+<!-- Main Content Wrapper -->
+<div class="flex-1 flex flex-col md:pl-[240px] h-screen overflow-hidden">
+<!-- TopNavBar Component -->
+<header class="flex justify-between items-center px-margin-desktop h-header-height w-full bg-surface dark:bg-surface-container-lowest text-primary dark:text-on-primary-fixed-variant fixed top-0 right-0 md:left-[240px] left-0 border-b border-border-subtle dark:border-outline-variant z-40 transition-all">
+<div class="flex items-center gap-4 flex-1">
+<!-- Mobile Menu Button (Hidden on Desktop) -->
+<button class="md:hidden p-2 -ml-2 text-on-surface-variant hover:bg-surface-container rounded-full transition-colors">
+<span class="material-symbols-outlined" data-icon="menu">menu</span>
+</button>
+<div class="flex items-center gap-2 font-body-md text-body-md text-on-surface-variant">
+<span class="cursor-pointer hover:text-primary dark:hover:text-on-primary-container transition-all">Knowledge Center</span>
+<span class="material-symbols-outlined text-[16px]" data-icon="chevron_right">chevron_right</span>
+<span class="text-primary font-bold border-b-2 border-primary pb-1">Specialist Directory</span>
+</div>
+</div>
+<div class="flex-1 max-w-md mx-4 hidden lg:block">
+<div class="relative group">
+<div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+<span class="material-symbols-outlined text-on-surface-variant text-[20px]" data-icon="search">search</span>
+</div>
+<input class="block w-full pl-10 pr-3 py-2 border border-border-subtle rounded-DEFAULT leading-5 bg-surface-container-lowest placeholder-on-surface-variant focus:outline-none focus:ring-1 focus:ring-secondary focus:border-secondary focus:shadow-[0_0_0_2px_rgba(25,96,163,0.1)] transition-all sm:text-sm font-body-md text-body-md" placeholder="Search specialists, jurisdictions, or expertise..." type="text"/>
+</div>
+</div>
+<div class="flex items-center gap-4 flex-1 justify-end">
+<button class="text-on-surface-variant hover:text-primary dark:hover:text-on-primary-container transition-all cursor-pointer p-1">
+<span class="material-symbols-outlined" data-icon="notifications">notifications</span>
+</button>
+<button class="text-on-surface-variant hover:text-primary dark:hover:text-on-primary-container transition-all cursor-pointer p-1">
+<span class="material-symbols-outlined" data-icon="help_outline">help_outline</span>
+</button>
+<div class="h-8 w-8 rounded-full overflow-hidden border border-border-subtle cursor-pointer shrink-0 ml-2">
+<img alt="User Avatar" class="h-full w-full object-cover" data-alt="A professional headshot of a corporate user in a modern office environment. Soft, even lighting, high-resolution portrait. Corporate Modern aesthetic with neutral background." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBU09HLULe4nxZUL3I7XGuQOIOUb2Qoz4wj8FXFnbR-ERT6bEi3715vFVQoFqvqJjjWTG2oZPiLhtVdwUmNnUt5GO474YGyLRnKKyngzwtsOCysu2L5Xz_e9cqR2swQCaQWsHru-1QbheRJ-WwfdHBRxg1h4A7sptKC5Jz2LuPwe7l_jEkdcZo0i8RkKGWogtuJKOwGbnobRcP5K9TflWyqquvbz33Dy2FcmnSceUz3nu64obsNaHXZWqQjo1r_v7KGT3DCUrZZtw"/>
+</div>
+</div>
+</header>
+<!-- Main Canvas -->
+<main class="flex-1 overflow-y-auto mt-header-height p-margin-mobile md:p-margin-desktop bg-bg-app">
+<div class="max-w-[1600px] mx-auto h-full flex flex-col gap-gutter">
+<!-- Page Header & Filters -->
+<div class="flex flex-col lg:flex-row justify-between items-start lg:items-end gap-4 pb-4 border-b border-border-subtle">
+<div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface">Regulatory Specialists</h1>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">Internal directory organized by jurisdiction and domain expertise.</p>
+</div>
+<div class="flex flex-wrap items-center gap-3 w-full lg:w-auto">
+<select class="border border-border-subtle rounded-DEFAULT py-1.5 pl-3 pr-8 font-body-md text-body-md text-on-surface focus:ring-secondary focus:border-secondary bg-surface-container-lowest">
+<option>All Jurisdictions</option>
+<option>EMEA</option>
+<option>APAC</option>
+<option>North America</option>
+<option>LATAM</option>
+</select>
+<select class="border border-border-subtle rounded-DEFAULT py-1.5 pl-3 pr-8 font-body-md text-body-md text-on-surface focus:ring-secondary focus:border-secondary bg-surface-container-lowest">
+<option>All Expertise</option>
+<option>Radio Spectrum</option>
+<option>Data Privacy</option>
+<option>Export Control</option>
+<option>Environmental</option>
+</select>
+<button class="flex items-center gap-2 bg-white border border-border-subtle text-primary font-label-md text-label-md font-semibold px-4 py-1.5 rounded-DEFAULT hover:bg-surface-container-low transition-colors">
+<span class="material-symbols-outlined text-[16px]" data-icon="filter_list">filter_list</span>
+                            More Filters
+                        </button>
+</div>
+</div>
+<!-- Bento Grid Directory Layout -->
+<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-gutter mt-4">
+<!-- Specialist Card 1: High Workload -->
+<div class="bg-surface border border-border-subtle rounded-DEFAULT p-5 flex flex-col hover:shadow-[0_4px_12px_rgba(0,0,0,0.05)] transition-shadow">
+<div class="flex justify-between items-start mb-4">
+<div class="flex items-center gap-4">
+<div class="relative">
+<div class="h-12 w-12 rounded-full overflow-hidden border border-border-subtle">
+<img class="h-full w-full object-cover" data-alt="Professional corporate headshot of an executive woman with short dark hair, wearing a navy blazer, against a clean white studio background. High contrast, sharp focus, professional lighting." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBip_eOB1NuV0Kg7VNxWLT5P4q9uYrRY5cmloW3ZCLm3KoqCAiHwmTmm5y_jqX_mWJCVoNNoVn16aI6AYV_uVMLvvPeh5gZXqpnDgDU4K4eO7wMGmG4NvQp3JMGQuX5_vFKY9bdJR-sZ4SIPb27XC_KzCYi6wrvx00bzRBPkf7JD8KJypS2yfw7DASD8OWB0WleODbZTDjqu_GAP36Q3vHOWI9aDQVfJsLPLBfkidmviGU8kG8howh3GO_kiA-qKbeJDCK1TtESYA"/>
+</div>
+<div class="absolute -bottom-1 -right-1 h-3.5 w-3.5 bg-status-critical rounded-full border-2 border-surface" title="High Workload"></div>
+</div>
+<div>
+<h3 class="font-headline-md text-headline-md text-on-surface text-[16px] leading-tight">Sarah Jenkins</h3>
+<p class="font-label-md text-label-md text-on-surface-variant mt-0.5">EMEA Lead</p>
+</div>
+</div>
+<button class="text-on-surface-variant hover:text-primary transition-colors">
+<span class="material-symbols-outlined" data-icon="more_vert">more_vert</span>
+</button>
+</div>
+<div class="flex-1 space-y-4">
+<div>
+<h4 class="font-label-sm text-label-sm text-on-surface-variant uppercase mb-1.5">Expertise</h4>
+<div class="flex flex-wrap gap-1.5">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-surface-container-high text-on-surface">Radio Spectrum</span>
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-surface-container-high text-on-surface">Telecom Licensing</span>
+</div>
+</div>
+<div>
+<h4 class="font-label-sm text-label-sm text-on-surface-variant uppercase mb-1.5">Assigned Lines</h4>
+<p class="font-body-md text-body-md text-on-surface text-[13px]">5G Base Stations, Microwave Relays, IoT Modules</p>
+</div>
+</div>
+<div class="mt-5 pt-4 border-t border-border-subtle flex items-center justify-between">
+<div class="flex items-center gap-3">
+<a class="text-on-surface-variant hover:text-secondary transition-colors" href="mailto:#" title="Email">
+<span class="material-symbols-outlined text-[18px]" data-icon="mail">mail</span>
+</a>
+<a class="text-on-surface-variant hover:text-secondary transition-colors" href="tel:#" title="Call">
+<span class="material-symbols-outlined text-[18px]" data-icon="call">call</span>
+</a>
+<a class="text-on-surface-variant hover:text-secondary transition-colors" href="#" title="Chat">
+<span class="material-symbols-outlined text-[18px]" data-icon="chat">chat</span>
+</a>
+</div>
+<div class="flex items-center gap-1.5 text-status-critical font-label-md text-label-md font-medium bg-status-critical/10 px-2 py-1 rounded">
+<span class="material-symbols-outlined text-[14px]" data-icon="warning">warning</span>
+                                95% Capacity
+                            </div>
+</div>
+</div>
+<!-- Specialist Card 2: Available -->
+<div class="bg-surface border border-border-subtle rounded-DEFAULT p-5 flex flex-col hover:shadow-[0_4px_12px_rgba(0,0,0,0.05)] transition-shadow">
+<div class="flex justify-between items-start mb-4">
+<div class="flex items-center gap-4">
+<div class="relative">
+<div class="h-12 w-12 rounded-full overflow-hidden border border-border-subtle">
+<img class="h-full w-full object-cover" data-alt="Professional corporate headshot of an executive man with glasses and short hair, wearing a grey suit, against a clean light grey studio background. Authoritative yet approachable, sharp focus." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDHQef0Wao0f3kUX7-hl6JY2ODpiyQlZI0cKjssuVIRl1dWMy34btQIkgiOgtu64ji3hB6pWZrYITXyX3anaUbU-RzpcZY1tzCwV-K99qC5BXYUOUmAGcHv2dcWErZ3FrwQfdnyY1qj2TCRUEK11Yf-0ocI-j0iRNRX9nTaLjv70lxGc-tR7fawWGbN2rhsjwk12UljNJ7NL64FSVnJayWWJGjI5O5ZIozps87jhwhBUzTQJFVgWpJEjwyx1EU__I4gIW_Ol4IiPA"/>
+</div>
+<div class="absolute -bottom-1 -right-1 h-3.5 w-3.5 bg-status-success rounded-full border-2 border-surface" title="Available"></div>
+</div>
+<div>
+<h3 class="font-headline-md text-headline-md text-on-surface text-[16px] leading-tight">David Chen</h3>
+<p class="font-label-md text-label-md text-on-surface-variant mt-0.5">APAC Director</p>
+</div>
+</div>
+<button class="text-on-surface-variant hover:text-primary transition-colors">
+<span class="material-symbols-outlined" data-icon="more_vert">more_vert</span>
+</button>
+</div>
+<div class="flex-1 space-y-4">
+<div>
+<h4 class="font-label-sm text-label-sm text-on-surface-variant uppercase mb-1.5">Expertise</h4>
+<div class="flex flex-wrap gap-1.5">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-surface-container-high text-on-surface">Data Privacy</span>
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-surface-container-high text-on-surface">AI Governance</span>
+</div>
+</div>
+<div>
+<h4 class="font-label-sm text-label-sm text-on-surface-variant uppercase mb-1.5">Assigned Lines</h4>
+<p class="font-body-md text-body-md text-on-surface text-[13px]">Enterprise Cloud Platform, Identity Analytics</p>
+</div>
+</div>
+<div class="mt-5 pt-4 border-t border-border-subtle flex items-center justify-between">
+<div class="flex items-center gap-3">
+<a class="text-on-surface-variant hover:text-secondary transition-colors" href="mailto:#" title="Email">
+<span class="material-symbols-outlined text-[18px]" data-icon="mail">mail</span>
+</a>
+<a class="text-on-surface-variant hover:text-secondary transition-colors" href="tel:#" title="Call">
+<span class="material-symbols-outlined text-[18px]" data-icon="call">call</span>
+</a>
+<a class="text-on-surface-variant hover:text-secondary transition-colors" href="#" title="Chat">
+<span class="material-symbols-outlined text-[18px]" data-icon="chat">chat</span>
+</a>
+</div>
+<div class="flex items-center gap-1 text-on-surface-variant font-label-md text-label-md bg-surface-container-low border border-border-subtle px-2 py-1 rounded">
+                                42% Capacity
+                            </div>
+</div>
+</div>
+<!-- Specialist Card 3: Warning Workload -->
+<div class="bg-surface border border-border-subtle rounded-DEFAULT p-5 flex flex-col hover:shadow-[0_4px_12px_rgba(0,0,0,0.05)] transition-shadow">
+<div class="flex justify-between items-start mb-4">
+<div class="flex items-center gap-4">
+<div class="relative">
+<div class="h-12 w-12 rounded-full overflow-hidden border border-border-subtle">
+<img class="h-full w-full object-cover" data-alt="Professional corporate headshot of a younger female professional with tied back blonde hair, wearing a light blue button-down shirt, against a soft beige background. Natural lighting, sharp corporate style." src="https://lh3.googleusercontent.com/aida-public/AB6AXuB1Hst59iLVxuflNEUJeeiQRB3xbuyb2gvQTGrN_7BpauyykRpQMB6L3PcTBeJgP-t8YFk9AHpVywfuGICioEoqQxetL4nvkEs4XNYTWATk8ncgKmMcDnKEMVy4rcgVISyOw8q2P3jjc_LW1Wi4s9F1fyHci0ZFYwXGA6opGcr-6DuvfMeX_u5lLCDwTHkm99KGXj_T_KzRYMJmYcUrXHMqXFE3-sZhdQvmVqMdunQv22evjZFYz78OhN6wtXMMp43K64bEowCbgg"/>
+</div>
+<div class="absolute -bottom-1 -right-1 h-3.5 w-3.5 bg-status-warning rounded-full border-2 border-surface" title="Moderate Workload"></div>
+</div>
+<div>
+<h3 class="font-headline-md text-headline-md text-on-surface text-[16px] leading-tight">Elena Rostova</h3>
+<p class="font-label-md text-label-md text-on-surface-variant mt-0.5">Sr. Analyst, NA</p>
+</div>
+</div>
+<button class="text-on-surface-variant hover:text-primary transition-colors">
+<span class="material-symbols-outlined" data-icon="more_vert">more_vert</span>
+</button>
+</div>
+<div class="flex-1 space-y-4">
+<div>
+<h4 class="font-label-sm text-label-sm text-on-surface-variant uppercase mb-1.5">Expertise</h4>
+<div class="flex flex-wrap gap-1.5">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-surface-container-high text-on-surface">Export Control</span>
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-surface-container-high text-on-surface">Trade Compliance</span>
+</div>
+</div>
+<div>
+<h4 class="font-label-sm text-label-sm text-on-surface-variant uppercase mb-1.5">Assigned Lines</h4>
+<p class="font-body-md text-body-md text-on-surface text-[13px]">Defense Systems, Cryptographic Hardware</p>
+</div>
+</div>
+<div class="mt-5 pt-4 border-t border-border-subtle flex items-center justify-between">
+<div class="flex items-center gap-3">
+<a class="text-on-surface-variant hover:text-secondary transition-colors" href="mailto:#" title="Email">
+<span class="material-symbols-outlined text-[18px]" data-icon="mail">mail</span>
+</a>
+<a class="text-on-surface-variant hover:text-secondary transition-colors" href="tel:#" title="Call">
+<span class="material-symbols-outlined text-[18px]" data-icon="call">call</span>
+</a>
+<a class="text-on-surface-variant hover:text-secondary transition-colors" href="#" title="Chat">
+<span class="material-symbols-outlined text-[18px]" data-icon="chat">chat</span>
+</a>
+</div>
+<div class="flex items-center gap-1.5 text-status-warning font-label-md text-label-md font-medium bg-status-warning/10 px-2 py-1 rounded">
+<span class="material-symbols-outlined text-[14px]" data-icon="hourglass_top">hourglass_top</span>
+                                82% Capacity
+                            </div>
+</div>
+</div>
+</div>
+</div>
+</main>
+</div>
+</body></html>

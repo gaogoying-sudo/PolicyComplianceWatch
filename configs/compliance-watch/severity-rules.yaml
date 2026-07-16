@@ -1,0 +1,10 @@
+schema_version: compliance-watch-severity-rules/v1
+config_version: 1
+updated_at: 2026-07-15
+updated_by: codex
+change_reason: "只定义候选分级，不作正式法规适用性判断"
+rules:
+  P0: [existing_certificate, shipment, mandatory_immediate]
+  P1: [standard_revision, replacement_or_withdrawal, limit_change, effective_date_change]
+  P2: [form_or_guidance_update, certification_process_change]
+  P3: [informational_update, uncertain]

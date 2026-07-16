@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+
+<html class="h-full bg-app" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Compliance Watch - Jurisdiction Report</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "on-background": "#1a1c1e",
+                      "tertiary-fixed-dim": "#f2bc82",
+                      "surface-dim": "#dad9dd",
+                      "primary-fixed-dim": "#adc7f7",
+                      "inverse-on-surface": "#f1f0f4",
+                      "surface-container-low": "#f4f3f7",
+                      "outline-variant": "#c4c6cf",
+                      "on-secondary": "#ffffff",
+                      "surface-container-highest": "#e3e2e6",
+                      "on-primary-container": "#86a0cd",
+                      "status-critical": "#E53E3E",
+                      "surface-bright": "#faf9fd",
+                      "on-tertiary": "#ffffff",
+                      "on-error": "#ffffff",
+                      "secondary-container": "#7db6ff",
+                      "border-subtle": "#E2E8F0",
+                      "error": "#ba1a1a",
+                      "inverse-surface": "#2f3033",
+                      "tertiary-container": "#4f2e00",
+                      "background": "#faf9fd",
+                      "surface": "#faf9fd",
+                      "on-tertiary-container": "#c6955e",
+                      "on-surface": "#1a1c1e",
+                      "on-secondary-fixed": "#001c38",
+                      "surface-variant": "#e3e2e6",
+                      "primary-fixed": "#d6e3ff",
+                      "on-surface-variant": "#43474e",
+                      "on-primary": "#ffffff",
+                      "on-tertiary-fixed": "#2b1700",
+                      "tertiary": "#321b00",
+                      "on-secondary-fixed-variant": "#004881",
+                      "primary-container": "#1a365d",
+                      "tertiary-fixed": "#ffddba",
+                      "secondary-fixed": "#d3e4ff",
+                      "on-primary-fixed": "#001b3c",
+                      "surface-container": "#efedf1",
+                      "on-error-container": "#93000a",
+                      "surface-tint": "#455f88",
+                      "error-container": "#ffdad6",
+                      "on-secondary-container": "#00477f",
+                      "primary": "#002045",
+                      "bg-app": "#F7FAFC",
+                      "status-warning": "#D69E2E",
+                      "surface-container-high": "#e9e7eb",
+                      "on-tertiary-fixed-variant": "#633f0f",
+                      "inverse-primary": "#adc7f7",
+                      "outline": "#74777f",
+                      "surface-container-lowest": "#ffffff",
+                      "status-ai": "#805AD5",
+                      "on-primary-fixed-variant": "#2d476f",
+                      "secondary": "#1960a3",
+                      "status-success": "#38A169",
+                      "secondary-fixed-dim": "#a2c9ff"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.125rem",
+                      "lg": "0.25rem",
+                      "xl": "0.5rem",
+                      "full": "0.75rem"
+              },
+              "spacing": {
+                      "header-height": "64px",
+                      "gutter": "24px",
+                      "sidebar-width": "240px",
+                      "margin-mobile": "16px",
+                      "margin-desktop": "32px"
+              },
+              "fontFamily": {
+                      "label-md": [
+                              "Inter"
+                      ],
+                      "headline-lg": [
+                              "Inter"
+                      ],
+                      "label-sm": [
+                              "Inter"
+                      ],
+                      "headline-md": [
+                              "Inter"
+                      ],
+                      "body-md": [
+                              "Inter"
+                      ]
+              },
+              "fontSize": {
+                      "label-md": [
+                              "12px",
+                              {
+                                      "lineHeight": "16px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "headline-lg": [
+                              "24px",
+                              {
+                                      "lineHeight": "32px",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "label-sm": [
+                              "11px",
+                              {
+                                      "lineHeight": "14px",
+                                      "letterSpacing": "0.02em",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "headline-md": [
+                              "20px",
+                              {
+                                      "lineHeight": "28px",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "body-md": [
+                              "14px",
+                              {
+                                      "lineHeight": "20px",
+                                      "fontWeight": "400"
+                              }
+                      ]
+              }
+      },
+          },
+        }
+    </script>
+<style>
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 8px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f0f4;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #c4c6cf;
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #74777f;
+        }
+    </style>
+</head>
+<body class="h-full bg-app text-on-surface font-body-md text-body-md overflow-hidden flex">
+<!-- SideNavBar -->
+<nav class="bg-primary text-on-primary fixed left-0 top-0 h-full w-[240px] flex flex-col py-6 z-20">
+<div class="px-6 mb-8 flex flex-col gap-1">
+<h1 class="font-headline-md text-headline-md font-bold text-on-primary">Compliance Watch</h1>
+<span class="font-label-md text-label-md text-on-primary/70">Enterprise Platform</span>
+</div>
+<ul class="flex-1 flex flex-col">
+<li class="mb-1">
+<a class="flex items-center gap-3 px-6 py-3 font-label-md text-label-md text-on-primary bg-primary-fixed-dim/20 font-bold border-l-4 border-secondary-container transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined">dashboard</span>
+                    Overview
+                </a>
+</li>
+<li class="mb-1">
+<a class="flex items-center gap-3 px-6 py-3 font-label-md text-label-md text-on-primary/70 hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined">library_books</span>
+                    Source Library
+                </a>
+</li>
+<li class="mb-1">
+<a class="flex items-center gap-3 px-6 py-3 font-label-md text-label-md text-on-primary/70 hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined">difference</span>
+                    Change Intelligence
+                </a>
+</li>
+<li class="mb-1">
+<a class="flex items-center gap-3 px-6 py-3 font-label-md text-label-md text-on-primary/70 hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined">gavel</span>
+                    Standard Clauses
+                </a>
+</li>
+<li class="mb-1">
+<a class="flex items-center gap-3 px-6 py-3 font-label-md text-label-md text-on-primary/70 hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined">menu_book</span>
+                    Knowledge Center
+                </a>
+</li>
+<li class="mb-1">
+<a class="flex items-center gap-3 px-6 py-3 font-label-md text-label-md text-on-primary/70 hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined">settings_suggest</span>
+                    System Admin
+                </a>
+</li>
+</ul>
+</nav>
+<!-- Main Content Area -->
+<div class="flex-1 ml-[240px] flex flex-col h-full bg-app relative z-10">
+<!-- TopNavBar -->
+<header class="bg-surface fixed top-0 right-0 left-[240px] h-header-height border-b border-border-subtle flex justify-between items-center px-margin-desktop z-10">
+<div class="flex items-center gap-4">
+<div class="relative flex items-center">
+<span class="material-symbols-outlined absolute left-3 text-on-surface-variant text-[20px]">search</span>
+<input class="pl-10 pr-4 py-1.5 w-64 border border-border-subtle rounded text-body-md font-body-md focus:border-secondary focus:ring-1 focus:ring-secondary outline-none transition-all" placeholder="Search across jurisdictions..." type="text"/>
+</div>
+</div>
+<nav class="flex-1 flex justify-center">
+<ol class="flex items-center gap-2">
+<li><a class="text-on-surface-variant font-label-md hover:text-primary transition-all" href="#">Overview</a></li>
+<li class="text-on-surface-variant font-label-md">/</li>
+<li><a class="text-primary font-bold border-b-2 border-primary pb-1 font-label-md hover:text-primary transition-all" href="#">Jurisdiction Report</a></li>
+</ol>
+</nav>
+<div class="flex items-center gap-4">
+<button class="text-on-surface-variant hover:text-primary transition-all cursor-pointer flex items-center justify-center p-2 rounded hover:bg-surface-container-low">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+<button class="text-on-surface-variant hover:text-primary transition-all cursor-pointer flex items-center justify-center p-2 rounded hover:bg-surface-container-low">
+<span class="material-symbols-outlined">help_outline</span>
+</button>
+<div class="h-8 w-8 rounded-full bg-surface-container-high overflow-hidden border border-border-subtle flex-shrink-0 cursor-pointer">
+<img class="w-full h-full object-cover" data-alt="Professional corporate headshot of a person looking confidently at the camera, well-lit against a neutral grey background, high resolution, soft lighting, modern professional aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuB6zH2nU8cJKYem43L6Isb0ECaSgAqZ8-Wsz_-CFIZ3kDII_7hJVGMEzfymwISGeGAiQduLzCtkHKslf8wKCReuNcsBOlsivDTW8SMy1cflGBrjWzSDR7fgSNekXj0NDQCDVz3-xrGe82PUhoJa3cvqt3vgjfCqZw3zyJmRhOsg7GPK89VUdnx6Bb2g8NDidjCcLR5tsSaXFTQ_If6lEiRgTBgYc9OUzysuoiLSwi1_OxGjnYlftWp-okBUN9fuNmdby4ErPgD4eA"/>
+</div>
+</div>
+</header>
+<!-- Canvas -->
+<main class="flex-1 mt-header-height overflow-y-auto p-gutter custom-scrollbar">
+<div class="max-w-[1400px] mx-auto grid grid-cols-12 gap-gutter">
+<!-- Header Title -->
+<div class="col-span-12 mb-2 flex justify-between items-end">
+<div>
+<h2 class="font-headline-lg text-headline-lg text-on-background">Jurisdiction-Wide Compliance Summary</h2>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">Configure and generate structured evidence reports across regional portfolios.</p>
+</div>
+<div class="flex gap-3">
+<button class="px-4 py-2 border border-border-subtle rounded bg-surface text-secondary font-label-md text-label-md font-bold hover:bg-surface-container-low transition-colors">Save as Template</button>
+<button class="px-4 py-2 bg-secondary text-on-secondary rounded font-label-md text-label-md font-bold hover:bg-secondary/90 transition-colors flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px]">download</span>
+                            Generate PDF
+                        </button>
+</div>
+</div>
+<!-- Left Column: Configuration -->
+<div class="col-span-12 lg:col-span-4 flex flex-col gap-gutter">
+<!-- Filters Card -->
+<div class="bg-surface border border-border-subtle rounded-lg p-6">
+<h3 class="font-headline-md text-headline-md text-on-background mb-4">Report Parameters</h3>
+<div class="flex flex-col gap-5">
+<!-- Jurisdiction -->
+<div class="flex flex-col gap-2">
+<label class="font-label-sm text-label-sm uppercase text-on-surface-variant">Primary Jurisdiction</label>
+<select class="w-full border border-border-subtle rounded px-3 py-2 text-body-md font-body-md focus:border-secondary focus:ring-1 focus:ring-secondary outline-none appearance-none bg-surface">
+<option>European Union (GDPR + DORA)</option>
+<option>North America (SEC + FINRA)</option>
+<option>APAC (MAS + HKMA)</option>
+</select>
+</div>
+<!-- Date Range -->
+<div class="flex flex-col gap-2">
+<label class="font-label-sm text-label-sm uppercase text-on-surface-variant">Reporting Period</label>
+<div class="grid grid-cols-2 gap-3">
+<div class="relative">
+<span class="material-symbols-outlined absolute left-3 top-2.5 text-on-surface-variant text-[16px]">calendar_today</span>
+<input class="w-full border border-border-subtle rounded pl-9 pr-3 py-2 text-body-md font-body-md focus:border-secondary focus:ring-1 focus:ring-secondary outline-none" type="text" value="2023-01-01"/>
+</div>
+<div class="relative">
+<span class="material-symbols-outlined absolute left-3 top-2.5 text-on-surface-variant text-[16px]">calendar_today</span>
+<input class="w-full border border-border-subtle rounded pl-9 pr-3 py-2 text-body-md font-body-md focus:border-secondary focus:ring-1 focus:ring-secondary outline-none" type="text" value="2023-12-31"/>
+</div>
+</div>
+</div>
+<!-- Product Lines -->
+<div class="flex flex-col gap-2">
+<label class="font-label-sm text-label-sm uppercase text-on-surface-variant">Product Lines</label>
+<div class="border border-border-subtle rounded overflow-hidden">
+<label class="flex items-center gap-3 p-3 hover:bg-surface-container-low cursor-pointer border-b border-border-subtle">
+<input checked="" class="form-checkbox h-4 w-4 text-secondary rounded border-outline-variant focus:ring-secondary" type="checkbox"/>
+<span class="font-body-md text-body-md">Retail Banking</span>
+</label>
+<label class="flex items-center gap-3 p-3 hover:bg-surface-container-low cursor-pointer border-b border-border-subtle">
+<input checked="" class="form-checkbox h-4 w-4 text-secondary rounded border-outline-variant focus:ring-secondary" type="checkbox"/>
+<span class="font-body-md text-body-md">Wealth Management</span>
+</label>
+<label class="flex items-center gap-3 p-3 hover:bg-surface-container-low cursor-pointer">
+<input class="form-checkbox h-4 w-4 text-secondary rounded border-outline-variant focus:ring-secondary" type="checkbox"/>
+<span class="font-body-md text-body-md">Corporate Lending</span>
+</label>
+</div>
+</div>
+<!-- Severity -->
+<div class="flex flex-col gap-2">
+<label class="font-label-sm text-label-sm uppercase text-on-surface-variant">Include Findings By Severity</label>
+<div class="flex flex-wrap gap-2">
+<button class="px-3 py-1 border border-status-critical text-status-critical bg-error-container/20 rounded font-label-sm text-label-sm uppercase flex items-center gap-1 hover:bg-error-container/40 transition-colors">
+<span class="material-symbols-outlined text-[14px]">check</span> High
+                                    </button>
+<button class="px-3 py-1 border border-status-warning text-status-warning bg-status-warning/10 rounded font-label-sm text-label-sm uppercase flex items-center gap-1 hover:bg-status-warning/20 transition-colors">
+<span class="material-symbols-outlined text-[14px]">check</span> Medium
+                                    </button>
+<button class="px-3 py-1 border border-border-subtle text-on-surface-variant rounded font-label-sm text-label-sm uppercase hover:bg-surface-container-low transition-colors">
+                                        Low
+                                    </button>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Right Column: Document Preview -->
+<div class="col-span-12 lg:col-span-8 flex flex-col h-full min-h-[700px]">
+<div class="bg-surface border border-border-subtle rounded-lg flex-1 flex flex-col overflow-hidden shadow-sm">
+<!-- Preview Toolbar -->
+<div class="border-b border-border-subtle bg-surface-container-lowest p-3 flex justify-between items-center">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-on-surface-variant">visibility</span>
+<span class="font-label-md text-label-md font-bold text-on-surface">Document Structure Preview</span>
+</div>
+<div class="flex items-center gap-2">
+<button class="p-1.5 text-on-surface-variant hover:bg-surface-container-low rounded transition-colors"><span class="material-symbols-outlined text-[20px]">zoom_out</span></button>
+<span class="font-label-sm text-label-sm text-on-surface-variant w-12 text-center">100%</span>
+<button class="p-1.5 text-on-surface-variant hover:bg-surface-container-low rounded transition-colors"><span class="material-symbols-outlined text-[20px]">zoom_in</span></button>
+</div>
+</div>
+<!-- Document Canvas Container -->
+<div class="flex-1 bg-surface-container-low p-8 overflow-y-auto custom-scrollbar flex justify-center">
+<!-- The 'Paper' -->
+<div class="bg-surface w-full max-w-[800px] min-h-[1056px] shadow-sm border border-border-subtle p-12 flex flex-col gap-8 relative">
+<!-- Doc Header -->
+<div class="border-b-2 border-primary pb-4 mb-4">
+<div class="flex justify-between items-start mb-6">
+<div>
+<h1 class="font-headline-lg text-headline-lg text-primary font-bold">Compliance Watch</h1>
+<p class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider mt-1">Enterprise Platform Output</p>
+</div>
+<div class="text-right">
+<p class="font-label-sm text-label-sm text-on-surface-variant">CONFIDENTIAL</p>
+<p class="font-label-sm text-label-sm text-on-surface-variant mt-1">Generated: Oct 24, 2023</p>
+</div>
+</div>
+<h2 class="font-headline-md text-headline-md text-on-background">Jurisdiction Summary: European Union (GDPR + DORA)</h2>
+<p class="font-body-md text-body-md text-on-surface mt-2">Reporting Period: Jan 01, 2023 – Dec 31, 2023</p>
+</div>
+<!-- Executive Summary Block -->
+<div class="flex flex-col gap-3">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary text-[20px]">notes</span>
+<h3 class="font-label-sm text-label-sm uppercase font-bold text-on-surface-variant">1. Executive Summary</h3>
+</div>
+<div class="p-4 bg-surface-container-lowest border border-border-subtle rounded">
+<div class="w-full h-4 bg-surface-container-highest rounded mb-2 w-3/4"></div>
+<div class="w-full h-4 bg-surface-container-highest rounded mb-2"></div>
+<div class="w-full h-4 bg-surface-container-highest rounded mb-2 w-5/6"></div>
+<div class="w-full h-4 bg-surface-container-highest rounded w-1/2"></div>
+</div>
+</div>
+<!-- Analytics / Chart Block -->
+<div class="flex flex-col gap-3">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary text-[20px]">bar_chart</span>
+<h3 class="font-label-sm text-label-sm uppercase font-bold text-on-surface-variant">2. Risk Distribution Analytics</h3>
+</div>
+<div class="p-4 border border-border-subtle rounded flex gap-4 h-48">
+<div class="w-1/3 bg-surface-container-low rounded border border-border-subtle flex items-end p-4 justify-around">
+<div class="w-8 bg-status-critical/80 rounded-t" style="height: 60%"></div>
+<div class="w-8 bg-status-warning/80 rounded-t" style="height: 30%"></div>
+<div class="w-8 bg-secondary/80 rounded-t" style="height: 80%"></div>
+</div>
+<div class="flex-1 flex flex-col gap-2 justify-center">
+<div class="w-full h-3 bg-surface-container-highest rounded"></div>
+<div class="w-3/4 h-3 bg-surface-container-highest rounded"></div>
+<div class="w-5/6 h-3 bg-surface-container-highest rounded"></div>
+</div>
+</div>
+</div>
+<!-- Findings Table Block -->
+<div class="flex flex-col gap-3">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary text-[20px]">table_rows</span>
+<h3 class="font-label-sm text-label-sm uppercase font-bold text-on-surface-variant">3. High &amp; Medium Severity Findings</h3>
+</div>
+<table class="w-full border-collapse">
+<thead>
+<tr class="border-b-2 border-primary/20">
+<th class="text-left font-label-sm text-label-sm font-bold text-on-surface-variant py-2 w-24">ID</th>
+<th class="text-left font-label-sm text-label-sm font-bold text-on-surface-variant py-2">Citation</th>
+<th class="text-left font-label-sm text-label-sm font-bold text-on-surface-variant py-2 w-24">Severity</th>
+</tr>
+</thead>
+<tbody>
+<tr class="border-b border-border-subtle">
+<td class="font-label-md text-label-md text-on-surface py-3">EU-GDPR-01</td>
+<td class="font-label-md text-label-md text-on-surface py-3">Art. 32 Security of processing (Retail Banking)</td>
+<td class="py-3"><span class="px-2 py-0.5 bg-error-container text-on-error-container text-[10px] font-bold uppercase rounded">High</span></td>
+</tr>
+<tr class="border-b border-border-subtle">
+<td class="font-label-md text-label-md text-on-surface py-3">EU-DORA-14</td>
+<td class="font-label-md text-label-md text-on-surface py-3">ICT third-party risk strategy (Wealth Mgmt)</td>
+<td class="py-3"><span class="px-2 py-0.5 bg-status-warning/20 text-status-warning text-[10px] font-bold uppercase rounded">Med</span></td>
+</tr>
+<tr class="border-b border-border-subtle">
+<td class="font-label-md text-label-md text-on-surface py-3">EU-DORA-15</td>
+<td class="font-label-md text-label-md text-on-surface py-3">Register of information (Wealth Mgmt)</td>
+<td class="py-3"><span class="px-2 py-0.5 bg-status-warning/20 text-status-warning text-[10px] font-bold uppercase rounded">Med</span></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="absolute bottom-12 left-12 right-12 border-t border-border-subtle pt-4 text-center">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Page 1 of 42</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+</div>
+</body></html>

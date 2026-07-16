@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Compliance Watch - China CCC Management</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "on-background": "#1a1c1e",
+                      "tertiary-fixed-dim": "#f2bc82",
+                      "surface-dim": "#dad9dd",
+                      "primary-fixed-dim": "#adc7f7",
+                      "inverse-on-surface": "#f1f0f4",
+                      "surface-container-low": "#f4f3f7",
+                      "outline-variant": "#c4c6cf",
+                      "on-secondary": "#ffffff",
+                      "surface-container-highest": "#e3e2e6",
+                      "on-primary-container": "#86a0cd",
+                      "status-critical": "#E53E3E",
+                      "surface-bright": "#faf9fd",
+                      "on-tertiary": "#ffffff",
+                      "on-error": "#ffffff",
+                      "secondary-container": "#7db6ff",
+                      "border-subtle": "#E2E8F0",
+                      "error": "#ba1a1a",
+                      "inverse-surface": "#2f3033",
+                      "tertiary-container": "#4f2e00",
+                      "background": "#faf9fd",
+                      "surface": "#faf9fd",
+                      "on-tertiary-container": "#c6955e",
+                      "on-surface": "#1a1c1e",
+                      "on-secondary-fixed": "#001c38",
+                      "surface-variant": "#e3e2e6",
+                      "primary-fixed": "#d6e3ff",
+                      "on-surface-variant": "#43474e",
+                      "on-primary": "#ffffff",
+                      "on-tertiary-fixed": "#2b1700",
+                      "tertiary": "#321b00",
+                      "on-secondary-fixed-variant": "#004881",
+                      "primary-container": "#1a365d",
+                      "tertiary-fixed": "#ffddba",
+                      "secondary-fixed": "#d3e4ff",
+                      "on-primary-fixed": "#001b3c",
+                      "surface-container": "#efedf1",
+                      "on-error-container": "#93000a",
+                      "surface-tint": "#455f88",
+                      "error-container": "#ffdad6",
+                      "on-secondary-container": "#00477f",
+                      "primary": "#002045",
+                      "bg-app": "#F7FAFC",
+                      "status-warning": "#D69E2E",
+                      "surface-container-high": "#e9e7eb",
+                      "on-tertiary-fixed-variant": "#633f0f",
+                      "inverse-primary": "#adc7f7",
+                      "outline": "#74777f",
+                      "surface-container-lowest": "#ffffff",
+                      "status-ai": "#805AD5",
+                      "on-primary-fixed-variant": "#2d476f",
+                      "secondary": "#1960a3",
+                      "status-success": "#38A169",
+                      "secondary-fixed-dim": "#a2c9ff"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.125rem",
+                      "lg": "0.25rem",
+                      "xl": "0.5rem",
+                      "full": "0.75rem"
+              },
+              "spacing": {
+                      "header-height": "64px",
+                      "gutter": "24px",
+                      "sidebar-width": "240px",
+                      "margin-mobile": "16px",
+                      "margin-desktop": "32px"
+              },
+              "fontFamily": {
+                      "label-md": ["Inter"],
+                      "headline-lg": ["Inter"],
+                      "label-sm": ["Inter"],
+                      "headline-md": ["Inter"],
+                      "body-md": ["Inter"]
+              },
+              "fontSize": {
+                      "label-md": ["12px", {"lineHeight": "16px", "fontWeight": "400"}],
+                      "headline-lg": ["24px", {"lineHeight": "32px", "fontWeight": "700"}],
+                      "label-sm": ["11px", {"lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600"}],
+                      "headline-md": ["20px", {"lineHeight": "28px", "fontWeight": "700"}],
+                      "body-md": ["14px", {"lineHeight": "20px", "fontWeight": "400"}]
+              }
+            }
+          }
+        }
+      </script>
+<style>
+        body { background-color: #F7FAFC; }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid #E2E8F0;
+        }
+        .diff-added { background-color: rgba(56, 161, 105, 0.1); }
+        .diff-removed { background-color: rgba(229, 62, 62, 0.1); }
+      </style>
+</head>
+<body class="text-on-background font-body-md bg-bg-app min-h-screen flex">
+<!-- SideNavBar -->
+<nav class="fixed left-0 top-0 h-full w-[240px] bg-primary dark:bg-primary-container flex flex-col h-full py-6 z-20">
+<div class="px-6 mb-8">
+<h1 class="font-headline-md text-headline-md font-bold text-on-primary">Compliance Watch</h1>
+<p class="font-label-sm text-label-sm text-on-primary/70 mt-1 uppercase tracking-wider">Enterprise Platform</p>
+</div>
+<ul class="flex-1 space-y-1">
+<li>
+<a class="flex items-center px-6 py-3 text-on-primary bg-primary-fixed-dim/20 font-bold border-l-4 border-secondary-container transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined mr-3">dashboard</span>
+<span class="font-label-md text-label-md">Overview</span>
+</a>
+</li>
+<li>
+<a class="flex items-center px-6 py-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out border-l-4 border-transparent" href="#">
+<span class="material-symbols-outlined mr-3">library_books</span>
+<span class="font-label-md text-label-md">Source Library</span>
+</a>
+</li>
+<li>
+<a class="flex items-center px-6 py-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out border-l-4 border-transparent" href="#">
+<span class="material-symbols-outlined mr-3">difference</span>
+<span class="font-label-md text-label-md">Change Intelligence</span>
+</a>
+</li>
+<li>
+<a class="flex items-center px-6 py-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out border-l-4 border-transparent" href="#">
+<span class="material-symbols-outlined mr-3">gavel</span>
+<span class="font-label-md text-label-md">Standard Clauses</span>
+</a>
+</li>
+<li>
+<a class="flex items-center px-6 py-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out border-l-4 border-transparent" href="#">
+<span class="material-symbols-outlined mr-3">menu_book</span>
+<span class="font-label-md text-label-md">Knowledge Center</span>
+</a>
+</li>
+<li>
+<a class="flex items-center px-6 py-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out border-l-4 border-transparent" href="#">
+<span class="material-symbols-outlined mr-3">settings_suggest</span>
+<span class="font-label-md text-label-md">System Admin</span>
+</a>
+</li>
+</ul>
+</nav>
+<!-- Main Content Area -->
+<div class="ml-[240px] flex-1 flex flex-col min-h-screen">
+<!-- TopNavBar -->
+<header class="fixed top-0 right-0 left-[240px] h-header-height bg-surface dark:bg-surface-container-lowest border-b border-border-subtle dark:border-outline-variant flex justify-between items-center px-margin-desktop w-[calc(100%-240px)] z-10">
+<div class="flex items-center flex-1">
+<nav aria-label="Breadcrumb">
+<ol class="flex items-center space-x-2 text-on-surface-variant font-body-md text-body-md">
+<li>
+<a class="hover:text-primary dark:hover:text-on-primary-container transition-all" href="#">Overview</a>
+</li>
+<li><span class="material-symbols-outlined text-[16px]">chevron_right</span></li>
+<li>
+<span aria-current="page" class="text-primary font-bold border-b-2 border-primary pb-1">China CCC Management</span>
+</li>
+</ol>
+</nav>
+</div>
+<div class="flex items-center space-x-6">
+<!-- Search -->
+<div class="relative w-64 hidden lg:block">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]">search</span>
+<input class="w-full pl-10 pr-4 py-1.5 bg-surface-container border border-border-subtle rounded text-body-md font-body-md focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary transition-all" placeholder="Search standards, audits..." type="text"/>
+</div>
+<!-- Actions -->
+<div class="flex items-center space-x-4 text-on-surface-variant">
+<button class="hover:text-primary transition-colors relative">
+<span class="material-symbols-outlined">notifications</span>
+<span class="absolute -top-1 -right-1 w-2 h-2 bg-status-critical rounded-full"></span>
+</button>
+<button class="hover:text-primary transition-colors">
+<span class="material-symbols-outlined">help_outline</span>
+</button>
+<div class="w-8 h-8 rounded-full overflow-hidden border border-border-subtle">
+<img alt="User Avatar" class="object-cover w-full h-full" data-alt="A professional headshot of a corporate specialist in a brightly lit modern office setting, light mode aesthetic, crisp focus, neutral background, authoritative but approachable expression, wearing business casual attire." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDxVnMFbIO2KvNcF4XSSJRv7MQdUl_KBMJOiSeT3SQbztrsPNYypchEWWjR5YozQaqOI6wVBsGjlS5SqdhyZrkYVYms1OuDtPus_NmIMAoXji1NzY4-5306XyVSBa9W2EjuUwQqjVKASKNpwEjE4h7eIciTp_UhmB3uNDS7hGJ9Ne-rR6HxV-_6VaVJ0NJdbd7EtVsVdQuuXn1ynkpBY9gtQd03xRIOBtuWh-SM9hDKNghI5paEnhoEWNNLLuDSMYj_122zz-Z-ww"/>
+</div>
+</div>
+</div>
+</header>
+<!-- Canvas -->
+<main class="mt-[64px] p-6 lg:p-margin-desktop flex-1">
+<!-- Page Header -->
+<div class="mb-8 flex justify-between items-end">
+<div>
+<h2 class="font-headline-lg text-headline-lg text-primary">CCC Portal Dashboard</h2>
+<p class="font-body-md text-body-md text-on-surface-variant mt-2">Manage GB standards, CNCA synchronization, and upcoming factory audits.</p>
+</div>
+<div class="flex space-x-3">
+<button class="px-4 py-2 border border-border-subtle text-primary font-label-md text-label-md font-bold rounded hover:bg-surface-container transition-colors">Generate Report</button>
+<button class="px-4 py-2 bg-secondary text-on-primary font-label-md text-label-md font-bold rounded hover:bg-primary transition-colors flex items-center">
+<span class="material-symbols-outlined text-[16px] mr-2">add</span>
+                        Schedule Audit
+                    </button>
+</div>
+</div>
+<!-- Bento Grid Layout -->
+<div class="grid grid-cols-12 gap-gutter">
+<!-- CNCA Status Sync Widget -->
+<div class="col-span-12 lg:col-span-8 glass-panel rounded-lg flex flex-col">
+<div class="p-5 border-b border-border-subtle flex justify-between items-center bg-surface">
+<h3 class="font-headline-md text-headline-md text-primary flex items-center">
+<span class="material-symbols-outlined mr-2 text-secondary">sync</span>
+                            CNCA Certificate Status
+                        </h3>
+<span class="font-label-sm text-label-sm px-2 py-1 bg-status-success/10 text-status-success rounded flex items-center">
+<span class="material-symbols-outlined text-[14px] mr-1">check_circle</span>
+                            Last synced: 10 mins ago
+                        </span>
+</div>
+<div class="p-0 flex-1 overflow-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container-low border-b border-border-subtle">
+<th class="p-3 font-label-sm text-label-sm uppercase text-on-surface-variant">Certificate No.</th>
+<th class="p-3 font-label-sm text-label-sm uppercase text-on-surface-variant">Product Category</th>
+<th class="p-3 font-label-sm text-label-sm uppercase text-on-surface-variant">Factory Code</th>
+<th class="p-3 font-label-sm text-label-sm uppercase text-on-surface-variant">Status</th>
+<th class="p-3 font-label-sm text-label-sm uppercase text-on-surface-variant">Valid Until</th>
+</tr>
+</thead>
+<tbody class="font-body-md text-body-md divide-y divide-border-subtle bg-surface">
+<tr class="hover:bg-surface-container-low transition-colors group cursor-pointer">
+<td class="p-3 font-bold text-secondary">2023010907554321</td>
+<td class="p-3 text-on-surface">IT Equipment</td>
+<td class="p-3 text-on-surface-variant">FC-8832A</td>
+<td class="p-3"><span class="px-2 py-1 bg-status-success/10 text-status-success text-[12px] rounded-full">Valid</span></td>
+<td class="p-3 text-on-surface-variant">2028-05-12</td>
+</tr>
+<tr class="hover:bg-surface-container-low transition-colors group cursor-pointer">
+<td class="p-3 font-bold text-secondary">2021011001445987</td>
+<td class="p-3 text-on-surface">Lighting Apparatus</td>
+<td class="p-3 text-on-surface-variant">FC-9110B</td>
+<td class="p-3"><span class="px-2 py-1 bg-status-warning/10 text-status-warning text-[12px] rounded-full">Expiring Soon</span></td>
+<td class="p-3 text-on-surface-variant">2024-11-30</td>
+</tr>
+<tr class="hover:bg-surface-container-low transition-colors group cursor-pointer">
+<td class="p-3 font-bold text-secondary">2019010802334001</td>
+<td class="p-3 text-on-surface">Audio/Video</td>
+<td class="p-3 text-on-surface-variant">FC-7721C</td>
+<td class="p-3"><span class="px-2 py-1 bg-status-critical/10 text-status-critical text-[12px] rounded-full">Suspended</span></td>
+<td class="p-3 text-on-surface-variant">2024-01-15</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- Audit Scheduler Snapshot -->
+<div class="col-span-12 lg:col-span-4 glass-panel rounded-lg flex flex-col">
+<div class="p-5 border-b border-border-subtle bg-surface">
+<h3 class="font-headline-md text-headline-md text-primary flex items-center">
+<span class="material-symbols-outlined mr-2 text-secondary">event</span>
+                            Upcoming Audits
+                        </h3>
+</div>
+<div class="p-5 flex-1 bg-surface space-y-4">
+<!-- Audit Item -->
+<div class="border border-border-subtle rounded p-4 border-l-4 border-l-status-warning">
+<div class="flex justify-between items-start mb-2">
+<h4 class="font-bold text-body-md text-on-surface">Shenzhen Plant Alpha</h4>
+<span class="font-label-sm text-label-sm text-status-warning">In 14 Days</span>
+</div>
+<div class="text-body-md text-on-surface-variant mb-2">
+<span class="material-symbols-outlined text-[14px] align-middle mr-1">location_on</span>
+                                Guangdong, China
+                            </div>
+<div class="flex justify-between items-center mt-3">
+<span class="font-label-sm text-label-sm text-on-surface-variant bg-surface-container px-2 py-1 rounded">CQC Auditor Assigned</span>
+<button class="text-secondary font-label-sm text-label-sm hover:underline">View Prep</button>
+</div>
+</div>
+<!-- Audit Item -->
+<div class="border border-border-subtle rounded p-4 border-l-4 border-l-secondary">
+<div class="flex justify-between items-start mb-2">
+<h4 class="font-bold text-body-md text-on-surface">Suzhou Assembly Beta</h4>
+<span class="font-label-sm text-label-sm text-secondary">In 45 Days</span>
+</div>
+<div class="text-body-md text-on-surface-variant mb-2">
+<span class="material-symbols-outlined text-[14px] align-middle mr-1">location_on</span>
+                                Jiangsu, China
+                            </div>
+<div class="flex justify-between items-center mt-3">
+<span class="font-label-sm text-label-sm text-status-critical bg-status-critical/10 px-2 py-1 rounded">Missing Docs (2)</span>
+<button class="text-secondary font-label-sm text-label-sm hover:underline">Upload</button>
+</div>
+</div>
+</div>
+</div>
+<!-- GB Standard Library Diff Viewer (Full Width) -->
+<div class="col-span-12 glass-panel rounded-lg overflow-hidden">
+<div class="p-5 border-b border-border-subtle bg-surface flex justify-between items-center">
+<div>
+<h3 class="font-headline-md text-headline-md text-primary flex items-center">
+<span class="material-symbols-outlined mr-2 text-status-ai">translate</span>
+                                Standard Translation &amp; Diff: GB 4943.1
+                            </h3>
+<p class="font-label-md text-label-md text-on-surface-variant mt-1">Audio/video, information and communication technology equipment - Part 1: Safety requirements</p>
+</div>
+<div class="flex space-x-2">
+<span class="px-3 py-1 bg-surface-container border border-border-subtle text-on-surface-variant font-label-sm text-label-sm rounded flex items-center">
+                                v2022 vs v2011
+                            </span>
+</div>
+</div>
+<div class="grid grid-cols-2 bg-surface">
+<!-- Left Pane: Source/Old -->
+<div class="border-r border-border-subtle p-0 h-[400px] overflow-y-auto">
+<div class="sticky top-0 bg-surface-container-low p-2 border-b border-border-subtle font-label-sm text-label-sm text-on-surface-variant text-center uppercase tracking-wider z-10">
+                                Previous Standard (GB 4943.1-2011)
+                            </div>
+<div class="p-4 font-body-md text-body-md font-mono text-sm leading-relaxed">
+<div class="mb-4">
+<span class="text-on-surface-variant">4.1 General requirements for design and construction</span>
+</div>
+<div class="mb-4 p-2 rounded diff-removed">
+<span class="text-status-critical line-through">- Equipment shall be designed and constructed so that, under all conditions of normal use and under likely fault conditions, it protects against electric shock.</span>
+</div>
+<div class="mb-4 p-2">
+<span class="text-on-surface">Manufacturers must ensure proper insulation distances are maintained across all primary circuits.</span>
+</div>
+</div>
+</div>
+<!-- Right Pane: Translated/New -->
+<div class="p-0 h-[400px] overflow-y-auto relative">
+<div class="sticky top-0 bg-surface-container-low p-2 border-b border-border-subtle font-label-sm text-label-sm text-on-surface-variant text-center uppercase tracking-wider z-10 flex justify-center items-center">
+                                Active Standard (GB 4943.1-2022)
+                                <span class="ml-2 px-1.5 py-0.5 bg-status-ai/10 text-status-ai rounded text-[10px] flex items-center">
+<span class="material-symbols-outlined text-[12px] mr-1">auto_awesome</span>
+                                    AI Translated
+                                </span>
+</div>
+<div class="p-4 font-body-md text-body-md font-mono text-sm leading-relaxed">
+<div class="mb-4">
+<span class="text-on-surface-variant">4.1 General requirements for design and construction</span>
+</div>
+<div class="mb-4 p-2 rounded diff-added border-l-2 border-status-success relative group cursor-help">
+<span class="text-status-success">+ The equipment shall be designed such that it provides protection against electric shock, energy hazards, fire, mechanical and heat hazards under both normal operating conditions and abnormal operating conditions (single fault conditions).</span>
+<!-- Tooltip -->
+<div class="absolute left-0 top-full mt-1 w-64 bg-surface border border-border-subtle shadow-lg rounded p-3 text-body-md text-on-surface z-20 hidden group-hover:block">
+<div class="font-bold text-label-sm uppercase text-on-surface-variant mb-1">AI Translation Note</div>
+                                        Significantly expands hazard scope to explicitly include fire, mechanical, and heat hazards alongside electric shock. Aligning closer with IEC 62368-1 hazard-based safety engineering.
+                                    </div>
+</div>
+<div class="mb-4 p-2">
+<span class="text-on-surface">Manufacturers must ensure proper insulation distances are maintained across all primary circuits.</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+</div>
+</body></html>

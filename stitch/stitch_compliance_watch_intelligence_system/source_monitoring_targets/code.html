@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Compliance Watch - Monitoring Targets</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "on-secondary": "#ffffff",
+                        "tertiary-container": "#4f2e00",
+                        "on-surface": "#1a1c1e",
+                        "on-primary-container": "#86a0cd",
+                        "background": "#faf9fd",
+                        "bg-app": "#F7FAFC",
+                        "surface-container": "#efedf1",
+                        "error-container": "#ffdad6",
+                        "tertiary-fixed": "#ffddba",
+                        "on-secondary-container": "#00477f",
+                        "secondary": "#1960a3",
+                        "on-secondary-fixed": "#001c38",
+                        "border-subtle": "#E2E8F0",
+                        "primary-fixed-dim": "#adc7f7",
+                        "surface-bright": "#faf9fd",
+                        "on-background": "#1a1c1e",
+                        "on-tertiary-fixed": "#2b1700",
+                        "status-critical": "#E53E3E",
+                        "primary-container": "#1a365d",
+                        "status-ai": "#805AD5",
+                        "status-success": "#38A169",
+                        "surface-variant": "#e3e2e6",
+                        "surface-container-highest": "#e3e2e6",
+                        "status-warning": "#D69E2E",
+                        "secondary-fixed": "#d3e4ff",
+                        "on-primary-fixed-variant": "#2d476f",
+                        "on-tertiary-fixed-variant": "#633f0f",
+                        "error": "#ba1a1a",
+                        "inverse-surface": "#2f3033",
+                        "on-error": "#ffffff",
+                        "tertiary": "#321b00",
+                        "inverse-primary": "#adc7f7",
+                        "secondary-fixed-dim": "#a2c9ff",
+                        "secondary-container": "#7db6ff",
+                        "on-surface-variant": "#43474e",
+                        "on-secondary-fixed-variant": "#004881",
+                        "primary-fixed": "#d6e3ff",
+                        "outline": "#74777f",
+                        "on-tertiary": "#ffffff",
+                        "surface-container-lowest": "#ffffff",
+                        "surface-dim": "#dad9dd",
+                        "surface-container-high": "#e9e7eb",
+                        "on-error-container": "#93000a",
+                        "primary": "#002045",
+                        "on-tertiary-container": "#c6955e",
+                        "inverse-on-surface": "#f1f0f4",
+                        "tertiary-fixed-dim": "#f2bc82",
+                        "surface-container-low": "#f4f3f7",
+                        "surface": "#faf9fd",
+                        "surface-tint": "#455f88",
+                        "on-primary-fixed": "#001b3c",
+                        "outline-variant": "#c4c6cf",
+                        "on-primary": "#ffffff"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                    "spacing": {
+                        "sidebar-width": "240px",
+                        "margin-mobile": "16px",
+                        "header-height": "64px",
+                        "margin-desktop": "32px",
+                        "gutter": "24px"
+                    },
+                    "fontFamily": {
+                        "label-md": ["Inter"],
+                        "body-md": ["Inter"],
+                        "label-sm": ["Inter"],
+                        "headline-md": ["Inter"],
+                        "headline-lg": ["Inter"]
+                    },
+                    "fontSize": {
+                        "label-md": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+                        "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+                        "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+                        "headline-md": ["20px", { "lineHeight": "28px", "fontWeight": "700" }],
+                        "headline-lg": ["24px", { "lineHeight": "32px", "fontWeight": "700" }]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        body { font-family: 'Inter', sans-serif; }
+        .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+        .material-symbols-outlined.fill { font-variation-settings: 'FILL' 1; }
+    </style>
+</head>
+<body class="bg-bg-app text-on-surface min-h-screen overflow-x-hidden selection:bg-secondary-fixed selection:text-on-secondary-fixed">
+<!-- SideNavBar (Shared Component) -->
+<nav class="bg-primary dark:bg-primary-container fixed left-0 top-0 h-full w-[240px] flex flex-col h-full py-6 z-20 shadow-md">
+<!-- Brand Area -->
+<div class="px-6 mb-8">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded bg-on-primary/10 flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-on-primary fill">policy</span>
+</div>
+<div>
+<h1 class="font-headline-md text-headline-md font-bold text-on-primary tracking-tight leading-tight">Compliance Watch</h1>
+<p class="text-on-primary/70 font-label-sm text-[10px] uppercase tracking-wider mt-0.5">Enterprise Platform</p>
+</div>
+</div>
+</div>
+<!-- Navigation Links -->
+<div class="flex-1 overflow-y-auto">
+<ul class="flex flex-col space-y-1 px-3">
+<li>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-DEFAULT text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined text-[20px]">dashboard</span>
+                        Overview
+                    </a>
+</li>
+<li>
+<!-- ACTIVE STATE -->
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-DEFAULT text-on-primary bg-primary-fixed-dim/20 font-bold border-l-4 border-secondary-container transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined text-[20px] fill">library_books</span>
+                        Source Library
+                    </a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-DEFAULT text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined text-[20px]">difference</span>
+                        Change Intelligence
+                    </a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-DEFAULT text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined text-[20px]">gavel</span>
+                        Standard Clauses
+                    </a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-DEFAULT text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined text-[20px]">menu_book</span>
+                        Knowledge Center
+                    </a>
+</li>
+</ul>
+</div>
+<!-- Bottom Area -->
+<div class="px-3 mt-auto pt-4 border-t border-on-primary/10">
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-DEFAULT text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined text-[20px]">settings_suggest</span>
+                System Admin
+            </a>
+</div>
+</nav>
+<!-- TopNavBar (Shared Component) -->
+<header class="bg-surface dark:bg-surface-container-lowest fixed top-0 right-0 left-[240px] h-[64px] border-b border-border-subtle dark:border-outline-variant flat no shadows z-10 flex justify-between items-center px-[32px] h-full w-[calc(100%-240px)]">
+<!-- Search & Breadcrumbs (Search on left per JSON) -->
+<div class="flex items-center gap-6 flex-1">
+<div class="relative max-w-xs w-full">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[18px]">search</span>
+<input class="w-full pl-9 pr-3 py-1.5 bg-surface-container-low border border-border-subtle rounded-DEFAULT text-on-surface font-body-md focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary transition-all placeholder:text-on-surface-variant/70" placeholder="Search targets, URLs..." type="text"/>
+</div>
+<!-- Breadcrumbs -->
+<nav class="hidden md:flex items-center space-x-2 text-on-surface-variant font-body-md text-body-md">
+<a class="hover:text-primary dark:hover:text-on-primary-container cursor-pointer transition-all" href="#">Source Library</a>
+<span class="material-symbols-outlined text-[16px] text-outline-variant">chevron_right</span>
+<a class="hover:text-primary dark:hover:text-on-primary-container cursor-pointer transition-all" href="#">FDA Regulatory Guidelines</a>
+<span class="material-symbols-outlined text-[16px] text-outline-variant">chevron_right</span>
+<span class="text-primary dark:text-on-primary-fixed-variant font-bold border-b-2 border-primary pb-[2px]">Monitoring Targets</span>
+</nav>
+</div>
+<!-- Trailing Actions -->
+<div class="flex items-center gap-4 shrink-0">
+<button class="text-on-surface-variant hover:text-primary transition-colors relative w-8 h-8 flex items-center justify-center rounded-full hover:bg-surface-container-low">
+<span class="material-symbols-outlined">notifications</span>
+<span class="absolute top-1.5 right-1.5 w-2 h-2 bg-status-critical rounded-full border border-surface"></span>
+</button>
+<button class="text-on-surface-variant hover:text-primary transition-colors w-8 h-8 flex items-center justify-center rounded-full hover:bg-surface-container-low">
+<span class="material-symbols-outlined">help_outline</span>
+</button>
+<div class="h-6 w-px bg-border-subtle mx-1"></div>
+<img class="w-8 h-8 rounded-full border border-border-subtle object-cover ml-1" data-alt="A professional corporate headshot of a female executive in a well-lit modern office setting. She is wearing a dark navy blazer over a crisp white blouse. The lighting is soft and natural, creating a trustworthy and authoritative mood suitable for an enterprise software avatar. The background is slightly blurred with subtle hints of glass partitions." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAcc3WH_BwIg-LIeJBoi30o4o9vPG1p5s7AETFUQk2RhWZuChVtfgbSXNN4ddqloAUZ7MXHFlUiG66kb-2pYndlkoeKn-7CgboZiGbUQJyED87xagC8Jo4zPM01QF0gpr5kJe5IwZ7YuJ_QJkyQQaUbHcki1eQm23yqnmWZqA0T2pUTADe7BMjfhyjk_4OC3y0hbMjpY7P0yvQp4PMgFZAU6yGKuzWzYwS20lgQQuEKvkcWxXFpDhOkwFivTyeGvrmM7jiBH9b59w"/>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="ml-[240px] mt-[64px] p-[24px]">
+<!-- Page Header & Global Actions -->
+<div class="flex justify-between items-end mb-6">
+<div>
+<div class="flex items-center gap-2 mb-1">
+<span class="bg-secondary-fixed/50 text-on-secondary-fixed font-label-sm px-2 py-0.5 rounded uppercase tracking-wider border border-secondary-fixed-dim">Active Source</span>
+<span class="text-on-surface-variant font-label-md flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">update</span> Last sync: 10 mins ago</span>
+</div>
+<h2 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">FDA Regulatory Guidelines</h2>
+<p class="font-body-md text-on-surface-variant mt-1 max-w-3xl">Manage specific sub-pages, document lists, and endpoints monitored for regulatory changes within this source.</p>
+</div>
+<div class="flex items-center gap-3">
+<button class="px-4 py-2 bg-surface border border-border-subtle text-primary font-label-md font-medium rounded hover:bg-surface-container-low transition-colors flex items-center gap-2 shadow-sm">
+<span class="material-symbols-outlined text-[18px]">download</span>
+                    Export List
+                </button>
+<button class="px-4 py-2 bg-secondary text-on-secondary font-label-md font-medium rounded hover:bg-primary transition-colors flex items-center gap-2 shadow-sm">
+<span class="material-symbols-outlined text-[18px]">add</span>
+                    Add Target
+                </button>
+</div>
+</div>
+<!-- Table Controls / Filters -->
+<div class="bg-surface border border-border-subtle rounded-t-lg p-4 flex justify-between items-center border-b-0">
+<div class="flex items-center gap-3">
+<div class="flex items-center gap-2">
+<label class="font-label-sm text-on-surface-variant uppercase">Intent:</label>
+<select class="bg-surface border border-border-subtle rounded font-body-md text-on-surface py-1.5 pl-3 pr-8 text-sm focus:border-secondary focus:ring-1 focus:ring-secondary">
+<option>All Intents</option>
+<option>Monitoring</option>
+<option>Archiving</option>
+</select>
+</div>
+<div class="h-4 w-px bg-border-subtle mx-1"></div>
+<div class="flex items-center gap-2">
+<label class="font-label-sm text-on-surface-variant uppercase">Status:</label>
+<select class="bg-surface border border-border-subtle rounded font-body-md text-on-surface py-1.5 pl-3 pr-8 text-sm focus:border-secondary focus:ring-1 focus:ring-secondary">
+<option>All Statuses</option>
+<option>Success</option>
+<option>Failed</option>
+<option>Warning</option>
+</select>
+</div>
+</div>
+<div class="font-label-md text-on-surface-variant">
+                Showing <strong>4</strong> of <strong>24</strong> targets
+            </div>
+</div>
+<!-- Data Table (High Density) -->
+<div class="bg-surface border border-border-subtle rounded-b-lg overflow-x-auto shadow-sm">
+<table class="w-full text-left whitespace-nowrap">
+<thead>
+<tr class="bg-surface-container-lowest border-b border-border-subtle font-label-sm text-label-sm uppercase text-on-surface-variant tracking-wider">
+<th class="px-4 py-3 font-semibold w-1/4">Target Name</th>
+<th class="px-4 py-3 font-semibold w-1/3">URL / Endpoint</th>
+<th class="px-4 py-3 font-semibold">Intent</th>
+<th class="px-4 py-3 font-semibold">Frequency</th>
+<th class="px-4 py-3 font-semibold">Last Fetch</th>
+<th class="px-4 py-3 font-semibold text-right">Actions</th>
+</tr>
+</thead>
+<tbody class="font-body-md text-body-md text-on-surface divide-y divide-border-subtle">
+<!-- Row 1 -->
+<tr class="hover:bg-surface-container-low transition-colors group">
+<td class="px-4 py-3">
+<div class="font-medium text-primary">Guidance Documents Search</div>
+<div class="text-[12px] text-on-surface-variant mt-0.5">Primary document repository index</div>
+</td>
+<td class="px-4 py-3">
+<div class="flex items-center gap-2 max-w-[300px]">
+<span class="material-symbols-outlined text-[16px] text-outline-variant shrink-0">link</span>
+<a class="text-secondary hover:underline truncate" href="#">https://www.fda.gov/regulatory-information/search-fda-guidance-documents</a>
+</div>
+</td>
+<td class="px-4 py-3">
+<span class="inline-flex items-center gap-1.5 bg-primary-fixed/40 text-on-primary-fixed font-label-sm px-2 py-1 rounded-DEFAULT border border-primary-fixed-dim">
+<span class="material-symbols-outlined text-[14px]">visibility</span>
+                                Monitoring
+                            </span>
+</td>
+<td class="px-4 py-3">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant">schedule</span>
+                                Hourly
+                            </div>
+</td>
+<td class="px-4 py-3">
+<div class="flex items-center gap-2">
+<div class="w-2 h-2 rounded-full bg-status-success"></div>
+<span>Success</span>
+<span class="text-on-surface-variant text-[12px] ml-1">10m ago</span>
+</div>
+</td>
+<td class="px-4 py-3 text-right">
+<div class="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+<button class="w-8 h-8 rounded hover:bg-surface-variant text-on-surface-variant flex items-center justify-center transition-colors" title="Run Now">
+<span class="material-symbols-outlined text-[18px]">play_arrow</span>
+</button>
+<button class="w-8 h-8 rounded hover:bg-surface-variant text-on-surface-variant flex items-center justify-center transition-colors" title="Edit Configuration">
+<span class="material-symbols-outlined text-[18px]">edit</span>
+</button>
+<button class="w-8 h-8 rounded hover:bg-error-container text-status-critical flex items-center justify-center transition-colors" title="Delete">
+<span class="material-symbols-outlined text-[18px]">delete</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 2 -->
+<tr class="hover:bg-surface-container-low transition-colors group">
+<td class="px-4 py-3">
+<div class="font-medium text-primary">Medical Devices Policy Updates</div>
+<div class="text-[12px] text-on-surface-variant mt-0.5">Section 510(k) specific notices</div>
+</td>
+<td class="px-4 py-3">
+<div class="flex items-center gap-2 max-w-[300px]">
+<span class="material-symbols-outlined text-[16px] text-outline-variant shrink-0">link</span>
+<a class="text-secondary hover:underline truncate" href="#">https://www.fda.gov/medical-devices/device-advice-comprehensive-regulatory-assistance</a>
+</div>
+</td>
+<td class="px-4 py-3">
+<span class="inline-flex items-center gap-1.5 bg-primary-fixed/40 text-on-primary-fixed font-label-sm px-2 py-1 rounded-DEFAULT border border-primary-fixed-dim">
+<span class="material-symbols-outlined text-[14px]">visibility</span>
+                                Monitoring
+                            </span>
+</td>
+<td class="px-4 py-3">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant">schedule</span>
+                                Daily (00:00 UTC)
+                            </div>
+</td>
+<td class="px-4 py-3">
+<div class="flex items-center gap-2">
+<div class="w-2 h-2 rounded-full bg-status-warning"></div>
+<span class="text-status-warning font-medium">Warning</span>
+<span class="text-on-surface-variant text-[12px] ml-1">4h ago</span>
+</div>
+<div class="text-[11px] text-status-warning mt-0.5 max-w-[150px] truncate" title="DOM structure changed, using fallback selectors">DOM change detected</div>
+</td>
+<td class="px-4 py-3 text-right">
+<div class="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+<button class="w-8 h-8 rounded hover:bg-surface-variant text-on-surface-variant flex items-center justify-center transition-colors" title="Run Now">
+<span class="material-symbols-outlined text-[18px]">play_arrow</span>
+</button>
+<button class="w-8 h-8 rounded hover:bg-surface-variant text-on-surface-variant flex items-center justify-center transition-colors" title="Edit Configuration">
+<span class="material-symbols-outlined text-[18px]">edit</span>
+</button>
+<button class="w-8 h-8 rounded hover:bg-error-container text-status-critical flex items-center justify-center transition-colors" title="Delete">
+<span class="material-symbols-outlined text-[18px]">delete</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 3 -->
+<tr class="hover:bg-surface-container-low transition-colors group">
+<td class="px-4 py-3">
+<div class="font-medium text-primary">Biologics Rules Archive</div>
+<div class="text-[12px] text-on-surface-variant mt-0.5">Historical record preservation</div>
+</td>
+<td class="px-4 py-3">
+<div class="flex items-center gap-2 max-w-[300px]">
+<span class="material-symbols-outlined text-[16px] text-outline-variant shrink-0">api</span>
+<a class="text-secondary hover:underline truncate" href="#">api.fda.gov/v1/biologics/rules?limit=100</a>
+</div>
+</td>
+<td class="px-4 py-3">
+<span class="inline-flex items-center gap-1.5 bg-surface-variant text-on-surface-variant font-label-sm px-2 py-1 rounded-DEFAULT border border-outline-variant">
+<span class="material-symbols-outlined text-[14px]">archive</span>
+                                Archiving
+                            </span>
+</td>
+<td class="px-4 py-3">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant">schedule</span>
+                                Weekly (Sun)
+                            </div>
+</td>
+<td class="px-4 py-3">
+<div class="flex items-center gap-2">
+<div class="w-2 h-2 rounded-full bg-status-critical"></div>
+<span class="text-status-critical font-medium">Failed</span>
+<span class="text-on-surface-variant text-[12px] ml-1">2d ago</span>
+</div>
+<div class="text-[11px] text-status-critical mt-0.5 max-w-[150px] truncate" title="HTTP 403 Forbidden">HTTP 403 Forbidden</div>
+</td>
+<td class="px-4 py-3 text-right">
+<div class="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+<button class="w-8 h-8 rounded hover:bg-surface-variant text-on-surface-variant flex items-center justify-center transition-colors" title="View Logs">
+<span class="material-symbols-outlined text-[18px]">receipt_long</span>
+</button>
+<button class="w-8 h-8 rounded hover:bg-surface-variant text-on-surface-variant flex items-center justify-center transition-colors" title="Edit Configuration">
+<span class="material-symbols-outlined text-[18px]">edit</span>
+</button>
+<button class="w-8 h-8 rounded hover:bg-error-container text-status-critical flex items-center justify-center transition-colors" title="Delete">
+<span class="material-symbols-outlined text-[18px]">delete</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 4 -->
+<tr class="hover:bg-surface-container-low transition-colors group">
+<td class="px-4 py-3">
+<div class="font-medium text-primary">Warning Letters Database</div>
+<div class="text-[12px] text-on-surface-variant mt-0.5">Enforcement action monitoring</div>
+</td>
+<td class="px-4 py-3">
+<div class="flex items-center gap-2 max-w-[300px]">
+<span class="material-symbols-outlined text-[16px] text-outline-variant shrink-0">link</span>
+<a class="text-secondary hover:underline truncate" href="#">https://www.fda.gov/inspections-compliance-enforcement-and-criminal-investigations/compliance-actions-and-activities/warning-letters</a>
+</div>
+</td>
+<td class="px-4 py-3">
+<span class="inline-flex items-center gap-1.5 bg-primary-fixed/40 text-on-primary-fixed font-label-sm px-2 py-1 rounded-DEFAULT border border-primary-fixed-dim">
+<span class="material-symbols-outlined text-[14px]">visibility</span>
+                                Monitoring
+                            </span>
+</td>
+<td class="px-4 py-3">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant">schedule</span>
+                                Real-time (Webhook)
+                            </div>
+</td>
+<td class="px-4 py-3">
+<div class="flex items-center gap-2">
+<div class="w-2 h-2 rounded-full bg-status-success"></div>
+<span>Success</span>
+<span class="text-on-surface-variant text-[12px] ml-1">Just now</span>
+</div>
+</td>
+<td class="px-4 py-3 text-right">
+<div class="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+<button class="w-8 h-8 rounded hover:bg-surface-variant text-on-surface-variant flex items-center justify-center transition-colors" title="Pause">
+<span class="material-symbols-outlined text-[18px]">pause</span>
+</button>
+<button class="w-8 h-8 rounded hover:bg-surface-variant text-on-surface-variant flex items-center justify-center transition-colors" title="Edit Configuration">
+<span class="material-symbols-outlined text-[18px]">edit</span>
+</button>
+<button class="w-8 h-8 rounded hover:bg-error-container text-status-critical flex items-center justify-center transition-colors" title="Delete">
+<span class="material-symbols-outlined text-[18px]">delete</span>
+</button>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</main>
+</body></html>

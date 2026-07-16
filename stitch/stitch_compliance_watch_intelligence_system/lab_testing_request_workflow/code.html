@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+
+<html class="h-full bg-app" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Lab Testing Request Workflow - Compliance Watch</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "secondary-fixed": "#d3e4ff",
+                      "surface-variant": "#e3e2e6",
+                      "on-primary-fixed-variant": "#2d476f",
+                      "tertiary-fixed-dim": "#f2bc82",
+                      "on-primary-container": "#86a0cd",
+                      "on-primary-fixed": "#001b3c",
+                      "background": "#faf9fd",
+                      "error-container": "#ffdad6",
+                      "surface-container": "#efedf1",
+                      "secondary-fixed-dim": "#a2c9ff",
+                      "status-ai": "#805AD5",
+                      "on-tertiary": "#ffffff",
+                      "outline-variant": "#c4c6cf",
+                      "status-warning": "#D69E2E",
+                      "surface-dim": "#dad9dd",
+                      "on-secondary-fixed-variant": "#004881",
+                      "primary-fixed": "#d6e3ff",
+                      "primary-container": "#1a365d",
+                      "outline": "#74777f",
+                      "primary": "#002045",
+                      "on-tertiary-container": "#c6955e",
+                      "on-surface": "#1a1c1e",
+                      "on-surface-variant": "#43474e",
+                      "surface-tint": "#455f88",
+                      "on-error-container": "#93000a",
+                      "surface-container-highest": "#e3e2e6",
+                      "surface-container-low": "#f4f3f7",
+                      "primary-fixed-dim": "#adc7f7",
+                      "on-secondary-container": "#00477f",
+                      "status-critical": "#E53E3E",
+                      "on-error": "#ffffff",
+                      "tertiary": "#321b00",
+                      "inverse-surface": "#2f3033",
+                      "border-subtle": "#E2E8F0",
+                      "on-tertiary-fixed-variant": "#633f0f",
+                      "tertiary-container": "#4f2e00",
+                      "on-secondary-fixed": "#001c38",
+                      "secondary-container": "#7db6ff",
+                      "on-background": "#1a1c1e",
+                      "inverse-primary": "#adc7f7",
+                      "bg-app": "#F7FAFC",
+                      "on-tertiary-fixed": "#2b1700",
+                      "secondary": "#1960a3",
+                      "surface": "#faf9fd",
+                      "error": "#ba1a1a",
+                      "surface-container-high": "#e9e7eb",
+                      "on-primary": "#ffffff",
+                      "inverse-on-surface": "#f1f0f4",
+                      "on-secondary": "#ffffff",
+                      "tertiary-fixed": "#ffddba",
+                      "status-success": "#38A169",
+                      "surface-container-lowest": "#ffffff",
+                      "surface-bright": "#faf9fd"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.125rem",
+                      "lg": "0.25rem",
+                      "xl": "0.5rem",
+                      "full": "0.75rem"
+              },
+              "spacing": {
+                      "margin-desktop": "32px",
+                      "margin-mobile": "16px",
+                      "gutter": "24px",
+                      "sidebar-width": "240px",
+                      "header-height": "64px"
+              },
+              "fontFamily": {
+                      "label-sm": [
+                              "Inter"
+                      ],
+                      "label-md": [
+                              "Inter"
+                      ],
+                      "headline-md": [
+                              "Inter"
+                      ],
+                      "body-md": [
+                              "Inter"
+                      ],
+                      "headline-lg": [
+                              "Inter"
+                      ]
+              },
+              "fontSize": {
+                      "label-sm": [
+                              "11px",
+                              {
+                                      "lineHeight": "14px",
+                                      "letterSpacing": "0.02em",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "label-md": [
+                              "12px",
+                              {
+                                      "lineHeight": "16px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "headline-md": [
+                              "20px",
+                              {
+                                      "lineHeight": "28px",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "body-md": [
+                              "14px",
+                              {
+                                      "lineHeight": "20px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "headline-lg": [
+                              "24px",
+                              {
+                                      "lineHeight": "32px",
+                                      "fontWeight": "700"
+                              }
+                      ]
+              }
+      },
+          },
+        }
+      </script>
+</head>
+<body class="h-full flex overflow-hidden">
+<!-- SideNavBar -->
+<nav class="bg-primary dark:bg-primary-container text-on-primary dark:text-on-primary-container font-label-md text-label-md fixed left-0 top-0 h-full w-[240px] flat no shadows flex flex-col h-full py-6 z-20 hidden md:flex">
+<div class="px-6 mb-8">
+<h1 class="font-headline-md text-headline-md font-bold text-on-primary tracking-tight">Compliance Watch</h1>
+<p class="font-label-sm text-label-sm text-on-primary/70 mt-1 uppercase tracking-wider">Enterprise Platform</p>
+</div>
+<ul class="flex-1 overflow-y-auto space-y-1">
+<li>
+<a class="flex items-center px-6 py-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out group" href="#">
+<span class="material-symbols-outlined mr-3 text-[20px] group-hover:text-on-primary">dashboard</span>
+                    Overview
+                </a>
+</li>
+<li>
+<a class="flex items-center px-6 py-3 text-on-primary bg-primary-fixed-dim/20 font-bold border-l-4 border-secondary-container transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined mr-3 text-[20px]">library_books</span>
+                    Source Library
+                </a>
+</li>
+<li>
+<a class="flex items-center px-6 py-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out group" href="#">
+<span class="material-symbols-outlined mr-3 text-[20px] group-hover:text-on-primary">difference</span>
+                    Change Intelligence
+                </a>
+</li>
+<li>
+<a class="flex items-center px-6 py-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out group" href="#">
+<span class="material-symbols-outlined mr-3 text-[20px] group-hover:text-on-primary">gavel</span>
+                    Standard Clauses
+                </a>
+</li>
+<li>
+<a class="flex items-center px-6 py-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out group" href="#">
+<span class="material-symbols-outlined mr-3 text-[20px] group-hover:text-on-primary">menu_book</span>
+                    Knowledge Center
+                </a>
+</li>
+<li>
+<a class="flex items-center px-6 py-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out group" href="#">
+<span class="material-symbols-outlined mr-3 text-[20px] group-hover:text-on-primary">settings_suggest</span>
+                    System Admin
+                </a>
+</li>
+</ul>
+<div class="px-6 pt-4 border-t border-primary-fixed-dim/20 mt-auto">
+<div class="flex items-center">
+<div class="w-8 h-8 rounded-full bg-primary-fixed-dim flex items-center justify-center text-primary font-bold mr-3">
+                    JD
+                </div>
+<div>
+<p class="font-label-sm text-label-sm text-on-primary">J. Doe</p>
+<p class="font-label-sm text-label-sm text-on-primary/70">Regulatory Spec.</p>
+</div>
+</div>
+</div>
+</nav>
+<!-- Main Content Area -->
+<div class="flex-1 flex flex-col md:ml-[240px] relative w-full h-full overflow-hidden">
+<!-- TopNavBar -->
+<header class="bg-surface dark:bg-surface-container-lowest text-primary dark:text-on-primary-fixed-variant fixed top-0 right-0 left-0 md:left-[240px] h-header-height border-b border-border-subtle dark:border-outline-variant flat no shadows flex justify-between items-center px-margin-desktop h-full w-full z-10 hidden md:flex h-[64px]">
+<div class="flex items-center">
+<nav class="font-body-md text-body-md flex space-x-2 text-on-surface-variant">
+<a class="hover:text-primary transition-all" href="#">Source Library</a>
+<span>/</span>
+<a class="hover:text-primary transition-all" href="#">Products</a>
+<span>/</span>
+<span class="text-primary font-bold">New Lab Request</span>
+</nav>
+</div>
+<div class="flex items-center space-x-6">
+<div class="relative">
+<span class="material-symbols-outlined absolute left-3 top-1/2 transform -translate-y-1/2 text-outline text-[18px]">search</span>
+<input class="pl-9 pr-4 py-1.5 border border-border-subtle rounded-DEFAULT bg-surface-container-low text-body-md font-body-md focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary w-64 transition-all" placeholder="Search ID or Keyword..." type="text"/>
+</div>
+<div class="flex items-center space-x-4">
+<button class="text-on-surface-variant hover:text-primary transition-all relative cursor-pointer transition-all">
+<span class="material-symbols-outlined">notifications</span>
+<span class="absolute top-0 right-0 w-2 h-2 bg-status-critical rounded-full border border-surface"></span>
+</button>
+<button class="text-on-surface-variant hover:text-primary transition-all cursor-pointer transition-all">
+<span class="material-symbols-outlined">help_outline</span>
+</button>
+</div>
+</div>
+</header>
+<!-- Scrollable Content Canvas -->
+<main class="flex-1 overflow-y-auto bg-bg-app mt-[64px] p-gutter relative w-full">
+<div class="max-w-4xl mx-auto space-y-6">
+<!-- Page Header -->
+<div class="flex justify-between items-end border-b border-border-subtle pb-4">
+<div>
+<h2 class="font-headline-lg text-headline-lg text-on-surface">Lab Testing Request</h2>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">Initiate a formal compliance test against selected regulatory clauses.</p>
+</div>
+<div class="flex space-x-3">
+<button class="px-4 py-2 border border-border-subtle rounded-DEFAULT text-primary font-label-md text-label-md font-bold hover:bg-surface-container-low transition-colors flex items-center">
+<span class="material-symbols-outlined text-[16px] mr-2">close</span>
+                            Cancel
+                        </button>
+<button class="px-4 py-2 bg-secondary text-on-secondary rounded-DEFAULT font-label-md text-label-md font-bold hover:bg-primary transition-colors flex items-center shadow-sm">
+<span class="material-symbols-outlined text-[16px] mr-2">send</span>
+                            Submit Request
+                        </button>
+</div>
+</div>
+<div class="grid grid-cols-12 gap-gutter">
+<!-- Left Column: Form -->
+<div class="col-span-12 lg:col-span-8 space-y-6">
+<!-- Product Context -->
+<div class="bg-surface border border-border-subtle rounded-lg p-6">
+<h3 class="font-headline-md text-headline-md text-on-surface mb-4 border-b border-border-subtle pb-2">Product Context</h3>
+<div class="grid grid-cols-2 gap-4">
+<div class="col-span-2">
+<label class="block font-label-sm text-label-sm text-on-surface-variant mb-1 uppercase tracking-wider">Target Product</label>
+<select class="w-full border border-border-subtle rounded-DEFAULT p-2 font-body-md text-body-md text-on-surface focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary bg-surface transition-all">
+<option>Select a product...</option>
+<option selected="">Smart Home Hub V2 (SKU: SHH-002)</option>
+<option>Industrial Sensor Node (SKU: ISN-100)</option>
+</select>
+</div>
+<div class="col-span-2">
+<label class="block font-label-sm text-label-sm text-on-surface-variant mb-1 uppercase tracking-wider">Applicable Clause(s)</label>
+<div class="border border-border-subtle rounded-DEFAULT p-2 flex flex-wrap gap-2 min-h-[42px] bg-surface-container-low cursor-text">
+<span class="inline-flex items-center bg-primary-fixed text-primary-container px-2 py-1 rounded-DEFAULT font-label-md text-label-md">
+                                            IEC 62368-1:2018
+                                            <button class="ml-1 text-primary-container hover:text-status-critical focus:outline-none"><span class="material-symbols-outlined text-[14px]">close</span></button>
+</span>
+<span class="inline-flex items-center bg-primary-fixed text-primary-container px-2 py-1 rounded-DEFAULT font-label-md text-label-md">
+                                            FCC Part 15B
+                                            <button class="ml-1 text-primary-container hover:text-status-critical focus:outline-none"><span class="material-symbols-outlined text-[14px]">close</span></button>
+</span>
+<input class="flex-1 bg-transparent border-none p-0 focus:ring-0 font-body-md text-body-md min-w-[120px]" placeholder="Search clauses..." type="text"/>
+</div>
+</div>
+</div>
+</div>
+<!-- Test Parameters -->
+<div class="bg-surface border border-border-subtle rounded-lg p-6">
+<h3 class="font-headline-md text-headline-md text-on-surface mb-4 border-b border-border-subtle pb-2">Test Parameters</h3>
+<div class="grid grid-cols-2 gap-4">
+<div>
+<label class="block font-label-sm text-label-sm text-on-surface-variant mb-1 uppercase tracking-wider">Test Category</label>
+<select class="w-full border border-border-subtle rounded-DEFAULT p-2 font-body-md text-body-md text-on-surface focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary bg-surface transition-all">
+<option>EMC Testing</option>
+<option selected="">Safety Testing</option>
+<option>Environmental</option>
+<option>RF/Wireless</option>
+</select>
+</div>
+<div>
+<label class="block font-label-sm text-label-sm text-on-surface-variant mb-1 uppercase tracking-wider">Sample Quantity</label>
+<div class="flex items-center">
+<input class="w-24 border border-border-subtle rounded-l-DEFAULT p-2 font-body-md text-body-md text-on-surface focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary transition-all" min="1" type="number" value="3"/>
+<span class="bg-surface-container-low border border-l-0 border-border-subtle rounded-r-DEFAULT p-2 px-3 font-label-md text-label-md text-on-surface-variant">Units</span>
+</div>
+<p class="font-label-md text-label-md text-on-surface-variant mt-1 text-xs">Standard requirement: 3-5 units for safety.</p>
+</div>
+<div class="col-span-2 mt-2">
+<label class="block font-label-sm text-label-sm text-on-surface-variant mb-1 uppercase tracking-wider">Specific Test Instructions / Exceptions</label>
+<textarea class="w-full border border-border-subtle rounded-DEFAULT p-2 font-body-md text-body-md text-on-surface focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary transition-all" placeholder="Enter any specific test conditions, required operating modes, or known exceptions..." rows="3"></textarea>
+</div>
+</div>
+</div>
+<!-- Laboratory Selection -->
+<div class="bg-surface border border-border-subtle rounded-lg p-6">
+<div class="flex justify-between items-center mb-4 border-b border-border-subtle pb-2">
+<h3 class="font-headline-md text-headline-md text-on-surface">Laboratory Selection</h3>
+<span class="bg-status-warning/20 text-status-warning px-2 py-1 rounded font-label-sm text-label-sm uppercase tracking-wider flex items-center">
+<span class="material-symbols-outlined text-[14px] mr-1">info</span>
+                                    Preferred Vendors Only
+                                </span>
+</div>
+<div class="space-y-3">
+<!-- Lab Option 1 -->
+<label class="flex items-start p-4 border border-secondary bg-secondary-fixed/20 rounded-DEFAULT cursor-pointer transition-colors">
+<input checked="" class="mt-1 text-secondary focus:ring-secondary" name="lab_selection" type="radio"/>
+<div class="ml-3 flex-1">
+<div class="flex justify-between items-start">
+<div>
+<span class="block font-body-md text-body-md font-bold text-on-surface">Intertek Testing Services</span>
+<span class="block font-label-md text-label-md text-on-surface-variant">Santa Clara, CA, USA</span>
+</div>
+<span class="font-label-md text-label-md font-bold text-secondary">Est. Lead: 2-3 Weeks</span>
+</div>
+<div class="mt-2 flex gap-2">
+<span class="text-[10px] bg-surface border border-border-subtle px-1.5 py-0.5 rounded text-on-surface-variant">ISO 17025</span>
+<span class="text-[10px] bg-surface border border-border-subtle px-1.5 py-0.5 rounded text-on-surface-variant">CB Scheme</span>
+</div>
+</div>
+</label>
+<!-- Lab Option 2 -->
+<label class="flex items-start p-4 border border-border-subtle hover:border-secondary/50 rounded-DEFAULT cursor-pointer transition-colors bg-surface">
+<input class="mt-1 text-secondary focus:ring-secondary" name="lab_selection" type="radio"/>
+<div class="ml-3 flex-1">
+<div class="flex justify-between items-start">
+<div>
+<span class="block font-body-md text-body-md font-bold text-on-surface">UL Solutions</span>
+<span class="block font-label-md text-label-md text-on-surface-variant">Northbrook, IL, USA</span>
+</div>
+<span class="font-label-md text-label-md font-bold text-on-surface-variant">Est. Lead: 4-5 Weeks</span>
+</div>
+<div class="mt-2 flex gap-2">
+<span class="text-[10px] bg-surface border border-border-subtle px-1.5 py-0.5 rounded text-on-surface-variant">ISO 17025</span>
+<span class="text-[10px] bg-surface border border-border-subtle px-1.5 py-0.5 rounded text-on-surface-variant">UL Certification</span>
+</div>
+</div>
+</label>
+<!-- Lab Option 3 -->
+<label class="flex items-start p-4 border border-border-subtle hover:border-secondary/50 rounded-DEFAULT cursor-pointer transition-colors bg-surface opacity-75">
+<input class="mt-1 text-secondary focus:ring-secondary" name="lab_selection" type="radio"/>
+<div class="ml-3 flex-1">
+<div class="flex justify-between items-start">
+<div>
+<span class="block font-body-md text-body-md font-bold text-on-surface">SGS</span>
+<span class="block font-label-md text-label-md text-on-surface-variant">Geneva, Switzerland</span>
+</div>
+<span class="font-label-md text-label-md font-bold text-status-critical">High Volume Alert</span>
+</div>
+<div class="mt-2 flex gap-2">
+<span class="text-[10px] bg-surface border border-border-subtle px-1.5 py-0.5 rounded text-on-surface-variant">Global Reach</span>
+</div>
+</div>
+</label>
+</div>
+</div>
+</div>
+<!-- Right Column: Context Drawer / Metadata -->
+<div class="col-span-12 lg:col-span-4">
+<div class="bg-surface-container-low border border-border-subtle rounded-lg p-5 sticky top-[24px]">
+<h4 class="font-headline-md text-headline-md text-on-surface mb-3 flex items-center">
+<span class="material-symbols-outlined mr-2 text-primary">auto_awesome</span>
+                                AI Request Summary
+                            </h4>
+<p class="font-body-md text-body-md text-on-surface-variant mb-4 text-sm leading-relaxed">
+                                Requesting safety testing for <strong>Smart Home Hub V2</strong> against <strong>IEC 62368-1:2018</strong>. Based on historical data, Intertek currently offers the fastest turnaround for this product category.
+                            </p>
+<div class="border-t border-border-subtle pt-4 mt-4">
+<h5 class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider mb-2">Required Documentation</h5>
+<ul class="space-y-2">
+<li class="flex items-center text-body-md font-body-md text-on-surface text-sm">
+<span class="material-symbols-outlined text-status-success text-[16px] mr-2">check_circle</span>
+                                        BOM (Version 2.1)
+                                    </li>
+<li class="flex items-center text-body-md font-body-md text-on-surface text-sm">
+<span class="material-symbols-outlined text-status-success text-[16px] mr-2">check_circle</span>
+                                        Schematics
+                                    </li>
+<li class="flex items-center text-body-md font-body-md text-on-surface text-sm">
+<span class="material-symbols-outlined text-status-warning text-[16px] mr-2">pending</span>
+                                        User Manual Draft
+                                    </li>
+</ul>
+<button class="mt-3 w-full py-1.5 border border-border-subtle rounded text-primary font-label-md text-label-md hover:bg-surface transition-colors flex justify-center items-center">
+<span class="material-symbols-outlined text-[14px] mr-1">upload_file</span> Attach Files
+                                </button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+</div>
+</body></html>

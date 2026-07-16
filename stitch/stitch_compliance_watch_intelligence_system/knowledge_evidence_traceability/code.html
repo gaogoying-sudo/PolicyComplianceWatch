@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Evidence Chain Details</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "on-surface-variant": "#43474e",
+                      "on-secondary-container": "#00477f",
+                      "on-secondary-fixed": "#001c38",
+                      "tertiary-container": "#4f2e00",
+                      "secondary-fixed-dim": "#a2c9ff",
+                      "error-container": "#ffdad6",
+                      "primary-fixed": "#d6e3ff",
+                      "surface-bright": "#faf9fd",
+                      "secondary": "#1960a3",
+                      "inverse-on-surface": "#f1f0f4",
+                      "surface-variant": "#e3e2e6",
+                      "tertiary": "#321b00",
+                      "surface-dim": "#dad9dd",
+                      "secondary-fixed": "#d3e4ff",
+                      "status-critical": "#E53E3E",
+                      "on-background": "#1a1c1e",
+                      "error": "#ba1a1a",
+                      "border-subtle": "#E2E8F0",
+                      "surface-container-lowest": "#ffffff",
+                      "status-warning": "#D69E2E",
+                      "surface-container-highest": "#e3e2e6",
+                      "on-secondary": "#ffffff",
+                      "inverse-primary": "#adc7f7",
+                      "primary-fixed-dim": "#adc7f7",
+                      "tertiary-fixed": "#ffddba",
+                      "outline": "#74777f",
+                      "secondary-container": "#7db6ff",
+                      "tertiary-fixed-dim": "#f2bc82",
+                      "on-primary-container": "#86a0cd",
+                      "on-error": "#ffffff",
+                      "on-secondary-fixed-variant": "#004881",
+                      "on-error-container": "#93000a",
+                      "surface-tint": "#455f88",
+                      "on-tertiary-fixed": "#2b1700",
+                      "on-tertiary-container": "#c6955e",
+                      "primary": "#002045",
+                      "on-tertiary-fixed-variant": "#633f0f",
+                      "on-surface": "#1a1c1e",
+                      "on-tertiary": "#ffffff",
+                      "bg-app": "#F7FAFC",
+                      "background": "#faf9fd",
+                      "primary-container": "#1a365d",
+                      "surface": "#faf9fd",
+                      "surface-container": "#efedf1",
+                      "status-ai": "#805AD5",
+                      "outline-variant": "#c4c6cf",
+                      "surface-container-high": "#e9e7eb",
+                      "status-success": "#38A169",
+                      "inverse-surface": "#2f3033",
+                      "surface-container-low": "#f4f3f7",
+                      "on-primary-fixed": "#001b3c",
+                      "on-primary": "#ffffff",
+                      "on-primary-fixed-variant": "#2d476f"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.125rem",
+                      "lg": "0.25rem",
+                      "xl": "0.5rem",
+                      "full": "0.75rem"
+              },
+              "spacing": {
+                      "margin-desktop": "32px",
+                      "header-height": "64px",
+                      "gutter": "24px",
+                      "sidebar-width": "240px",
+                      "margin-mobile": "16px"
+              },
+              "fontFamily": {
+                      "label-sm": ["Inter"],
+                      "body-md": ["Inter"],
+                      "headline-md": ["Inter"],
+                      "headline-lg": ["Inter"],
+                      "label-md": ["Inter"]
+              },
+              "fontSize": {
+                      "label-sm": ["11px", {"lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600"}],
+                      "body-md": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                      "headline-md": ["20px", {"lineHeight": "28px", "fontWeight": "700"}],
+                      "headline-lg": ["24px", {"lineHeight": "32px", "fontWeight": "700"}],
+                      "label-md": ["12px", {"lineHeight": "16px", "fontWeight": "400"}]
+              }
+            }
+          }
+        }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .icon-fill {
+            font-variation-settings: 'FILL' 1;
+        }
+
+        /* Custom scrollbar for metadata drawer */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1; /* approx outline-variant */
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-bg-app text-on-surface h-screen w-screen overflow-hidden flex flex-col font-body-md text-body-md">
+<!-- Navigation Suppressed: Task-Focused View (Detail Page with Back Action) -->
+<!-- Local Header -->
+<header class="h-header-height bg-surface border-b border-border-subtle flex items-center justify-between px-margin-desktop shrink-0">
+<div class="flex items-center gap-4">
+<button class="flex items-center gap-2 text-on-surface-variant hover:text-primary transition-colors cursor-pointer group">
+<span class="material-symbols-outlined text-[20px] group-hover:-translate-x-1 transition-transform">arrow_back</span>
+<span class="font-label-md text-label-md font-semibold">Knowledge Center</span>
+</button>
+<div class="w-px h-6 bg-border-subtle"></div>
+<h1 class="font-headline-md text-headline-md text-primary flex items-center gap-2">
+<span class="material-symbols-outlined icon-fill text-status-success text-[24px]">verified</span>
+                Evidence Chain: Rule 4.1.a Exemption
+            </h1>
+</div>
+<div class="flex items-center gap-3">
+<button class="px-4 py-2 border border-border-subtle rounded text-primary hover:bg-surface-container-low transition-colors font-label-md text-label-md font-semibold flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px]">download</span>
+                Export Report
+            </button>
+<button class="px-4 py-2 border border-border-subtle rounded text-primary hover:bg-surface-container-low transition-colors font-label-md text-label-md font-semibold flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px]">share</span>
+                Share
+            </button>
+</div>
+</header>
+<!-- Main Workspace -->
+<main class="flex-1 flex overflow-hidden">
+<!-- Canvas (Left): Evidence Chain Visualization -->
+<div class="flex-1 overflow-y-auto p-margin-desktop bg-bg-app relative">
+<div class="max-w-4xl mx-auto py-8">
+<h2 class="font-headline-md text-headline-md text-on-surface mb-2">Provenance Graph</h2>
+<p class="font-body-md text-body-md text-on-surface-variant mb-12">Tracing the finalized knowledge conclusion back to its originating regulatory sources.</p>
+<!-- Tree Visualization Container -->
+<div class="relative">
+<!-- Global Vertical Line indicating flow -->
+<div class="absolute left-6 top-8 bottom-8 w-px bg-border-subtle z-0"></div>
+<!-- Node 1: Knowledge Conclusion -->
+<div class="relative z-10 flex gap-6 mb-12 group">
+<!-- Node Marker -->
+<div class="w-12 h-12 shrink-0 rounded-full bg-primary-fixed border-4 border-surface flex items-center justify-center shadow-sm relative mt-2">
+<span class="material-symbols-outlined text-primary text-[20px] icon-fill">lightbulb</span>
+</div>
+<!-- Node Content -->
+<div class="flex-1 bg-surface border border-border-subtle rounded p-6 shadow-sm hover:border-primary-fixed-dim transition-colors relative">
+<div class="absolute top-0 left-0 w-1 h-full bg-secondary rounded-l"></div>
+<div class="flex justify-between items-start mb-4">
+<div class="flex items-center gap-2">
+<span class="px-2 py-0.5 rounded bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm uppercase tracking-wider">Level 1: Conclusion</span>
+<span class="px-2 py-0.5 rounded bg-green-100 text-status-success font-label-sm text-label-sm font-bold flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">check_circle</span> Active
+                                    </span>
+</div>
+<span class="font-label-md text-label-md text-on-surface-variant">ID: K-8842-A</span>
+</div>
+<h3 class="font-headline-md text-headline-md text-primary mb-3">Electric Vehicle Import Exemption</h3>
+<p class="font-body-md text-body-md text-on-surface leading-relaxed">
+                                Electric vehicles (EVs) weighing strictly under 2,500kg (2.5 metric tonnes) are exempt from generic import tariffs under section 4b, provided they operate solely on electric motors without internal combustion auxiliaries.
+                            </p>
+</div>
+</div>
+<!-- Connector to Level 2 -->
+<div class="absolute left-6 top-[100px] h-12 w-px bg-border-subtle z-0 border-l-2 border-dashed border-outline-variant"></div>
+<!-- Node 2: Extracted Snippets (Multiple) -->
+<div class="relative z-10 pl-6 mb-12">
+<!-- Group Header for Snippets -->
+<div class="flex items-center gap-3 mb-6 ml-6">
+<span class="material-symbols-outlined text-on-surface-variant text-[18px]">difference</span>
+<h4 class="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider font-semibold">Extracted Evidence Snippets (2)</h4>
+</div>
+<div class="flex flex-col gap-6 ml-6">
+<!-- Snippet A -->
+<div class="bg-surface border border-border-subtle rounded p-5 relative hover:bg-surface-container-lowest transition-colors">
+<!-- Connecting horizontal branch -->
+<div class="absolute top-1/2 -left-6 w-6 h-px bg-border-subtle -translate-y-1/2"></div>
+<div class="flex justify-between items-start mb-3">
+<span class="px-2 py-0.5 rounded bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm uppercase tracking-wider">Level 2: Exact Extraction</span>
+<span class="font-label-md text-label-md text-on-surface-variant">Pg. 42, Para 3</span>
+</div>
+<div class="p-4 bg-bg-app border-l-2 border-outline-variant rounded-r font-body-md text-body-md text-on-surface-variant italic">
+                                    "...vehicles strictly operating on electric motors with a gross vehicle weight not exceeding 2.5 metric tonnes shall receive a full tariff waiver upon import..."
+                                </div>
+</div>
+<!-- Snippet B -->
+<div class="bg-surface border border-border-subtle rounded p-5 relative hover:bg-surface-container-lowest transition-colors">
+<!-- Connecting horizontal branch -->
+<div class="absolute top-1/2 -left-6 w-6 h-px bg-border-subtle -translate-y-1/2"></div>
+<div class="flex justify-between items-start mb-3">
+<span class="px-2 py-0.5 rounded bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm uppercase tracking-wider">Level 2: Definition</span>
+<span class="font-label-md text-label-md text-on-surface-variant">Pg. 12, Def 4.1.a</span>
+</div>
+<div class="p-4 bg-bg-app border-l-2 border-outline-variant rounded-r font-body-md text-body-md text-on-surface-variant italic">
+                                    "For the purposes of this directive, 'electric motor operation' excludes any vehicle equipped with an internal combustion engine, including range extenders."
+                                </div>
+</div>
+</div>
+</div>
+<!-- Node 3: Original Source Document -->
+<div class="relative z-10 flex gap-6 group">
+<!-- Node Marker -->
+<div class="w-12 h-12 shrink-0 rounded-full bg-surface border-2 border-border-subtle flex items-center justify-center shadow-sm relative mt-2 bg-surface-container-low">
+<span class="material-symbols-outlined text-on-surface-variant text-[20px]">gavel</span>
+</div>
+<!-- Node Content -->
+<div class="flex-1 bg-surface border border-border-subtle rounded p-6 shadow-sm hover:border-outline-variant transition-colors relative">
+<div class="flex justify-between items-start mb-4">
+<div class="flex items-center gap-2">
+<span class="px-2 py-0.5 rounded bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm uppercase tracking-wider flex items-center gap-1">
+<span class="material-symbols-outlined text-[12px]">foundation</span> Base Source
+                                    </span>
+</div>
+<button class="text-secondary hover:text-primary transition-colors font-label-md text-label-md font-semibold flex items-center gap-1">
+                                    View Full Document <span class="material-symbols-outlined text-[16px]">open_in_new</span>
+</button>
+</div>
+<h3 class="font-headline-md text-headline-md text-primary mb-2">EU Official Journal L 243/2023</h3>
+<p class="font-label-md text-label-md text-on-surface-variant mb-4">Directive on Zero-Emission Transport Vehicles (EU) 2023/1542</p>
+<div class="grid grid-cols-3 gap-4 p-4 bg-bg-app rounded border border-border-subtle mt-4">
+<div>
+<div class="font-label-sm text-label-sm text-on-surface-variant uppercase mb-1">Publication Date</div>
+<div class="font-body-md text-body-md text-on-surface font-semibold">Oct 14, 2023</div>
+</div>
+<div>
+<div class="font-label-sm text-label-sm text-on-surface-variant uppercase mb-1">Jurisdiction</div>
+<div class="font-body-md text-body-md text-on-surface font-semibold">European Union</div>
+</div>
+<div>
+<div class="font-label-sm text-label-sm text-on-surface-variant uppercase mb-1">Document Status</div>
+<div class="font-body-md text-body-md text-status-success font-semibold flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">gavel</span> In Force
+                                    </div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Metadata Drawer (Right) -->
+<aside class="w-[360px] bg-surface border-l border-border-subtle flex flex-col h-full shrink-0">
+<!-- Drawer Header -->
+<div class="p-6 border-b border-border-subtle">
+<h2 class="font-headline-md text-headline-md text-primary mb-1">Evidence Metadata</h2>
+<p class="font-label-md text-label-md text-on-surface-variant">Chain ID: #EV-7782-CHAIN</p>
+</div>
+<!-- Drawer Tabs -->
+<div class="flex border-b border-border-subtle px-4">
+<button class="px-4 py-3 font-label-md text-label-md font-semibold text-primary border-b-2 border-primary -mb-[1px]">Details</button>
+<button class="px-4 py-3 font-label-md text-label-md font-semibold text-on-surface-variant hover:text-primary transition-colors">Audit Trail</button>
+</div>
+<!-- Drawer Content -->
+<div class="flex-1 overflow-y-auto p-6 flex flex-col gap-8">
+<!-- Confidence Score -->
+<section>
+<h3 class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider mb-3">AI Extraction Confidence</h3>
+<div class="flex items-center gap-4">
+<div class="w-12 h-12 rounded-full border-4 border-status-success flex items-center justify-center bg-surface-container-lowest">
+<span class="font-headline-md text-headline-md text-primary font-bold">98</span><span class="text-[10px] text-on-surface-variant">%</span>
+</div>
+<div>
+<div class="font-body-md text-body-md font-semibold text-on-surface">High Confidence</div>
+<div class="font-label-md text-label-md text-on-surface-variant">Automated extraction via specialized regulatory NLP model.</div>
+</div>
+</div>
+</section>
+<hr class="border-border-subtle"/>
+<!-- Confirmers -->
+<section>
+<h3 class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider mb-4">Human Verification</h3>
+<div class="flex flex-col gap-4">
+<!-- Primary Approver -->
+<div class="flex items-center gap-3">
+<img class="w-10 h-10 rounded-full object-cover border border-border-subtle" data-alt="Professional headshot of an enterprise regulatory analyst in a modern, well-lit office setting, conveying trust and authority, high quality, professional lighting, corporate attire." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBZIZ6qrbkrHD2yl3GLv_CfefdvruoV5Ebk9Yh48j_QG_qLaG_xOpGLXrNsA29bVBsWpksetv0ttH8DSRAOz08fMJVaniUvHZcGNJQFFp6ZplKDS7oYTt3pUlOaUOKX4HDUq9qpgpE0lQFBEsa5kY7UdZ3SApBMt7dbf4loeNy0dc1RpDIKvl7UsWTP9WQnzBW0yhmFPEy7al8Hy95GGHZBvN4w14WYLSeQFmJf6AqZfgNOlZb6oMmEzqS25bxS6W8IjXiHL0AFrA"/>
+<div>
+<div class="font-body-md text-body-md font-semibold text-on-surface flex items-center gap-1">
+                                    Sarah Jenkins <span class="material-symbols-outlined text-[14px] text-status-success icon-fill" title="Verified Expert">verified</span>
+</div>
+<div class="font-label-md text-label-md text-on-surface-variant">Senior Trade Compliance Officer</div>
+<div class="font-label-sm text-label-sm text-outline mt-1 flex items-center gap-1">
+<span class="material-symbols-outlined text-[12px]">schedule</span> Oct 18, 2023 - 14:32 EST
+                                </div>
+</div>
+</div>
+<!-- Secondary Approver -->
+<div class="flex items-center gap-3 mt-2">
+<div class="w-10 h-10 rounded-full bg-surface-container-high border border-border-subtle flex items-center justify-center text-on-surface-variant font-body-md font-semibold">
+                                MR
+                            </div>
+<div>
+<div class="font-body-md text-body-md font-semibold text-on-surface">Marcus Rheim</div>
+<div class="font-label-md text-label-md text-on-surface-variant">Legal Counsel, EU Desk</div>
+<div class="font-label-sm text-label-sm text-outline mt-1 flex items-center gap-1">
+<span class="material-symbols-outlined text-[12px]">schedule</span> Oct 19, 2023 - 09:15 CET
+                                </div>
+</div>
+</div>
+</div>
+</section>
+<hr class="border-border-subtle"/>
+<!-- System Info -->
+<section>
+<h3 class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider mb-3">System Metadata</h3>
+<div class="flex flex-col gap-2">
+<div class="flex justify-between items-center py-1 border-b border-border-subtle/50">
+<span class="font-label-md text-label-md text-on-surface-variant">Created</span>
+<span class="font-label-md text-label-md text-on-surface font-semibold">Oct 17, 2023</span>
+</div>
+<div class="flex justify-between items-center py-1 border-b border-border-subtle/50">
+<span class="font-label-md text-label-md text-on-surface-variant">Last Updated</span>
+<span class="font-label-md text-label-md text-on-surface font-semibold">Oct 19, 2023</span>
+</div>
+<div class="flex justify-between items-center py-1 border-b border-border-subtle/50">
+<span class="font-label-md text-label-md text-on-surface-variant">Data Schema</span>
+<span class="font-label-md text-label-md text-on-surface font-semibold">v2.4.1 (Taxonomy A)</span>
+</div>
+</div>
+</section>
+</div>
+<!-- Drawer Footer Actions -->
+<div class="p-6 border-t border-border-subtle bg-surface-container-lowest">
+<button class="w-full py-2 bg-secondary text-on-secondary rounded font-label-md text-label-md font-semibold hover:bg-on-secondary-container transition-colors mb-2">
+                    Request Re-evaluation
+                </button>
+<button class="w-full py-2 bg-transparent text-status-critical border border-status-critical/30 rounded font-label-md text-label-md font-semibold hover:bg-status-critical/5 transition-colors">
+                    Flag as Outdated
+                </button>
+</div>
+</aside>
+</main>
+</body></html>

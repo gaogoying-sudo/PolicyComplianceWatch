@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+
+<html class="h-full bg-surface" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Compliance Watch - System Admin</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "on-background": "#1a1c1e",
+                      "tertiary-fixed-dim": "#f2bc82",
+                      "surface-dim": "#dad9dd",
+                      "primary-fixed-dim": "#adc7f7",
+                      "inverse-on-surface": "#f1f0f4",
+                      "surface-container-low": "#f4f3f7",
+                      "outline-variant": "#c4c6cf",
+                      "on-secondary": "#ffffff",
+                      "surface-container-highest": "#e3e2e6",
+                      "on-primary-container": "#86a0cd",
+                      "status-critical": "#E53E3E",
+                      "surface-bright": "#faf9fd",
+                      "on-tertiary": "#ffffff",
+                      "on-error": "#ffffff",
+                      "secondary-container": "#7db6ff",
+                      "border-subtle": "#E2E8F0",
+                      "error": "#ba1a1a",
+                      "inverse-surface": "#2f3033",
+                      "tertiary-container": "#4f2e00",
+                      "background": "#faf9fd",
+                      "surface": "#faf9fd",
+                      "on-tertiary-container": "#c6955e",
+                      "on-surface": "#1a1c1e",
+                      "on-secondary-fixed": "#001c38",
+                      "surface-variant": "#e3e2e6",
+                      "primary-fixed": "#d6e3ff",
+                      "on-surface-variant": "#43474e",
+                      "on-primary": "#ffffff",
+                      "on-tertiary-fixed": "#2b1700",
+                      "tertiary": "#321b00",
+                      "on-secondary-fixed-variant": "#004881",
+                      "primary-container": "#1a365d",
+                      "tertiary-fixed": "#ffddba",
+                      "secondary-fixed": "#d3e4ff",
+                      "on-primary-fixed": "#001b3c",
+                      "surface-container": "#efedf1",
+                      "on-error-container": "#93000a",
+                      "surface-tint": "#455f88",
+                      "error-container": "#ffdad6",
+                      "on-secondary-container": "#00477f",
+                      "primary": "#002045",
+                      "bg-app": "#F7FAFC",
+                      "status-warning": "#D69E2E",
+                      "surface-container-high": "#e9e7eb",
+                      "on-tertiary-fixed-variant": "#633f0f",
+                      "inverse-primary": "#adc7f7",
+                      "outline": "#74777f",
+                      "surface-container-lowest": "#ffffff",
+                      "status-ai": "#805AD5",
+                      "on-primary-fixed-variant": "#2d476f",
+                      "secondary": "#1960a3",
+                      "status-success": "#38A169",
+                      "secondary-fixed-dim": "#a2c9ff"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.125rem",
+                      "lg": "0.25rem",
+                      "xl": "0.5rem",
+                      "full": "0.75rem"
+              },
+              "spacing": {
+                      "header-height": "64px",
+                      "gutter": "24px",
+                      "sidebar-width": "240px",
+                      "margin-mobile": "16px",
+                      "margin-desktop": "32px"
+              },
+              "fontFamily": {
+                      "label-md": [
+                              "Inter"
+                      ],
+                      "headline-lg": [
+                              "Inter"
+                      ],
+                      "label-sm": [
+                              "Inter"
+                      ],
+                      "headline-md": [
+                              "Inter"
+                      ],
+                      "body-md": [
+                              "Inter"
+                      ]
+              },
+              "fontSize": {
+                      "label-md": [
+                              "12px",
+                              {
+                                      "lineHeight": "16px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "headline-lg": [
+                              "24px",
+                              {
+                                      "lineHeight": "32px",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "label-sm": [
+                              "11px",
+                              {
+                                      "lineHeight": "14px",
+                                      "letterSpacing": "0.02em",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "headline-md": [
+                              "20px",
+                              {
+                                      "lineHeight": "28px",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "body-md": [
+                              "14px",
+                              {
+                                      "lineHeight": "20px",
+                                      "fontWeight": "400"
+                              }
+                      ]
+              }
+      },
+          },
+        }
+      </script>
+</head>
+<body class="bg-bg-app text-on-surface h-full flex overflow-hidden font-body-md">
+<!-- SideNavBar -->
+<nav class="fixed left-0 top-0 h-full w-[240px] bg-primary text-on-primary flex flex-col py-6 z-20">
+<div class="px-6 mb-8">
+<h1 class="font-headline-md text-headline-md font-bold text-on-primary mb-1">Compliance Watch</h1>
+<p class="font-label-md text-label-md text-on-primary/70">Enterprise Platform</p>
+</div>
+<div class="flex-1 overflow-y-auto">
+<ul class="space-y-1">
+<li>
+<a class="flex items-center px-6 py-3 text-on-primary/70 font-label-md text-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined mr-3">dashboard</span>
+                        Overview
+                    </a>
+</li>
+<li>
+<a class="flex items-center px-6 py-3 text-on-primary/70 font-label-md text-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined mr-3">library_books</span>
+                        Source Library
+                    </a>
+</li>
+<li>
+<a class="flex items-center px-6 py-3 text-on-primary/70 font-label-md text-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined mr-3">difference</span>
+                        Change Intelligence
+                    </a>
+</li>
+<li>
+<a class="flex items-center px-6 py-3 text-on-primary/70 font-label-md text-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined mr-3">gavel</span>
+                        Standard Clauses
+                    </a>
+</li>
+<li>
+<a class="flex items-center px-6 py-3 text-on-primary/70 font-label-md text-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined mr-3">menu_book</span>
+                        Knowledge Center
+                    </a>
+</li>
+<li>
+<a class="flex items-center px-6 py-3 text-on-primary bg-primary-fixed-dim/20 font-bold border-l-4 border-secondary-container font-label-md text-label-md transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined mr-3" style="font-variation-settings: 'FILL' 1;">settings_suggest</span>
+                        System Admin
+                    </a>
+</li>
+</ul>
+</div>
+</nav>
+<!-- Main Content Wrapper -->
+<div class="ml-sidebar-width flex-1 flex flex-col h-full overflow-hidden relative z-10">
+<!-- TopNavBar -->
+<header class="fixed top-0 right-0 left-[240px] h-header-height bg-surface border-b border-border-subtle flex justify-between items-center px-margin-desktop w-[calc(100%-240px)] z-20">
+<div class="flex items-center h-full">
+<div class="flex items-center h-full space-x-2 text-on-surface-variant font-label-md text-label-md">
+<span class="cursor-pointer hover:text-primary transition-all">Breadcrumbs</span>
+</div>
+</div>
+<div class="flex items-center space-x-4">
+<div class="relative">
+<span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+<span class="material-symbols-outlined text-outline">search</span>
+</span>
+<input class="block w-64 pl-10 pr-3 py-2 border border-border-subtle rounded-DEFAULT text-body-md font-body-md focus:outline-none focus:ring-1 focus:ring-secondary focus:border-secondary bg-surface-container-lowest text-on-surface" placeholder="Search..." type="text"/>
+</div>
+<button class="text-on-surface-variant hover:text-primary transition-all p-2 rounded-full hover:bg-surface-container">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+<button class="text-on-surface-variant hover:text-primary transition-all p-2 rounded-full hover:bg-surface-container">
+<span class="material-symbols-outlined">help_outline</span>
+</button>
+<div class="h-8 w-8 rounded-full bg-primary-fixed-dim overflow-hidden ml-2 border border-border-subtle cursor-pointer">
+<img alt="User Avatar" class="w-full h-full object-cover" data-alt="Professional headshot of a system administrator in a brightly lit modern office setting, representing the User Avatar in a corporate enterprise software interface. High quality, corporate lighting." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDml0Nl7Lbj7ZAEqj1ELHpZacdhBN7-bObJWso7vGNPh5kIuLlD3XTeVJ0Jo8tLwx8Hft66LWCNhpQNYNECB8HgCr0PiBPPgSY9AnI5Nz9GLiSr4xmVKBY8gYjk1UuA-KvDuL8bkUsHTWgTPXbzsRaw9t3z9a9R45mAV666Fi6Y7bAuei5hCxzdbGJ1JdkDD28D3gf3PVGt57YOaO_9iFjYaiqATJnkM0_-QGF8C0088AhPziRtb7z4g2EWJpoVKG4iECwz7LLP0A"/>
+</div>
+</div>
+</header>
+<!-- Main Workspace -->
+<main class="flex-1 mt-header-height overflow-y-auto p-gutter bg-bg-app">
+<div class="mb-6 flex justify-between items-end">
+<div>
+<h2 class="font-headline-lg text-headline-lg text-on-surface mb-2">API &amp; Webhook Telemetry</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">Real-time monitoring and integration diagnostics.</p>
+</div>
+<div class="flex space-x-3">
+<button class="px-4 py-2 border border-border-subtle text-primary font-label-sm text-label-sm uppercase tracking-wider rounded-DEFAULT hover:bg-surface-container-low transition-colors bg-surface flex items-center">
+<span class="material-symbols-outlined mr-2 text-[18px]">download</span> Export Logs
+                    </button>
+<button class="px-4 py-2 bg-secondary text-on-primary font-label-sm text-label-sm uppercase tracking-wider rounded-DEFAULT hover:bg-primary transition-colors flex items-center shadow-sm">
+<span class="material-symbols-outlined mr-2 text-[18px]">refresh</span> Refresh Data
+                    </button>
+</div>
+</div>
+<!-- Bento Grid Layout -->
+<div class="grid grid-cols-12 gap-gutter mb-gutter">
+<!-- KPI Cards (Row 1) -->
+<div class="col-span-12 md:col-span-3 bg-surface border border-border-subtle rounded-lg p-5 shadow-sm">
+<div class="flex justify-between items-start mb-2">
+<h3 class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Total Requests (24h)</h3>
+<span class="material-symbols-outlined text-secondary text-[20px]">swap_vert</span>
+</div>
+<div class="font-headline-lg text-headline-lg text-on-surface">1,245,892</div>
+<div class="mt-2 text-status-success font-label-md text-label-md flex items-center">
+<span class="material-symbols-outlined text-[14px] mr-1">trending_up</span> +5.2% vs yesterday
+                    </div>
+</div>
+<div class="col-span-12 md:col-span-3 bg-surface border border-border-subtle rounded-lg p-5 shadow-sm">
+<div class="flex justify-between items-start mb-2">
+<h3 class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Avg Latency</h3>
+<span class="material-symbols-outlined text-status-warning text-[20px]">timer</span>
+</div>
+<div class="font-headline-lg text-headline-lg text-on-surface">142ms</div>
+<div class="mt-2 text-status-warning font-label-md text-label-md flex items-center">
+<span class="material-symbols-outlined text-[14px] mr-1">trending_up</span> +12ms vs yesterday
+                    </div>
+</div>
+<div class="col-span-12 md:col-span-3 bg-surface border border-border-subtle rounded-lg p-5 shadow-sm">
+<div class="flex justify-between items-start mb-2">
+<h3 class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Error Rate (5xx)</h3>
+<span class="material-symbols-outlined text-status-critical text-[20px]">error</span>
+</div>
+<div class="font-headline-lg text-headline-lg text-on-surface">0.04%</div>
+<div class="mt-2 text-status-success font-label-md text-label-md flex items-center">
+<span class="material-symbols-outlined text-[14px] mr-1">trending_down</span> -0.01% vs yesterday
+                    </div>
+</div>
+<div class="col-span-12 md:col-span-3 bg-surface border border-border-subtle rounded-lg p-5 shadow-sm">
+<div class="flex justify-between items-start mb-2">
+<h3 class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Active Webhooks</h3>
+<span class="material-symbols-outlined text-status-ai text-[20px]">webhook</span>
+</div>
+<div class="font-headline-lg text-headline-lg text-on-surface">48 / 50</div>
+<div class="mt-2 text-on-surface-variant font-label-md text-label-md flex items-center">
+                        2 pending verification
+                    </div>
+</div>
+<!-- Main Chart Area -->
+<div class="col-span-12 lg:col-span-8 bg-surface border border-border-subtle rounded-lg shadow-sm flex flex-col h-[400px]">
+<div class="p-5 border-b border-border-subtle flex justify-between items-center bg-surface-container-lowest rounded-t-lg">
+<h3 class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Throughput &amp; Latency (Last 12 Hours)</h3>
+<div class="flex space-x-2">
+<button class="px-3 py-1 bg-surface-container border border-border-subtle text-on-surface font-label-md text-label-md rounded">1H</button>
+<button class="px-3 py-1 bg-primary text-on-primary font-label-md text-label-md rounded">12H</button>
+<button class="px-3 py-1 bg-surface-container border border-border-subtle text-on-surface font-label-md text-label-md rounded">24H</button>
+</div>
+</div>
+<div class="flex-1 p-5 relative">
+<!-- Placeholder for Chart -->
+<div class="absolute inset-5 border-l border-b border-border-subtle flex items-end">
+<!-- Bars representing data -->
+<div class="w-full flex justify-between items-end h-full px-2">
+<div class="w-8 bg-primary-fixed-dim/40 h-[40%] hover:bg-primary-fixed-dim transition-colors cursor-pointer border-t-2 border-secondary rounded-t-sm"></div>
+<div class="w-8 bg-primary-fixed-dim/40 h-[60%] hover:bg-primary-fixed-dim transition-colors cursor-pointer border-t-2 border-secondary rounded-t-sm"></div>
+<div class="w-8 bg-primary-fixed-dim/40 h-[45%] hover:bg-primary-fixed-dim transition-colors cursor-pointer border-t-2 border-secondary rounded-t-sm"></div>
+<div class="w-8 bg-primary-fixed-dim/40 h-[80%] hover:bg-primary-fixed-dim transition-colors cursor-pointer border-t-2 border-secondary rounded-t-sm"></div>
+<div class="w-8 bg-status-critical/30 h-[90%] hover:bg-status-critical/50 transition-colors cursor-pointer border-t-2 border-status-critical rounded-t-sm relative group">
+<div class="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-inverse-surface text-inverse-on-surface px-2 py-1 rounded text-[10px] hidden group-hover:block whitespace-nowrap z-10">Spike: 5xx Errors</div>
+</div>
+<div class="w-8 bg-primary-fixed-dim/40 h-[50%] hover:bg-primary-fixed-dim transition-colors cursor-pointer border-t-2 border-secondary rounded-t-sm"></div>
+<div class="w-8 bg-primary-fixed-dim/40 h-[30%] hover:bg-primary-fixed-dim transition-colors cursor-pointer border-t-2 border-secondary rounded-t-sm"></div>
+<div class="w-8 bg-primary-fixed-dim/40 h-[55%] hover:bg-primary-fixed-dim transition-colors cursor-pointer border-t-2 border-secondary rounded-t-sm"></div>
+<div class="w-8 bg-primary-fixed-dim/40 h-[40%] hover:bg-primary-fixed-dim transition-colors cursor-pointer border-t-2 border-secondary rounded-t-sm"></div>
+<div class="w-8 bg-primary-fixed-dim/40 h-[65%] hover:bg-primary-fixed-dim transition-colors cursor-pointer border-t-2 border-secondary rounded-t-sm"></div>
+<div class="w-8 bg-primary-fixed-dim/40 h-[70%] hover:bg-primary-fixed-dim transition-colors cursor-pointer border-t-2 border-secondary rounded-t-sm"></div>
+<div class="w-8 bg-primary-fixed-dim/40 h-[85%] hover:bg-primary-fixed-dim transition-colors cursor-pointer border-t-2 border-secondary rounded-t-sm"></div>
+</div>
+<!-- Grid lines -->
+<div class="absolute top-0 left-0 w-full border-t border-dashed border-border-subtle opacity-50"></div>
+<div class="absolute top-1/4 left-0 w-full border-t border-dashed border-border-subtle opacity-50"></div>
+<div class="absolute top-2/4 left-0 w-full border-t border-dashed border-border-subtle opacity-50"></div>
+<div class="absolute top-3/4 left-0 w-full border-t border-dashed border-border-subtle opacity-50"></div>
+<!-- Y-Axis Labels -->
+<div class="absolute -left-10 top-0 text-[10px] text-on-surface-variant">10k</div>
+<div class="absolute -left-10 top-1/4 transform -translate-y-1/2 text-[10px] text-on-surface-variant">7.5k</div>
+<div class="absolute -left-10 top-2/4 transform -translate-y-1/2 text-[10px] text-on-surface-variant">5k</div>
+<div class="absolute -left-10 top-3/4 transform -translate-y-1/2 text-[10px] text-on-surface-variant">2.5k</div>
+<div class="absolute -left-8 bottom-0 transform translate-y-full text-[10px] text-on-surface-variant">0</div>
+</div>
+</div>
+</div>
+<!-- Error Rate by Endpoint -->
+<div class="col-span-12 lg:col-span-4 bg-surface border border-border-subtle rounded-lg shadow-sm flex flex-col h-[400px]">
+<div class="p-5 border-b border-border-subtle bg-surface-container-lowest rounded-t-lg flex justify-between items-center">
+<h3 class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Top Failing Endpoints</h3>
+<span class="material-symbols-outlined text-status-critical text-[18px]">warning</span>
+</div>
+<div class="flex-1 overflow-y-auto p-0">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="border-b border-border-subtle bg-surface-container-low text-on-surface-variant font-label-sm text-label-sm uppercase">
+<th class="p-3 font-semibold">Endpoint</th>
+<th class="p-3 font-semibold text-right">Errors</th>
+<th class="p-3 font-semibold text-right">Rate</th>
+</tr>
+</thead>
+<tbody class="font-label-md text-label-md text-on-surface">
+<tr class="border-b border-border-subtle hover:bg-surface-container-lowest transition-colors">
+<td class="p-3 font-mono text-[11px] truncate max-w-[150px]" title="/api/v2/erp/sync/materials">/api/v2/erp/sync/materials</td>
+<td class="p-3 text-right text-status-critical font-medium">1,204</td>
+<td class="p-3 text-right">4.2%</td>
+</tr>
+<tr class="border-b border-border-subtle hover:bg-surface-container-lowest transition-colors">
+<td class="p-3 font-mono text-[11px] truncate max-w-[150px]" title="/webhook/plm/bom-update">/webhook/plm/bom-update</td>
+<td class="p-3 text-right text-status-critical font-medium">856</td>
+<td class="p-3 text-right">2.8%</td>
+</tr>
+<tr class="border-b border-border-subtle hover:bg-surface-container-lowest transition-colors">
+<td class="p-3 font-mono text-[11px] truncate max-w-[150px]" title="/api/v2/compliance/check">/api/v2/compliance/check</td>
+<td class="p-3 text-right text-status-warning font-medium">432</td>
+<td class="p-3 text-right">0.9%</td>
+</tr>
+<tr class="border-b border-border-subtle hover:bg-surface-container-lowest transition-colors">
+<td class="p-3 font-mono text-[11px] truncate max-w-[150px]" title="/api/v1/auth/token">/api/v1/auth/token</td>
+<td class="p-3 text-right text-on-surface-variant font-medium">112</td>
+<td class="p-3 text-right">0.1%</td>
+</tr>
+<tr class="border-b border-border-subtle hover:bg-surface-container-lowest transition-colors">
+<td class="p-3 font-mono text-[11px] truncate max-w-[150px]" title="/api/v2/reports/generate">/api/v2/reports/generate</td>
+<td class="p-3 text-right text-on-surface-variant font-medium">89</td>
+<td class="p-3 text-right">0.05%</td>
+</tr>
+<tr class="hover:bg-surface-container-lowest transition-colors">
+<td class="p-3 font-mono text-[11px] truncate max-w-[150px]" title="/webhook/erp/status">/webhook/erp/status</td>
+<td class="p-3 text-right text-on-surface-variant font-medium">24</td>
+<td class="p-3 text-right">0.01%</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- Request/Response Inspector (Full Width) -->
+<div class="col-span-12 bg-surface border border-border-subtle rounded-lg shadow-sm flex flex-col mb-10">
+<div class="p-5 border-b border-border-subtle flex justify-between items-center bg-surface-container-lowest rounded-t-lg">
+<div class="flex items-center space-x-3">
+<h3 class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Live Request Inspector</h3>
+<span class="px-2 py-0.5 bg-status-success/20 text-status-success rounded text-[10px] font-bold uppercase animate-pulse">Live</span>
+</div>
+<div class="flex space-x-2">
+<input class="block w-48 px-3 py-1 border border-border-subtle rounded text-label-md font-label-md focus:outline-none focus:ring-1 focus:ring-secondary focus:border-secondary bg-surface text-on-surface h-8" placeholder="Filter Trace ID..." type="text"/>
+<select class="block w-32 px-3 py-1 border border-border-subtle rounded text-label-md font-label-md focus:outline-none focus:ring-1 focus:ring-secondary focus:border-secondary bg-surface text-on-surface h-8">
+<option>All Methods</option>
+<option>POST</option>
+<option>GET</option>
+<option>PUT</option>
+</select>
+<select class="block w-32 px-3 py-1 border border-border-subtle rounded text-label-md font-label-md focus:outline-none focus:ring-1 focus:ring-secondary focus:border-secondary bg-surface text-on-surface h-8">
+<option>All Status</option>
+<option>2xx Success</option>
+<option>4xx Client Err</option>
+<option>5xx Server Err</option>
+</select>
+</div>
+</div>
+<div class="flex h-[500px]">
+<!-- Request List (Left Pane) -->
+<div class="w-1/3 border-r border-border-subtle overflow-y-auto bg-surface">
+<table class="w-full text-left border-collapse">
+<thead class="sticky top-0 bg-surface z-10 border-b border-border-subtle shadow-sm">
+<tr class="text-on-surface-variant font-label-sm text-label-sm uppercase">
+<th class="p-3 font-semibold">Time</th>
+<th class="p-3 font-semibold">Method/Path</th>
+<th class="p-3 font-semibold text-right">Status</th>
+</tr>
+</thead>
+<tbody class="font-label-md text-label-md text-on-surface cursor-pointer">
+<!-- Selected Row -->
+<tr class="border-b border-border-subtle bg-primary-fixed-dim/20 hover:bg-primary-fixed-dim/30 transition-colors border-l-4 border-l-secondary">
+<td class="p-3 text-[11px] text-on-surface-variant whitespace-nowrap">14:23:45.102</td>
+<td class="p-3">
+<div class="flex items-center space-x-2">
+<span class="text-[10px] font-bold text-status-warning bg-status-warning/10 px-1 rounded">POST</span>
+<span class="font-mono text-[11px] truncate w-32" title="/api/v2/erp/sync/materials">/api/v2/erp/sync/m...</span>
+</div>
+</td>
+<td class="p-3 text-right">
+<span class="text-status-critical font-bold">502</span>
+</td>
+</tr>
+<tr class="border-b border-border-subtle hover:bg-surface-container-lowest transition-colors border-l-4 border-l-transparent">
+<td class="p-3 text-[11px] text-on-surface-variant whitespace-nowrap">14:23:44.891</td>
+<td class="p-3">
+<div class="flex items-center space-x-2">
+<span class="text-[10px] font-bold text-secondary bg-secondary/10 px-1 rounded">GET</span>
+<span class="font-mono text-[11px] truncate w-32" title="/api/v2/compliance/check">/api/v2/compliance...</span>
+</div>
+</td>
+<td class="p-3 text-right">
+<span class="text-status-success font-bold">200</span>
+</td>
+</tr>
+<tr class="border-b border-border-subtle hover:bg-surface-container-lowest transition-colors border-l-4 border-l-transparent">
+<td class="p-3 text-[11px] text-on-surface-variant whitespace-nowrap">14:23:44.550</td>
+<td class="p-3">
+<div class="flex items-center space-x-2">
+<span class="text-[10px] font-bold text-status-warning bg-status-warning/10 px-1 rounded">POST</span>
+<span class="font-mono text-[11px] truncate w-32" title="/webhook/plm/bom-update">/webhook/plm/bom-u...</span>
+</div>
+</td>
+<td class="p-3 text-right">
+<span class="text-status-warning font-bold">429</span>
+</td>
+</tr>
+<tr class="border-b border-border-subtle hover:bg-surface-container-lowest transition-colors border-l-4 border-l-transparent">
+<td class="p-3 text-[11px] text-on-surface-variant whitespace-nowrap">14:23:43.201</td>
+<td class="p-3">
+<div class="flex items-center space-x-2">
+<span class="text-[10px] font-bold text-secondary bg-secondary/10 px-1 rounded">GET</span>
+<span class="font-mono text-[11px] truncate w-32" title="/api/v1/auth/token">/api/v1/auth/token</span>
+</div>
+</td>
+<td class="p-3 text-right">
+<span class="text-status-success font-bold">200</span>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Detail Pane (Right Pane) -->
+<div class="w-2/3 flex flex-col bg-surface-container-lowest">
+<!-- Detail Header -->
+<div class="p-4 border-b border-border-subtle flex justify-between items-start bg-surface">
+<div>
+<div class="flex items-center space-x-3 mb-2">
+<span class="px-2 py-1 bg-status-warning/10 text-status-warning font-bold text-[12px] rounded uppercase tracking-wide">POST</span>
+<span class="font-mono text-body-md text-on-surface">/api/v2/erp/sync/materials</span>
+</div>
+<div class="flex space-x-4 text-label-md text-on-surface-variant font-mono text-[11px]">
+<span>Trace: req_8f73b2a1c9</span>
+<span>Client IP: 192.168.1.104</span>
+<span>Latency: 842ms</span>
+</div>
+</div>
+<div class="text-right">
+<div class="text-status-critical font-headline-md font-bold">502 Bad Gateway</div>
+<button class="mt-2 text-[11px] text-secondary hover:underline flex items-center justify-end w-full">
+<span class="material-symbols-outlined text-[14px] mr-1">content_copy</span> Copy cURL
+                                    </button>
+</div>
+</div>
+<!-- Request/Response Tabs -->
+<div class="flex-1 flex flex-col overflow-hidden">
+<div class="flex border-b border-border-subtle bg-surface px-4">
+<button class="px-4 py-2 border-b-2 border-primary text-primary font-label-sm font-semibold uppercase tracking-wider">Headers &amp; Body</button>
+<button class="px-4 py-2 border-b-2 border-transparent text-on-surface-variant hover:text-on-surface font-label-sm font-semibold uppercase tracking-wider">Response</button>
+<button class="px-4 py-2 border-b-2 border-transparent text-on-surface-variant hover:text-on-surface font-label-sm font-semibold uppercase tracking-wider">Logs</button>
+</div>
+<div class="flex-1 overflow-y-auto p-4 space-y-6">
+<!-- Headers Section -->
+<div>
+<h4 class="font-label-sm text-on-surface-variant uppercase tracking-wider mb-2 border-b border-border-subtle pb-1">Request Headers</h4>
+<table class="w-full font-mono text-[11px] text-left">
+<tbody>
+<tr>
+<td class="py-1 pr-4 text-on-surface-variant font-semibold w-40">Authorization:</td>
+<td class="py-1 text-on-surface break-all">Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6...</td>
+</tr>
+<tr>
+<td class="py-1 pr-4 text-on-surface-variant font-semibold w-40">Content-Type:</td>
+<td class="py-1 text-on-surface">application/json</td>
+</tr>
+<tr>
+<td class="py-1 pr-4 text-on-surface-variant font-semibold w-40">X-Correlation-ID:</td>
+<td class="py-1 text-on-surface">corr_99a8b7c6d5</td>
+</tr>
+<tr>
+<td class="py-1 pr-4 text-on-surface-variant font-semibold w-40">User-Agent:</td>
+<td class="py-1 text-on-surface">ERP-Sync-Agent/2.4.1</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Payload Section -->
+<div>
+<h4 class="font-label-sm text-on-surface-variant uppercase tracking-wider mb-2 border-b border-border-subtle pb-1">Request Payload</h4>
+<div class="bg-inverse-surface rounded p-3 overflow-x-auto">
+<pre class="font-mono text-[11px] text-inverse-on-surface m-0"><code>{
+  "sync_id": "sync_55291",
+  "batch_size": 250,
+  "materials": [
+    {
+      "sku": "MAT-8821-A",
+      "description": "Industrial Grade Sealant",
+      "regulatory_flags": ["REACH_SVHC", "RoHS_3"],
+      "composition": [
+        {"cas": "1333-86-4", "percentage": 15.5},
+        {"cas": "108-88-3", "percentage": 2.1}
+      ]
+    },
+    // ... 249 more items
+  ]
+}</code></pre>
+</div>
+</div>
+<!-- Response Section (Preview for context) -->
+<div>
+<h4 class="font-label-sm text-status-critical uppercase tracking-wider mb-2 border-b border-status-critical/30 pb-1 flex items-center">
+<span class="material-symbols-outlined text-[14px] mr-1">error</span> Response (502)
+                                        </h4>
+<div class="bg-error-container/20 border border-error-container rounded p-3 overflow-x-auto">
+<pre class="font-mono text-[11px] text-on-error-container m-0"><code>{
+  "error": {
+    "code": "UPSTREAM_TIMEOUT",
+    "message": "The compliance validation service failed to respond within the allotted 30000ms timeframe.",
+    "target": "compliance_engine_v3",
+    "trace_id": "req_8f73b2a1c9"
+  }
+}</code></pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+</div>
+</body></html>

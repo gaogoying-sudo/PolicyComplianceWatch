@@ -1,0 +1,12 @@
+schema_version: compliance-watch-noise-rules/v1
+config_version: 1
+updated_at: 2026-07-15
+updated_by: codex
+change_reason: "首个 HTML 确定性 Diff 降噪基线"
+global:
+  drop_elements: [script, style, nav, footer, noscript, svg]
+  drop_line_patterns:
+    - "^cookie"
+    - "^copyright [0-9]{4}"
+    - "^all rights reserved"
+per_domain: {}

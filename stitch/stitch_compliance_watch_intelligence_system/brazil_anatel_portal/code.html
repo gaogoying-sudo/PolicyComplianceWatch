@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Compliance Watch - ANATEL Certification Portal</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "on-background": "#1a1c1e",
+                        "tertiary-fixed-dim": "#f2bc82",
+                        "surface-dim": "#dad9dd",
+                        "primary-fixed-dim": "#adc7f7",
+                        "inverse-on-surface": "#f1f0f4",
+                        "surface-container-low": "#f4f3f7",
+                        "outline-variant": "#c4c6cf",
+                        "on-secondary": "#ffffff",
+                        "surface-container-highest": "#e3e2e6",
+                        "on-primary-container": "#86a0cd",
+                        "status-critical": "#E53E3E",
+                        "surface-bright": "#faf9fd",
+                        "on-tertiary": "#ffffff",
+                        "on-error": "#ffffff",
+                        "secondary-container": "#7db6ff",
+                        "border-subtle": "#E2E8F0",
+                        "error": "#ba1a1a",
+                        "inverse-surface": "#2f3033",
+                        "tertiary-container": "#4f2e00",
+                        "background": "#faf9fd",
+                        "surface": "#faf9fd",
+                        "on-tertiary-container": "#c6955e",
+                        "on-surface": "#1a1c1e",
+                        "on-secondary-fixed": "#001c38",
+                        "surface-variant": "#e3e2e6",
+                        "primary-fixed": "#d6e3ff",
+                        "on-surface-variant": "#43474e",
+                        "on-primary": "#ffffff",
+                        "on-tertiary-fixed": "#2b1700",
+                        "tertiary": "#321b00",
+                        "on-secondary-fixed-variant": "#004881",
+                        "primary-container": "#1a365d",
+                        "tertiary-fixed": "#ffddba",
+                        "secondary-fixed": "#d3e4ff",
+                        "on-primary-fixed": "#001b3c",
+                        "surface-container": "#efedf1",
+                        "on-error-container": "#93000a",
+                        "surface-tint": "#455f88",
+                        "error-container": "#ffdad6",
+                        "on-secondary-container": "#00477f",
+                        "primary": "#002045",
+                        "bg-app": "#F7FAFC",
+                        "status-warning": "#D69E2E",
+                        "surface-container-high": "#e9e7eb",
+                        "on-tertiary-fixed-variant": "#633f0f",
+                        "inverse-primary": "#adc7f7",
+                        "outline": "#74777f",
+                        "surface-container-lowest": "#ffffff",
+                        "status-ai": "#805AD5",
+                        "on-primary-fixed-variant": "#2d476f",
+                        "secondary": "#1960a3",
+                        "status-success": "#38A169",
+                        "secondary-fixed-dim": "#a2c9ff"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                    "spacing": {
+                        "header-height": "64px",
+                        "gutter": "24px",
+                        "sidebar-width": "240px",
+                        "margin-mobile": "16px",
+                        "margin-desktop": "32px"
+                    },
+                    "fontFamily": {
+                        "label-md": ["Inter"],
+                        "headline-lg": ["Inter"],
+                        "label-sm": ["Inter"],
+                        "headline-md": ["Inter"],
+                        "body-md": ["Inter"]
+                    },
+                    "fontSize": {
+                        "label-md": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+                        "headline-lg": ["24px", { "lineHeight": "32px", "fontWeight": "700" }],
+                        "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+                        "headline-md": ["20px", { "lineHeight": "28px", "fontWeight": "700" }],
+                        "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }]
+                    }
+                },
+            },
+        }
+    </script>
+<style>
+        body { font-family: 'Inter', sans-serif; }
+    </style>
+</head>
+<body class="bg-bg-app text-on-surface h-screen flex overflow-hidden">
+<!-- SideNavBar -->
+<nav class="fixed left-0 top-0 h-full w-[240px] bg-primary dark:bg-primary-container flex flex-col py-6 z-50">
+<div class="px-6 mb-8">
+<h1 class="font-headline-md text-headline-md font-bold text-on-primary">Compliance Watch</h1>
+<p class="font-label-sm text-label-sm text-on-primary/70 mt-1 uppercase tracking-wider">Enterprise Platform</p>
+</div>
+<ul class="flex-1 space-y-1">
+<li>
+<a class="flex items-center px-6 py-3 text-on-primary bg-primary-fixed-dim/20 font-bold border-l-4 border-secondary-container transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined mr-3" data-icon="dashboard">dashboard</span>
+<span class="font-label-md text-label-md">Overview</span>
+</a>
+</li>
+<li>
+<a class="flex items-center px-6 py-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined mr-3" data-icon="library_books">library_books</span>
+<span class="font-label-md text-label-md">Source Library</span>
+</a>
+</li>
+<li>
+<a class="flex items-center px-6 py-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined mr-3" data-icon="difference">difference</span>
+<span class="font-label-md text-label-md">Change Intelligence</span>
+</a>
+</li>
+<li>
+<a class="flex items-center px-6 py-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined mr-3" data-icon="gavel">gavel</span>
+<span class="font-label-md text-label-md">Standard Clauses</span>
+</a>
+</li>
+<li>
+<a class="flex items-center px-6 py-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined mr-3" data-icon="menu_book">menu_book</span>
+<span class="font-label-md text-label-md">Knowledge Center</span>
+</a>
+</li>
+<li>
+<a class="flex items-center px-6 py-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined mr-3" data-icon="settings_suggest">settings_suggest</span>
+<span class="font-label-md text-label-md">System Admin</span>
+</a>
+</li>
+</ul>
+<div class="px-6 mt-auto">
+<div class="flex items-center p-3 rounded bg-primary-fixed-dim/10">
+<img alt="User Avatar" class="w-8 h-8 rounded-full bg-surface-variant object-cover" data-alt="A small circular avatar placeholder image showing a professional corporate headshot of a person looking forward, neutral lighting, corporate aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBsDngEwloH4tztDS-gQG7kvsjQjARfRmfIJ4DXY0XnE6ovEM3WYO23qIUuH63QFSODZ2-dGhCKlijbkPnoNeGUQrrYxwiwjmTUqYpJydiJoI4PNgP9twvZq98FBAUDyabtcA29OoOXlerSnMoxK5Cvgkor7HGk3gdX0t-88_AVx0uGzq2d62f7vPKbu1pynhdOWjbbXcThOrOOaJledIMzB2LVY7kHJfwDvjyrGnTxji18t8FsOWDfiUtNX0M_nA-qIZAY4lsNfg"/>
+<div class="ml-3">
+<p class="font-label-sm text-label-sm text-on-primary font-bold">J. Doe</p>
+<p class="font-label-sm text-label-sm text-on-primary/70">Regulatory Specialist</p>
+</div>
+</div>
+</div>
+</nav>
+<!-- Main Content Area -->
+<div class="flex-1 ml-[240px] flex flex-col h-screen overflow-hidden">
+<!-- TopNavBar -->
+<header class="h-header-height bg-surface dark:bg-surface-container-lowest border-b border-border-subtle dark:border-outline-variant flex justify-between items-center px-margin-desktop shrink-0 z-40">
+<div class="flex items-center gap-4">
+<nav aria-label="Breadcrumb" class="flex text-on-surface-variant font-body-md text-body-md">
+<ol class="inline-flex items-center space-x-1 md:space-x-3">
+<li class="inline-flex items-center">
+<a class="inline-flex items-center hover:text-primary dark:hover:text-on-primary-container transition-all" href="#">Overview</a>
+</li>
+<li>
+<div class="flex items-center">
+<span class="material-symbols-outlined text-sm mx-1">chevron_right</span>
+<span class="text-primary font-bold border-b-2 border-primary pb-1 cursor-pointer transition-all">Brazil ANATEL</span>
+</div>
+</li>
+</ol>
+</nav>
+</div>
+<div class="flex-1 max-w-md mx-8">
+<div class="relative">
+<span class="material-symbols-outlined absolute inset-y-0 left-0 flex items-center pl-3 text-on-surface-variant">search</span>
+<input class="w-full pl-10 pr-4 py-2 bg-surface-container-low border border-border-subtle rounded text-body-md font-body-md text-on-surface focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary transition-all" placeholder="Search certifications, devices, or clauses..." type="text"/>
+</div>
+</div>
+<div class="flex items-center gap-4 text-on-surface-variant">
+<button class="p-2 hover:bg-surface-container rounded-full transition-colors relative">
+<span class="material-symbols-outlined cursor-pointer transition-all hover:text-primary dark:hover:text-on-primary-container" data-icon="notifications">notifications</span>
+<span class="absolute top-1 right-1 w-2 h-2 bg-status-critical rounded-full"></span>
+</button>
+<button class="p-2 hover:bg-surface-container rounded-full transition-colors">
+<span class="material-symbols-outlined cursor-pointer transition-all hover:text-primary dark:hover:text-on-primary-container" data-icon="help_outline">help_outline</span>
+</button>
+</div>
+</header>
+<!-- Canvas -->
+<main class="flex-1 overflow-y-auto p-gutter bg-bg-app">
+<div class="max-w-7xl mx-auto space-y-6">
+<!-- Page Header -->
+<div class="flex justify-between items-end mb-8">
+<div>
+<h2 class="font-headline-lg text-headline-lg text-on-surface">ANATEL Wireless Certification Portal</h2>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">Manage Designated Certification Organizations (OCD) and Certificates of Conformity (CoC).</p>
+</div>
+<button class="bg-secondary text-on-secondary px-4 py-2 rounded font-label-sm text-label-sm uppercase hover:bg-secondary/90 transition-colors flex items-center gap-2">
+<span class="material-symbols-outlined text-sm">add</span> New Certification Request
+                    </button>
+</div>
+<!-- Bento Grid Layout -->
+<div class="grid grid-cols-1 md:grid-cols-12 gap-6">
+<!-- KPI Cards (Col 1-8) -->
+<div class="md:col-span-8 grid grid-cols-3 gap-6">
+<!-- Active CoCs -->
+<div class="bg-surface rounded-lg border border-border-subtle p-6 flex flex-col justify-between">
+<div class="flex justify-between items-start">
+<div>
+<p class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Active CoCs</p>
+<p class="font-headline-lg text-headline-lg text-on-surface mt-2">142</p>
+</div>
+<div class="p-2 bg-secondary-fixed rounded text-secondary">
+<span class="material-symbols-outlined">verified</span>
+</div>
+</div>
+<div class="mt-4 flex items-center text-status-success font-label-md text-label-md">
+<span class="material-symbols-outlined text-sm mr-1">trending_up</span> +5 this month
+                            </div>
+</div>
+<!-- Pending Renewals -->
+<div class="bg-surface rounded-lg border border-border-subtle p-6 flex flex-col justify-between relative overflow-hidden">
+<div class="absolute top-0 right-0 w-1 h-full bg-status-warning"></div>
+<div class="flex justify-between items-start">
+<div>
+<p class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Pending Renewals</p>
+<p class="font-headline-lg text-headline-lg text-on-surface mt-2">18</p>
+</div>
+<div class="p-2 bg-tertiary-fixed rounded text-status-warning">
+<span class="material-symbols-outlined">update</span>
+</div>
+</div>
+<div class="mt-4 flex items-center text-on-surface-variant font-label-md text-label-md">
+<span class="font-bold text-on-surface mr-1">12</span> due in &lt; 30 days
+                            </div>
+</div>
+<!-- Critical Alerts -->
+<div class="bg-surface rounded-lg border border-border-subtle p-6 flex flex-col justify-between relative overflow-hidden">
+<div class="absolute top-0 right-0 w-1 h-full bg-status-critical"></div>
+<div class="flex justify-between items-start">
+<div>
+<p class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Expired / Suspended</p>
+<p class="font-headline-lg text-headline-lg text-on-surface mt-2">3</p>
+</div>
+<div class="p-2 bg-error-container rounded text-status-critical">
+<span class="material-symbols-outlined">warning</span>
+</div>
+</div>
+<div class="mt-4 flex items-center text-status-critical font-label-md text-label-md cursor-pointer hover:underline">
+                                View critical items <span class="material-symbols-outlined text-sm ml-1">arrow_forward</span>
+</div>
+</div>
+</div>
+<!-- AI Insights (Col 9-12) -->
+<div class="md:col-span-4 bg-surface rounded-lg border border-border-subtle p-6 flex flex-col bg-gradient-to-br from-surface to-surface-container-low">
+<div class="flex items-center gap-2 mb-4 text-status-ai">
+<span class="material-symbols-outlined">auto_awesome</span>
+<h3 class="font-label-sm text-label-sm uppercase tracking-wider font-bold">Compliance Intelligence</h3>
+</div>
+<p class="font-body-md text-body-md text-on-surface mb-4 leading-relaxed">ANATEL has proposed changes to testing procedures for Category II devices (Act 14448). Impact analysis suggests 15 of your active CoCs may require supplemental EMC testing during their next renewal cycle.</p>
+<button class="mt-auto border border-border-subtle text-primary font-label-sm text-label-sm uppercase px-4 py-2 rounded hover:bg-surface-container-highest transition-colors text-center">Review Impact Assessment</button>
+</div>
+<!-- Main Data Table: CoC Status -->
+<div class="md:col-span-12 bg-surface rounded-lg border border-border-subtle overflow-hidden flex flex-col">
+<div class="px-6 py-4 border-b border-border-subtle flex justify-between items-center bg-surface-bright">
+<h3 class="font-headline-md text-headline-md text-on-surface">Certificate of Conformity (CoC) Status</h3>
+<div class="flex gap-2">
+<button class="p-1 border border-border-subtle rounded hover:bg-surface-container text-on-surface-variant"><span class="material-symbols-outlined text-sm">filter_list</span></button>
+<button class="p-1 border border-border-subtle rounded hover:bg-surface-container text-on-surface-variant"><span class="material-symbols-outlined text-sm">download</span></button>
+</div>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="border-b border-border-subtle bg-surface-container-lowest font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">
+<th class="px-6 py-3 font-semibold">Model / Device</th>
+<th class="px-6 py-3 font-semibold">Homologation No.</th>
+<th class="px-6 py-3 font-semibold">Category</th>
+<th class="px-6 py-3 font-semibold">Managing OCD</th>
+<th class="px-6 py-3 font-semibold">Validity</th>
+<th class="px-6 py-3 font-semibold">Status</th>
+<th class="px-6 py-3 font-semibold text-right">Actions</th>
+</tr>
+</thead>
+<tbody class="font-body-md text-body-md text-on-surface divide-y divide-border-subtle">
+<tr class="hover:bg-surface-container-lowest transition-colors group">
+<td class="px-6 py-4">
+<div class="font-semibold">WR-900X Series</div>
+<div class="text-on-surface-variant font-label-md text-label-md">Wi-Fi 6E Enterprise Router</div>
+</td>
+<td class="px-6 py-4 font-mono text-sm">12345-23-09876</td>
+<td class="px-6 py-4">I (1-Year)</td>
+<td class="px-6 py-4">Fundação CPqD</td>
+<td class="px-6 py-4">
+<div class="flex items-center gap-2">
+<div class="w-16 bg-surface-container h-1.5 rounded-full overflow-hidden">
+<div class="bg-status-success h-full w-[80%]"></div>
+</div>
+<span class="font-label-md text-label-md">Oct 2024</span>
+</div>
+</td>
+<td class="px-6 py-4"><span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-surface-container text-status-success border border-status-success/30">Active</span></td>
+<td class="px-6 py-4 text-right">
+<button class="text-on-surface-variant hover:text-primary opacity-0 group-hover:opacity-100 transition-opacity"><span class="material-symbols-outlined text-sm">more_vert</span></button>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-lowest transition-colors group bg-error-container/10">
+<td class="px-6 py-4">
+<div class="font-semibold">BT-Beacon-Mini</div>
+<div class="text-on-surface-variant font-label-md text-label-md">Bluetooth Low Energy Tracker</div>
+</td>
+<td class="px-6 py-4 font-mono text-sm">98765-21-01234</td>
+<td class="px-6 py-4">II (2-Year)</td>
+<td class="px-6 py-4">IBCC</td>
+<td class="px-6 py-4">
+<div class="flex items-center gap-2">
+<div class="w-16 bg-surface-container h-1.5 rounded-full overflow-hidden">
+<div class="bg-status-critical h-full w-[100%]"></div>
+</div>
+<span class="font-label-md text-label-md text-status-critical font-bold">Nov 2023</span>
+</div>
+</td>
+<td class="px-6 py-4"><span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-error-container text-status-critical border border-status-critical/30">Expired</span></td>
+<td class="px-6 py-4 text-right">
+<button class="text-on-surface-variant hover:text-primary opacity-0 group-hover:opacity-100 transition-opacity"><span class="material-symbols-outlined text-sm">more_vert</span></button>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-lowest transition-colors group">
+<td class="px-6 py-4">
+<div class="font-semibold">LTE-Modem-Pro</div>
+<div class="text-on-surface-variant font-label-md text-label-md">Industrial Cellular Gateway</div>
+</td>
+<td class="px-6 py-4 font-mono text-sm">54321-22-11223</td>
+<td class="px-6 py-4">I (1-Year)</td>
+<td class="px-6 py-4">Master Certificações</td>
+<td class="px-6 py-4">
+<div class="flex items-center gap-2">
+<div class="w-16 bg-surface-container h-1.5 rounded-full overflow-hidden">
+<div class="bg-status-warning h-full w-[95%]"></div>
+</div>
+<span class="font-label-md text-label-md text-status-warning font-bold">Jan 2024</span>
+</div>
+</td>
+<td class="px-6 py-4"><span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-tertiary-fixed text-status-warning border border-status-warning/30">Renewal Due</span></td>
+<td class="px-6 py-4 text-right">
+<button class="text-on-surface-variant hover:text-primary opacity-0 group-hover:opacity-100 transition-opacity"><span class="material-symbols-outlined text-sm">more_vert</span></button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="px-6 py-3 border-t border-border-subtle bg-surface-bright flex items-center justify-between font-label-md text-label-md text-on-surface-variant">
+<span>Showing 1 to 3 of 142 entries</span>
+<div class="flex gap-1">
+<button class="px-2 py-1 border border-border-subtle rounded hover:bg-surface-container disabled:opacity-50">Prev</button>
+<button class="px-2 py-1 border border-border-subtle rounded hover:bg-surface-container">Next</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+</div>
+</body></html>

@@ -1,0 +1,113 @@
+version: 28
+updated_at: 2026-07-16
+source_root: stitch/stitch_compliance_watch_intelligence_system
+frame_id_status: unavailable_in_export
+routes:
+  - frame_export_id: regulatory_intelligence_overview
+    route: /compliance-watch/overview
+    status: adapted_evidence_backed_delivery_stages
+  - frame_export_id: product_launch_compliance_roadmap
+    route: /compliance-watch/certification-intake
+    status: adapted_candidate_intake_with_server_verified_document_coverage_filter_and_mobile_evidence_review_action
+  - frame_export_id: product_compliance_health_score
+    route: /compliance-watch/certification-intake/:candidateId
+    status: adapted_candidate_readiness
+  - frame_export_id: product_compliance_health_score
+    route: /compliance-watch/certification-intake/:candidateId/review
+    status: adapted_pilot_review_draft
+  - frame_export_id: product_launch_compliance_roadmap
+    route: /compliance-watch/projects
+    status: adapted_project_ledger
+  - frame_export_id: product_launch_compliance_roadmap
+    route: /compliance-watch/projects/:projectId
+    status: adapted_versioned_manual_work_plan
+  - frame_export_id: product_compliance_health_score
+    route: /compliance-watch/projects/:projectId
+    status: adapted_project_control_with_signoff_capability_coverage_and_version_bound_configuration_evidence
+  - frame_export_id: non_conformity_nc_manager
+    route: /compliance-watch/projects/:projectId/nonconformities/:nonconformityId
+    status: adapted_versioned_manual_root_cause_corrective_action_and_verification_control
+  - frame_export_id: lab_testing_request_workflow
+    route: /compliance-watch/projects/:projectId
+    status: adapted_versioned_baseline_bound_test_plan_and_run_control
+  - frame_export_id: candidate_source_audit
+    route: /compliance-watch/sources/candidates
+    status: implemented
+  - frame_export_id: candidate_source_detail_review
+    route: /compliance-watch/sources/candidates/:candidateId
+    status: implemented
+  - frame_export_id: regulatory_source_library
+    route: /compliance-watch/sources
+    status: implemented
+  - frame_export_id: source_monitoring_targets
+    route: /compliance-watch/sources/:sourceId
+    status: implemented
+  - frame_export_id: regulatory_source_library
+    route: /compliance-watch/sources/:sourceId/edit
+    status: implemented_extension
+  - frame_export_id: configure_monitoring_target
+    route: /compliance-watch/sources/:sourceId/targets/new
+    status: implemented
+  - frame_export_id: configure_monitoring_target
+    route: /compliance-watch/sources/:sourceId/targets/:targetId/edit
+    status: implemented_extension
+  - frame_export_id: source_monitoring_targets
+    route: /compliance-watch/sources/:sourceId/targets/:targetId/versions
+    status: implemented_extension
+  - frame_export_id: configure_monitoring_target
+    route: /compliance-watch/sources/:sourceId/targets/:targetId/test
+    status: implemented_extension
+  - frame_export_id: change_intelligence_empty_state
+    route: /compliance-watch/changes
+    status: implemented
+  - frame_export_id: change_intelligence_diff_view
+    route: /compliance-watch/changes/:eventId
+    status: implemented
+  - frame_export_id: notification_center_detail_view
+    route: /compliance-watch/changes/:eventId/notification-preview
+    status: adapted_event_preview_with_outbox_preparation
+  - frame_export_id: notification_center_detail_view
+    route: /compliance-watch/notification-outbox/:outboxId
+    status: adapted_target_bound_outbox_review_and_blocked_dispatch_preflight
+  - frame_export_id: weekly_digest_editor
+    route: /compliance-watch/digests/weekly
+    status: adapted_manual_hash_bound_local_preview
+  - frame_export_id: standard_clause_library
+    route: /compliance-watch/standards
+    status: implemented
+  - frame_export_id: standard_version_history
+    route: /compliance-watch/standards/:documentId
+    status: implemented_fused_workspace
+  - frame_export_id: standard_version_comparison
+    route: /compliance-watch/standards/:documentId/compare
+    status: adapted_readonly_evidence_coverage_comparison
+  - frame_export_id: clause_details_interpretation
+    route: /compliance-watch/standards/:documentId/clauses/:clauseId
+    status: implemented_guardrail_adaptation
+  - frame_export_id: data_connectors_management
+    route: /compliance-watch/system/structured-sources
+    status: implemented_api_verified_readonly_registry
+  - frame_export_id: technical_source_health_dashboard
+    route: /compliance-watch/system/structured-sources/:sourceId
+    status: implemented_api_contract_semantic_review_preview_and_hash_bound_single_chain_record_evidence
+  - frame_export_id: internal_infrastructure_health
+    route: /compliance-watch/system/operations
+    status: adapted_real_local_connector_run_backup_and_side_effect_evidence
+  - frame_export_id: system_run_monitoring
+    route: /compliance-watch/system/runs
+    status: implemented
+  - frame_export_id: system_run_details_log
+    route: /compliance-watch/system/runs/:runId
+    status: implemented_bounded_readonly_receipt_replay
+  - frame_export_id: data_retention_archival_policy
+    route: /compliance-watch/system/retention
+    status: adapted_manual_hash_bound_backup_retention
+  - frame_export_id: global_search_results_overlay
+    route: /compliance-watch/knowledge?q=:query
+    status: implemented
+  - frame_export_id: evidence_based_knowledge_center
+    route: /compliance-watch/knowledge
+    status: implemented
+  - frame_export_id: 404_page_compliance_watch
+    route: '*'
+    status: implemented

@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Change Detail - Comparison | Compliance Watch</title>
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Google Fonts & Material Symbols -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<style>
+        .material-symbols-outlined {
+            font-family: 'Material Symbols Outlined';
+            font-weight: normal;
+            font-style: normal;
+            font-size: 24px;
+            line-height: 1;
+            letter-spacing: normal;
+            text-transform: none;
+            display: inline-block;
+            white-space: nowrap;
+            word-wrap: normal;
+            direction: ltr;
+            font-feature-settings: 'liga';
+            -webkit-font-feature-settings: 'liga';
+            -webkit-font-smoothing: antialiased;
+        }
+    </style>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "tertiary-fixed": "#ffddba",
+                        "on-tertiary-fixed-variant": "#633f0f",
+                        "inverse-primary": "#adc7f7",
+                        "on-error": "#ffffff",
+                        "secondary-fixed-dim": "#a2c9ff",
+                        "surface-variant": "#e3e2e6",
+                        "surface-container": "#efedf1",
+                        "on-primary": "#ffffff",
+                        "inverse-surface": "#2f3033",
+                        "on-primary-fixed-variant": "#2d476f",
+                        "surface": "#faf9fd",
+                        "primary": "#002045",
+                        "on-secondary-fixed": "#001c38",
+                        "on-tertiary-container": "#c6955e",
+                        "bg-app": "#F7FAFC",
+                        "status-critical": "#E53E3E",
+                        "primary-container": "#1a365d",
+                        "on-background": "#1a1c1e",
+                        "on-primary-fixed": "#001b3c",
+                        "status-success": "#38A169",
+                        "status-warning": "#D69E2E",
+                        "on-secondary-fixed-variant": "#004881",
+                        "background": "#faf9fd",
+                        "secondary-container": "#7db6ff",
+                        "surface-tint": "#455f88",
+                        "surface-bright": "#faf9fd",
+                        "tertiary": "#321b00",
+                        "on-tertiary-fixed": "#2b1700",
+                        "on-surface": "#1a1c1e",
+                        "inverse-on-surface": "#f1f0f4",
+                        "surface-container-low": "#f4f3f7",
+                        "surface-dim": "#dad9dd",
+                        "surface-container-high": "#e9e7eb",
+                        "surface-container-lowest": "#ffffff",
+                        "outline-variant": "#c4c6cf",
+                        "outline": "#74777f",
+                        "error-container": "#ffdad6",
+                        "primary-fixed-dim": "#adc7f7",
+                        "primary-fixed": "#d6e3ff",
+                        "secondary-fixed": "#d3e4ff",
+                        "secondary": "#1960a3",
+                        "on-error-container": "#93000a",
+                        "on-secondary-container": "#00477f",
+                        "error": "#ba1a1a",
+                        "on-tertiary": "#ffffff",
+                        "tertiary-fixed-dim": "#f2bc82",
+                        "surface-container-highest": "#e3e2e6",
+                        "status-ai": "#805AD5",
+                        "on-primary-container": "#86a0cd",
+                        "border-subtle": "#E2E8F0",
+                        "on-surface-variant": "#43474e",
+                        "on-secondary": "#ffffff",
+                        "tertiary-container": "#4f2e00"
+                    },
+                    borderRadius: {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                    spacing: {
+                        "header-height": "64px",
+                        "margin-mobile": "16px",
+                        "gutter": "24px",
+                        "margin-desktop": "32px",
+                        "sidebar-width": "240px"
+                    },
+                    fontFamily: {
+                        "headline-md": ["Inter"],
+                        "label-sm": ["Inter"],
+                        "headline-lg": ["Inter"],
+                        "label-md": ["Inter"],
+                        "body-md": ["Inter"]
+                    },
+                    fontSize: {
+                        "headline-md": ["20px", { "lineHeight": "28px", "fontWeight": "700" }],
+                        "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+                        "headline-lg": ["24px", { "lineHeight": "32px", "fontWeight": "700" }],
+                        "label-md": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+                        "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }]
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-bg-app font-body-md text-on-surface antialiased overflow-hidden flex h-screen w-screen">
+<!-- SideNavBar (Shared Component) -->
+<aside class="fixed left-0 top-0 h-full w-[240px] bg-primary flex flex-col py-6 z-30">
+<div class="px-6 mb-8 flex flex-col gap-1">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded bg-primary-container flex items-center justify-center text-on-primary">
+<span class="material-symbols-outlined" style="font-size: 20px;">policy</span>
+</div>
+<div>
+<h1 class="font-headline-md text-headline-md font-bold text-on-primary tracking-tight leading-none">Compliance Watch</h1>
+</div>
+</div>
+<span class="font-label-sm text-label-sm text-on-primary/70 uppercase ml-11">Enterprise Platform</span>
+</div>
+<nav class="flex flex-col gap-1 px-3">
+<a class="flex items-center gap-3 px-3 py-2.5 rounded font-label-md text-label-md text-on-primary/70 hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined" style="font-size: 20px;">dashboard</span>
+                Overview
+            </a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded font-label-md text-label-md text-on-primary/70 hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined" style="font-size: 20px;">library_books</span>
+                Source Library
+            </a>
+<!-- Active State: Change Intelligence -->
+<a class="flex items-center gap-3 px-3 py-2.5 rounded text-on-primary bg-primary-fixed-dim/20 font-bold border-l-4 border-secondary-container transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined" style="font-size: 20px; font-variation-settings: 'FILL' 1;">difference</span>
+                Change Intelligence
+            </a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded font-label-md text-label-md text-on-primary/70 hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined" style="font-size: 20px;">gavel</span>
+                Standard Clauses
+            </a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded font-label-md text-label-md text-on-primary/70 hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined" style="font-size: 20px;">menu_book</span>
+                Knowledge Center
+            </a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded font-label-md text-label-md text-on-primary/70 hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined" style="font-size: 20px;">settings_suggest</span>
+                System Admin
+            </a>
+</nav>
+<div class="mt-auto px-6">
+<div class="p-4 rounded bg-primary-container/50 border border-primary-fixed-dim/10 flex flex-col gap-2">
+<span class="font-label-sm text-label-sm text-on-primary/70 uppercase">Sync Status</span>
+<div class="flex items-center gap-2">
+<div class="w-2 h-2 rounded-full bg-status-success"></div>
+<span class="font-label-md text-label-md text-on-primary">Real-time active</span>
+</div>
+</div>
+</div>
+</aside>
+<!-- Main Workspace Area -->
+<div class="ml-[240px] flex-1 flex flex-col h-full relative">
+<!-- TopNavBar (Shared Component) -->
+<header class="h-header-height bg-surface border-b border-border-subtle flex justify-between items-center px-margin-desktop w-full shrink-0 z-20">
+<div class="flex items-center gap-4 flex-1">
+<div class="flex items-center gap-2 font-body-md text-body-md text-on-surface-variant">
+<a class="hover:text-primary transition-all" href="#">Change Intelligence</a>
+<span class="material-symbols-outlined" style="font-size: 16px;">chevron_right</span>
+<a class="hover:text-primary transition-all" href="#">Regulatory Events</a>
+<span class="material-symbols-outlined" style="font-size: 16px;">chevron_right</span>
+<span class="text-primary font-medium">Event EVT-89214</span>
+</div>
+</div>
+<div class="flex items-center gap-6">
+<!-- Search -->
+<div class="relative hidden lg:block w-64">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" style="font-size: 18px;">search</span>
+<input class="w-full h-8 pl-9 pr-3 rounded border border-border-subtle bg-surface-container-low font-body-md text-body-md text-on-surface focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary transition-all" placeholder="Search entity, clause, or text..." type="text"/>
+</div>
+<!-- Actions -->
+<div class="flex items-center gap-4">
+<button class="text-on-surface-variant hover:text-primary transition-all relative">
+<span class="material-symbols-outlined">notifications</span>
+<span class="absolute top-0 right-0 w-2 h-2 bg-status-critical rounded-full border border-surface"></span>
+</button>
+<button class="text-on-surface-variant hover:text-primary transition-all">
+<span class="material-symbols-outlined">help_outline</span>
+</button>
+<div class="w-8 h-8 rounded-full bg-primary-fixed flex items-center justify-center text-primary font-bold font-label-md border border-border-subtle cursor-pointer">
+                        JS
+                    </div>
+</div>
+</div>
+</header>
+<!-- Page Header & Context -->
+<div class="bg-surface border-b border-border-subtle shrink-0">
+<div class="px-margin-desktop py-6">
+<div class="flex justify-between items-start mb-4">
+<div class="flex flex-col gap-2">
+<div class="flex items-center gap-3">
+<span class="px-2 py-0.5 rounded text-[11px] font-bold uppercase tracking-wider bg-status-critical text-on-error">Severity P0</span>
+<span class="px-2 py-0.5 rounded text-[11px] font-bold uppercase tracking-wider border border-border-subtle bg-surface-container-low text-on-surface-variant flex items-center gap-1">
+<span class="material-symbols-outlined" style="font-size: 12px;">account_balance</span>
+                                Source: SEC
+                            </span>
+<span class="font-label-md text-label-md text-on-surface-variant">Detected: Oct 24, 2024 09:12 UTC</span>
+</div>
+<h2 class="font-headline-lg text-headline-lg text-primary">Amendments to Rule 35d-1 (Investment Company Names)</h2>
+</div>
+<div class="flex items-center gap-3">
+<button class="px-4 py-2 rounded border border-border-subtle bg-surface text-primary font-label-md font-medium hover:bg-surface-container-low transition-colors flex items-center gap-2">
+<span class="material-symbols-outlined" style="font-size: 18px;">download</span>
+                            Export Diff
+                        </button>
+<button class="px-4 py-2 rounded bg-secondary text-on-primary font-label-md font-medium hover:bg-secondary/90 transition-colors flex items-center gap-2 shadow-sm">
+<span class="material-symbols-outlined" style="font-size: 18px;">assignment_turned_in</span>
+                            Acknowledge Change
+                        </button>
+</div>
+</div>
+<!-- Tabs -->
+<div class="flex gap-8 border-b border-border-subtle mt-2">
+<button class="pb-3 text-on-surface-variant font-label-md font-medium hover:text-primary transition-colors">Overview</button>
+<button class="pb-3 text-primary font-bold border-b-2 border-primary transition-colors flex items-center gap-2">
+<span class="material-symbols-outlined" style="font-size: 16px;">difference</span>
+                        Diff Comparison
+                    </button>
+<button class="pb-3 text-status-ai font-label-md font-medium hover:text-status-ai/80 transition-colors flex items-center gap-1">
+<span class="material-symbols-outlined" style="font-size: 16px;">auto_awesome</span>
+                        AI Analysis
+                    </button>
+<button class="pb-3 text-on-surface-variant font-label-md font-medium hover:text-primary transition-colors flex items-center gap-1">
+<span class="material-symbols-outlined" style="font-size: 16px;">group</span>
+                        Human Review
+                        <span class="ml-1 bg-surface-container px-1.5 rounded text-[10px]">2</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Split Pane Viewer Area -->
+<div class="flex-1 overflow-hidden p-gutter flex gap-gutter bg-bg-app relative">
+<!-- Left Pane: Old Version -->
+<div class="flex-1 flex flex-col bg-surface border border-border-subtle rounded shadow-sm overflow-hidden">
+<div class="h-12 border-b border-border-subtle bg-surface-container-low flex items-center justify-between px-4 shrink-0">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-status-critical" style="font-size: 18px;">history</span>
+<span class="font-label-md font-semibold text-on-surface">Previous Baseline</span>
+</div>
+<span class="font-label-sm text-on-surface-variant">v2.4.1 (Active until Oct 23)</span>
+</div>
+<div class="flex-1 overflow-auto flex bg-surface">
+<!-- Line Numbers -->
+<div class="w-12 bg-surface-container-low border-r border-border-subtle text-right py-4 pr-2 font-mono text-[12px] text-outline select-none flex flex-col gap-1 shrink-0">
+<span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span>
+</div>
+<!-- Content -->
+<div class="flex-1 p-4 font-mono text-[13px] text-on-surface leading-loose whitespace-pre-wrap select-text">
+(a) The requirements of this section apply to any registered investment company or business development company...
+
+(b) <span class="bg-error-container/40 text-on-error-container line-through px-1 rounded">80% investment policy.</span> A fund’s name suggests that the fund focuses its investments in a particular type of investment...
+
+(c) The fund must adopt a policy to invest <span class="bg-error-container/40 text-on-error-container line-through px-1 rounded">under normal circumstances,</span> at least 80% of the value of its net assets in the particular type of investments...
+                    </div>
+</div>
+</div>
+<!-- Right Pane: New Version -->
+<div class="flex-1 flex flex-col bg-surface border border-border-subtle rounded shadow-sm overflow-hidden relative">
+<div class="h-12 border-b border-border-subtle bg-surface-container-low flex items-center justify-between px-4 shrink-0">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-status-success" style="font-size: 18px;">new_releases</span>
+<span class="font-label-md font-semibold text-on-surface">Amended Text</span>
+</div>
+<span class="font-label-sm text-on-surface-variant">Proposed v2.5.0</span>
+</div>
+<div class="flex-1 overflow-auto flex bg-surface">
+<!-- Line Numbers -->
+<div class="w-12 bg-surface-container-low border-r border-border-subtle text-right py-4 pr-2 font-mono text-[12px] text-outline select-none flex flex-col gap-1 shrink-0">
+<span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span>
+</div>
+<!-- Content -->
+<div class="flex-1 p-4 font-mono text-[13px] text-on-surface leading-loose whitespace-pre-wrap select-text relative">
+(a) The requirements of this section apply to any registered investment company or business development company...
+
+(b) <span class="bg-status-success/20 text-on-surface font-semibold px-1 py-0.5 rounded border border-status-success/30">Requirement to adopt an 80% investment policy.</span> A fund’s name suggests that the fund focuses its investments in a particular type of investment...
+
+(c) The fund must adopt a policy to invest<span class="mx-1"></span><button class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-surface-tint text-on-primary shadow-sm hover:scale-110 transition-transform -translate-y-0.5" onclick="toggleDrawer()" title="View Evidence"><span class="material-symbols-outlined" style="font-size: 12px;">info</span></button> at least 80% of the value of its net assets in the particular type of investments<span class="bg-status-success/20 text-on-surface font-semibold px-1 py-0.5 rounded border border-status-success/30">, regardless of market conditions, and must measure compliance continuously</span>...
+                    </div>
+</div>
+</div>
+</div>
+</div>
+<!-- Metadata / Evidence Drawer (Slide-over) -->
+<div class="fixed top-header-height right-0 h-[calc(100vh-64px)] w-96 bg-surface border-l border-border-subtle shadow-[-4px_0_15px_rgba(0,0,0,0.05)] transform translate-x-full transition-transform duration-300 ease-in-out z-40 flex flex-col" id="evidence-drawer">
+<!-- Drawer Header -->
+<div class="h-16 border-b border-border-subtle flex items-center justify-between px-6 bg-surface-container-lowest shrink-0">
+<h3 class="font-headline-md text-[16px] text-primary flex items-center gap-2">
+<span class="material-symbols-outlined text-primary" style="font-size: 20px;">plagiarism</span>
+                Evidence &amp; Provenance
+            </h3>
+<button class="text-on-surface-variant hover:text-on-surface transition-colors" onclick="toggleDrawer()">
+<span class="material-symbols-outlined">close</span>
+</button>
+</div>
+<!-- Drawer Content -->
+<div class="flex-1 overflow-y-auto p-6 flex flex-col gap-6">
+<!-- AI Summary Card -->
+<div class="p-4 rounded border border-status-ai/20 bg-status-ai/5 relative overflow-hidden">
+<div class="absolute top-0 left-0 w-1 h-full bg-status-ai"></div>
+<div class="flex items-center gap-2 mb-2">
+<span class="material-symbols-outlined text-status-ai" style="font-size: 16px;">auto_awesome</span>
+<span class="font-label-sm text-status-ai uppercase tracking-wider">AI Impact Analysis</span>
+</div>
+<p class="font-body-md text-[13px] text-on-surface-variant leading-relaxed">
+                    The removal of "under normal circumstances" enforces a stricter, continuous compliance standard for the 80% investment policy. Funds can no longer temporarily drift below the threshold during volatile market conditions without triggering a violation.
+                </p>
+</div>
+<!-- Source Document Link -->
+<div class="flex flex-col gap-3">
+<h4 class="font-label-sm text-on-surface-variant uppercase tracking-wider">Source Citation</h4>
+<div class="p-3 border border-border-subtle rounded bg-surface hover:bg-surface-container transition-colors cursor-pointer group flex items-start gap-3">
+<div class="p-2 rounded bg-error-container text-on-error-container shrink-0 mt-0.5">
+<span class="material-symbols-outlined" style="font-size: 20px;">picture_as_pdf</span>
+</div>
+<div class="flex flex-col gap-1">
+<span class="font-label-md font-semibold text-primary group-hover:underline">SEC Release No. IC-35000</span>
+<span class="font-label-md text-on-surface-variant text-[11px]">Pages 42-45, Section III.A.1</span>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant ml-auto group-hover:text-primary transition-colors" style="font-size: 18px;">open_in_new</span>
+</div>
+</div>
+<!-- Impacted Clauses -->
+<div class="flex flex-col gap-3">
+<h4 class="font-label-sm text-on-surface-variant uppercase tracking-wider">Your Impacted Clauses (2)</h4>
+<div class="p-3 border border-border-subtle rounded bg-surface flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<span class="font-label-md font-medium text-on-surface text-[13px]">Global ESG Fund Prospectus</span>
+<span class="px-1.5 py-0.5 rounded bg-status-warning/10 text-status-warning border border-status-warning/20 text-[10px] uppercase font-bold">Review Req</span>
+</div>
+<p class="font-body-md text-[12px] text-on-surface-variant truncate">Section 2.1: Investment Strategy and Risk</p>
+</div>
+<div class="p-3 border border-border-subtle rounded bg-surface flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<span class="font-label-md font-medium text-on-surface text-[13px]">Tech Growth ETF Guidelines</span>
+<span class="px-1.5 py-0.5 rounded bg-status-warning/10 text-status-warning border border-status-warning/20 text-[10px] uppercase font-bold">Review Req</span>
+</div>
+<p class="font-body-md text-[12px] text-on-surface-variant truncate">Schedule A: Portfolio Constraints</p>
+</div>
+</div>
+</div>
+<!-- Drawer Footer -->
+<div class="p-4 border-t border-border-subtle bg-surface-container-low mt-auto shrink-0 flex justify-end">
+<button class="px-4 py-2 rounded bg-surface border border-border-subtle text-primary font-label-md font-medium hover:bg-surface-container transition-colors">
+                Open Full Evidence Board
+            </button>
+</div>
+</div>
+<!-- Simple JS for Drawer Toggle -->
+<script>
+        function toggleDrawer() {
+            const drawer = document.getElementById('evidence-drawer');
+            if (drawer.classList.contains('translate-x-full')) {
+                drawer.classList.remove('translate-x-full');
+                drawer.classList.add('translate-x-0');
+            } else {
+                drawer.classList.add('translate-x-full');
+                drawer.classList.remove('translate-x-0');
+            }
+        }
+    </script>
+</body></html>

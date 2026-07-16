@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Salesforce Integration Dashboard - Compliance Watch</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "secondary-fixed": "#d3e4ff",
+                      "surface-variant": "#e3e2e6",
+                      "on-primary-fixed-variant": "#2d476f",
+                      "tertiary-fixed-dim": "#f2bc82",
+                      "on-primary-container": "#86a0cd",
+                      "on-primary-fixed": "#001b3c",
+                      "background": "#faf9fd",
+                      "error-container": "#ffdad6",
+                      "surface-container": "#efedf1",
+                      "secondary-fixed-dim": "#a2c9ff",
+                      "status-ai": "#805AD5",
+                      "on-tertiary": "#ffffff",
+                      "outline-variant": "#c4c6cf",
+                      "status-warning": "#D69E2E",
+                      "surface-dim": "#dad9dd",
+                      "on-secondary-fixed-variant": "#004881",
+                      "primary-fixed": "#d6e3ff",
+                      "primary-container": "#1a365d",
+                      "outline": "#74777f",
+                      "primary": "#002045",
+                      "on-tertiary-container": "#c6955e",
+                      "on-surface": "#1a1c1e",
+                      "on-surface-variant": "#43474e",
+                      "surface-tint": "#455f88",
+                      "on-error-container": "#93000a",
+                      "surface-container-highest": "#e3e2e6",
+                      "surface-container-low": "#f4f3f7",
+                      "primary-fixed-dim": "#adc7f7",
+                      "on-secondary-container": "#00477f",
+                      "status-critical": "#E53E3E",
+                      "on-error": "#ffffff",
+                      "tertiary": "#321b00",
+                      "inverse-surface": "#2f3033",
+                      "border-subtle": "#E2E8F0",
+                      "on-tertiary-fixed-variant": "#633f0f",
+                      "tertiary-container": "#4f2e00",
+                      "on-secondary-fixed": "#001c38",
+                      "secondary-container": "#7db6ff",
+                      "on-background": "#1a1c1e",
+                      "inverse-primary": "#adc7f7",
+                      "bg-app": "#F7FAFC",
+                      "on-tertiary-fixed": "#2b1700",
+                      "secondary": "#1960a3",
+                      "surface": "#faf9fd",
+                      "error": "#ba1a1a",
+                      "surface-container-high": "#e9e7eb",
+                      "on-primary": "#ffffff",
+                      "inverse-on-surface": "#f1f0f4",
+                      "on-secondary": "#ffffff",
+                      "tertiary-fixed": "#ffddba",
+                      "status-success": "#38A169",
+                      "surface-container-lowest": "#ffffff",
+                      "surface-bright": "#faf9fd"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.125rem",
+                      "lg": "0.25rem",
+                      "xl": "0.5rem",
+                      "full": "0.75rem"
+              },
+              "spacing": {
+                      "margin-desktop": "32px",
+                      "margin-mobile": "16px",
+                      "gutter": "24px",
+                      "sidebar-width": "240px",
+                      "header-height": "64px"
+              },
+              "fontFamily": {
+                      "label-sm": [
+                              "Inter"
+                      ],
+                      "label-md": [
+                              "Inter"
+                      ],
+                      "headline-md": [
+                              "Inter"
+                      ],
+                      "body-md": [
+                              "Inter"
+                      ],
+                      "headline-lg": [
+                              "Inter"
+                      ]
+              },
+              "fontSize": {
+                      "label-sm": [
+                              "11px",
+                              {
+                                      "lineHeight": "14px",
+                                      "letterSpacing": "0.02em",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "label-md": [
+                              "12px",
+                              {
+                                      "lineHeight": "16px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "headline-md": [
+                              "20px",
+                              {
+                                      "lineHeight": "28px",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "body-md": [
+                              "14px",
+                              {
+                                      "lineHeight": "20px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "headline-lg": [
+                              "24px",
+                              {
+                                      "lineHeight": "32px",
+                                      "fontWeight": "700"
+                              }
+                      ]
+              }
+            },
+          },
+        }
+    </script>
+<style>
+        body { font-family: 'Inter', sans-serif; background-color: #F7FAFC; }
+        .material-symbols-outlined { font-variation-settings: 'FILL' 0; }
+        .material-symbols-outlined.fill { font-variation-settings: 'FILL' 1; }
+        .glass-card { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); border: 1px solid #E2E8F0; }
+    </style>
+</head>
+<body class="bg-bg-app text-on-surface overflow-x-hidden">
+<!-- SideNavBar (JSON) -->
+<nav class="fixed left-0 top-0 h-full w-[240px] bg-primary dark:bg-primary-container flex flex-col h-full py-6 z-20">
+<div class="px-6 mb-8 flex items-center gap-3">
+<div class="w-8 h-8 rounded bg-secondary flex items-center justify-center">
+<span class="material-symbols-outlined fill text-on-secondary font-label-md text-label-md" data-icon="policy">policy</span>
+</div>
+<div>
+<h1 class="font-headline-md text-headline-md font-bold text-on-primary">Compliance Watch</h1>
+<p class="font-label-sm text-label-sm text-on-primary/70">Enterprise Platform</p>
+</div>
+</div>
+<div class="flex-1 overflow-y-auto">
+<ul class="space-y-1">
+<li>
+<a class="flex items-center gap-3 px-6 py-3 font-label-md text-label-md text-on-primary bg-primary-fixed-dim/20 font-bold border-l-4 border-secondary-container transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined" data-icon="dashboard">dashboard</span>
+                        Overview
+                    </a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-6 py-3 font-label-md text-label-md text-on-primary/70 hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out border-l-4 border-transparent" href="#">
+<span class="material-symbols-outlined" data-icon="library_books">library_books</span>
+                        Source Library
+                    </a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-6 py-3 font-label-md text-label-md text-on-primary/70 hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out border-l-4 border-transparent" href="#">
+<span class="material-symbols-outlined" data-icon="difference">difference</span>
+                        Change Intelligence
+                    </a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-6 py-3 font-label-md text-label-md text-on-primary/70 hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out border-l-4 border-transparent" href="#">
+<span class="material-symbols-outlined" data-icon="gavel">gavel</span>
+                        Standard Clauses
+                    </a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-6 py-3 font-label-md text-label-md text-on-primary/70 hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out border-l-4 border-transparent" href="#">
+<span class="material-symbols-outlined" data-icon="menu_book">menu_book</span>
+                        Knowledge Center
+                    </a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-6 py-3 font-label-md text-label-md text-on-primary/70 hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out border-l-4 border-transparent" href="#">
+<span class="material-symbols-outlined" data-icon="settings_suggest">settings_suggest</span>
+                        System Admin
+                    </a>
+</li>
+</ul>
+</div>
+<div class="mt-auto px-6 pt-6">
+<div class="flex items-center gap-3 p-3 rounded-lg bg-surface/10">
+<img class="w-8 h-8 rounded-full object-cover" data-alt="A professional corporate headshot of a middle-aged woman with glasses, smiling slightly, set against a blurred modern office background with cool, natural lighting. The color palette is neutral and professional." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAj_kNja6VxBO_Fj2qfoPEzMBG6-n7PLBTH775RjLepmVzCZ_wmyD8ChBAQGF08xlRCJdbZlWngPH8FcHDanMPaW9HzpVexZFxN0fd8jP4uMJ3ozBZT9MMO16IE2HTdqy06IJqYaSatG4U40B2A2gTMsOskU7jDASTV21hFItBXgmNEeFyqOmFvy32IEZIjw0pJ7b0lTF2IbEnZyXcqMn4PvsA-U6HwIqyMBTNIOoy5zkWYotrD8HWETv7X4rNpo_x1OUTTmgim_Q"/>
+<div>
+<p class="font-label-sm text-label-sm text-on-primary">Admin User</p>
+<p class="font-label-sm text-label-sm text-on-primary/50 text-[10px]">admin@corp.com</p>
+</div>
+</div>
+</div>
+</nav>
+<!-- TopNavBar (JSON) -->
+<header class="fixed top-0 right-0 left-[240px] h-header-height bg-surface dark:bg-surface-container-lowest border-b border-border-subtle dark:border-outline-variant flex justify-between items-center px-margin-desktop w-[calc(100%-240px)] z-10">
+<div class="flex items-center gap-4 w-full max-w-xl">
+<div class="hidden">Compliance Watch</div>
+<div class="relative w-full max-w-md">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant font-body-md text-body-md" data-icon="search">search</span>
+<input class="w-full pl-10 pr-4 py-2 bg-surface-container-low border border-border-subtle rounded text-body-md font-body-md focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary/50 transition-all text-on-surface placeholder:text-on-surface-variant" placeholder="Search opportunities, accounts, or clauses..." type="text"/>
+</div>
+</div>
+<div class="flex items-center gap-6">
+<div class="flex gap-2">
+<button class="p-2 text-on-surface-variant font-label-md hover:text-primary dark:hover:text-on-primary-container cursor-pointer transition-all">
+<span class="material-symbols-outlined" data-icon="notifications">notifications</span>
+</button>
+<button class="p-2 text-on-surface-variant font-label-md hover:text-primary dark:hover:text-on-primary-container cursor-pointer transition-all">
+<span class="material-symbols-outlined" data-icon="help_outline">help_outline</span>
+</button>
+</div>
+</div>
+</header>
+<!-- Main Content -->
+<main class="ml-[240px] mt-[64px] p-margin-desktop min-h-[calc(100vh-64px)]">
+<div class="mb-6 flex justify-between items-end">
+<div>
+<nav class="flex items-center gap-2 text-on-surface-variant font-body-md text-body-md mb-2">
+<a class="hover:text-primary transition-colors" href="#">Overview</a>
+<span class="material-symbols-outlined text-[16px]">chevron_right</span>
+<span class="text-primary font-bold border-b-2 border-primary pb-1">Salesforce Integration</span>
+</nav>
+<h2 class="font-headline-lg text-headline-lg text-on-surface">Salesforce Risk Monitor</h2>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">Tracking compliance blockers on active opportunities.</p>
+</div>
+<div class="flex gap-3">
+<button class="px-4 py-2 rounded border border-border-subtle text-primary bg-surface font-label-sm text-label-sm flex items-center gap-2 hover:bg-surface-container-low transition-colors">
+<span class="material-symbols-outlined text-[18px]">sync</span>
+                    Sync Now
+                </button>
+<button class="px-4 py-2 rounded bg-secondary text-on-secondary font-label-sm text-label-sm flex items-center gap-2 hover:bg-secondary/90 transition-colors">
+<span class="material-symbols-outlined text-[18px]">download</span>
+                    Export Report
+                </button>
+</div>
+</div>
+<div class="grid grid-cols-12 gap-gutter">
+<!-- Bento Grid Structure -->
+<!-- Summary KPI Cards -->
+<div class="col-span-12 grid grid-cols-4 gap-gutter mb-2">
+<div class="glass-card rounded-lg p-5 flex flex-col justify-between h-[120px]">
+<div class="flex justify-between items-start">
+<span class="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">At-Risk Opportunities</span>
+<span class="material-symbols-outlined text-status-warning bg-status-warning/10 p-1.5 rounded">warning</span>
+</div>
+<div>
+<div class="font-headline-lg text-headline-lg text-on-surface">42</div>
+<div class="font-label-sm text-label-sm text-status-warning mt-1 flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">trending_up</span> +12% vs last month
+                        </div>
+</div>
+</div>
+<div class="glass-card rounded-lg p-5 flex flex-col justify-between h-[120px]">
+<div class="flex justify-between items-start">
+<span class="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">Blocked Value</span>
+<span class="material-symbols-outlined text-status-critical bg-status-critical/10 p-1.5 rounded">block</span>
+</div>
+<div>
+<div class="font-headline-lg text-headline-lg text-on-surface">$14.2M</div>
+<div class="font-label-sm text-label-sm text-status-critical mt-1 flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">error</span> Needs urgent review
+                        </div>
+</div>
+</div>
+<div class="glass-card rounded-lg p-5 flex flex-col justify-between h-[120px]">
+<div class="flex justify-between items-start">
+<span class="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">Resolved This Week</span>
+<span class="material-symbols-outlined text-status-success bg-status-success/10 p-1.5 rounded">check_circle</span>
+</div>
+<div>
+<div class="font-headline-lg text-headline-lg text-on-surface">128</div>
+<div class="font-label-sm text-label-sm text-status-success mt-1 flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">trending_up</span> +5% vs last week
+                        </div>
+</div>
+</div>
+<div class="glass-card rounded-lg p-5 flex flex-col justify-between h-[120px]">
+<div class="flex justify-between items-start">
+<span class="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">API Sync Status</span>
+<span class="material-symbols-outlined text-status-success bg-status-success/10 p-1.5 rounded">cloud_sync</span>
+</div>
+<div>
+<div class="font-headline-lg text-headline-lg text-on-surface">Healthy</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant mt-1">Last sync: 2 mins ago</div>
+</div>
+</div>
+</div>
+<!-- Blocked Shipments Chart (Placeholder) -->
+<div class="col-span-8 glass-card rounded-lg p-6 flex flex-col">
+<h3 class="font-headline-md text-headline-md text-on-surface mb-4">Blocked Opportunities by Reason</h3>
+<div class="flex-1 relative bg-surface-container-lowest border border-border-subtle rounded flex items-center justify-center min-h-[300px] overflow-hidden">
+
+<div class="z-10 text-center">
+<span class="material-symbols-outlined text-[48px] text-on-surface-variant mb-2">bar_chart</span>
+<p class="font-body-md text-body-md text-on-surface-variant">Interactive Chart Rendering...</p>
+<p class="font-label-sm text-label-sm text-on-surface-variant/70 mt-1">Data source: Salesforce Opportunities Object</p>
+</div>
+</div>
+</div>
+<!-- Regional Risk Heatmap -->
+<div class="col-span-4 glass-card rounded-lg p-6 flex flex-col">
+<h3 class="font-headline-md text-headline-md text-on-surface mb-4">Regional Risk Heatmap</h3>
+<div class="flex-1 relative bg-surface-container-lowest border border-border-subtle rounded min-h-[300px] overflow-hidden p-4">
+<div class="space-y-4">
+<div class="flex items-center justify-between">
+<span class="font-body-md text-body-md text-on-surface">North America</span>
+<div class="flex items-center gap-2">
+<span class="px-2 py-0.5 rounded bg-status-critical/20 text-status-critical font-label-sm text-label-sm uppercase">High</span>
+<span class="font-label-md text-label-md text-on-surface-variant">15 blockers</span>
+</div>
+</div>
+<div class="w-full bg-surface-variant h-1.5 rounded-full overflow-hidden">
+<div class="bg-status-critical h-full w-[75%] rounded-full"></div>
+</div>
+<div class="flex items-center justify-between mt-4">
+<span class="font-body-md text-body-md text-on-surface">EMEA</span>
+<div class="flex items-center gap-2">
+<span class="px-2 py-0.5 rounded bg-status-warning/20 text-status-warning font-label-sm text-label-sm uppercase">Med</span>
+<span class="font-label-md text-label-md text-on-surface-variant">8 blockers</span>
+</div>
+</div>
+<div class="w-full bg-surface-variant h-1.5 rounded-full overflow-hidden">
+<div class="bg-status-warning h-full w-[40%] rounded-full"></div>
+</div>
+<div class="flex items-center justify-between mt-4">
+<span class="font-body-md text-body-md text-on-surface">APAC</span>
+<div class="flex items-center gap-2">
+<span class="px-2 py-0.5 rounded bg-status-success/20 text-status-success font-label-sm text-label-sm uppercase">Low</span>
+<span class="font-label-md text-label-md text-on-surface-variant">2 blockers</span>
+</div>
+</div>
+<div class="w-full bg-surface-variant h-1.5 rounded-full overflow-hidden">
+<div class="bg-status-success h-full w-[10%] rounded-full"></div>
+</div>
+</div>
+</div>
+</div>
+<!-- High Priority List -->
+<div class="col-span-12 glass-card rounded-lg overflow-hidden flex flex-col">
+<div class="p-4 border-b border-border-subtle flex justify-between items-center bg-surface-container-lowest">
+<h3 class="font-headline-md text-headline-md text-on-surface">High-Value Opportunities at Risk</h3>
+<div class="relative">
+<span class="material-symbols-outlined absolute left-2 top-1/2 -translate-y-1/2 text-[16px] text-on-surface-variant">filter_list</span>
+<select class="pl-8 pr-4 py-1.5 border border-border-subtle rounded text-body-md font-body-md bg-surface text-on-surface focus:outline-none focus:border-secondary">
+<option>Value: High to Low</option>
+<option>Date: Oldest</option>
+</select>
+</div>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container-low border-b border-border-subtle">
+<th class="py-3 px-4 font-label-sm text-label-sm text-on-surface-variant uppercase">Opportunity Name</th>
+<th class="py-3 px-4 font-label-sm text-label-sm text-on-surface-variant uppercase">Account</th>
+<th class="py-3 px-4 font-label-sm text-label-sm text-on-surface-variant uppercase">Value</th>
+<th class="py-3 px-4 font-label-sm text-label-sm text-on-surface-variant uppercase">Compliance Status</th>
+<th class="py-3 px-4 font-label-sm text-label-sm text-on-surface-variant uppercase">Blocker Type</th>
+<th class="py-3 px-4 font-label-sm text-label-sm text-on-surface-variant uppercase">Action</th>
+</tr>
+</thead>
+<tbody class="font-body-md text-body-md">
+<tr class="border-b border-border-subtle hover:bg-surface-container-lowest transition-colors">
+<td class="py-3 px-4 font-semibold text-primary">Q4 Enterprise Expansion - GlobalTech</td>
+<td class="py-3 px-4 text-on-surface">GlobalTech Industries</td>
+<td class="py-3 px-4 text-on-surface">$2.4M</td>
+<td class="py-3 px-4">
+<span class="inline-flex items-center gap-1 px-2 py-1 rounded bg-status-critical/10 text-status-critical font-label-sm text-label-sm border border-status-critical/20">
+<span class="w-2 h-2 rounded-full bg-status-critical"></span> Blocked
+                                    </span>
+</td>
+<td class="py-3 px-4 text-on-surface-variant">Export Control (Entity List Match)</td>
+<td class="py-3 px-4">
+<button class="text-secondary font-label-sm hover:underline">Review Details</button>
+</td>
+</tr>
+<tr class="border-b border-border-subtle hover:bg-surface-container-lowest transition-colors">
+<td class="py-3 px-4 font-semibold text-primary">Cloud Migration Project Alpha</td>
+<td class="py-3 px-4 text-on-surface">Nexus Systems</td>
+<td class="py-3 px-4 text-on-surface">$1.1M</td>
+<td class="py-3 px-4">
+<span class="inline-flex items-center gap-1 px-2 py-1 rounded bg-status-warning/10 text-status-warning font-label-sm text-label-sm border border-status-warning/20">
+<span class="w-2 h-2 rounded-full bg-status-warning"></span> Pending Review
+                                    </span>
+</td>
+<td class="py-3 px-4 text-on-surface-variant">Data Sovereignty Clause Exception</td>
+<td class="py-3 px-4">
+<button class="text-secondary font-label-sm hover:underline">Review Details</button>
+</td>
+</tr>
+<tr class="border-b border-border-subtle hover:bg-surface-container-lowest transition-colors">
+<td class="py-3 px-4 font-semibold text-primary">Standard Licensing Renewal</td>
+<td class="py-3 px-4 text-on-surface">Acme Corp</td>
+<td class="py-3 px-4 text-on-surface">$450K</td>
+<td class="py-3 px-4">
+<span class="inline-flex items-center gap-1 px-2 py-1 rounded bg-status-success/10 text-status-success font-label-sm text-label-sm border border-status-success/20">
+<span class="w-2 h-2 rounded-full bg-status-success"></span> Cleared
+                                    </span>
+</td>
+<td class="py-3 px-4 text-on-surface-variant">-</td>
+<td class="py-3 px-4">
+<button class="text-on-surface-variant font-label-sm hover:underline">View</button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</main>
+</body></html>

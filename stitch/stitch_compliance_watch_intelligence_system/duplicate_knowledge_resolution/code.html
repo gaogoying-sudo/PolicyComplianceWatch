@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Knowledge Deduplication - Compliance Watch</title>
+<!-- Google Fonts -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;display=swap" rel="stylesheet"/>
+<!-- Material Symbols -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS with custom config -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "on-surface-variant": "#43474e",
+                    "on-secondary-container": "#00477f",
+                    "on-secondary-fixed": "#001c38",
+                    "tertiary-container": "#4f2e00",
+                    "secondary-fixed-dim": "#a2c9ff",
+                    "error-container": "#ffdad6",
+                    "primary-fixed": "#d6e3ff",
+                    "surface-bright": "#faf9fd",
+                    "secondary": "#1960a3",
+                    "inverse-on-surface": "#f1f0f4",
+                    "surface-variant": "#e3e2e6",
+                    "tertiary": "#321b00",
+                    "surface-dim": "#dad9dd",
+                    "secondary-fixed": "#d3e4ff",
+                    "status-critical": "#E53E3E",
+                    "on-background": "#1a1c1e",
+                    "error": "#ba1a1a",
+                    "border-subtle": "#E2E8F0",
+                    "surface-container-lowest": "#ffffff",
+                    "status-warning": "#D69E2E",
+                    "surface-container-highest": "#e3e2e6",
+                    "on-secondary": "#ffffff",
+                    "inverse-primary": "#adc7f7",
+                    "primary-fixed-dim": "#adc7f7",
+                    "tertiary-fixed": "#ffddba",
+                    "outline": "#74777f",
+                    "secondary-container": "#7db6ff",
+                    "tertiary-fixed-dim": "#f2bc82",
+                    "on-primary-container": "#86a0cd",
+                    "on-error": "#ffffff",
+                    "on-secondary-fixed-variant": "#004881",
+                    "on-error-container": "#93000a",
+                    "surface-tint": "#455f88",
+                    "on-tertiary-fixed": "#2b1700",
+                    "on-tertiary-container": "#c6955e",
+                    "primary": "#002045",
+                    "on-tertiary-fixed-variant": "#633f0f",
+                    "on-surface": "#1a1c1e",
+                    "on-tertiary": "#ffffff",
+                    "bg-app": "#F7FAFC",
+                    "background": "#faf9fd",
+                    "primary-container": "#1a365d",
+                    "surface": "#faf9fd",
+                    "surface-container": "#efedf1",
+                    "status-ai": "#805AD5",
+                    "outline-variant": "#c4c6cf",
+                    "surface-container-high": "#e9e7eb",
+                    "status-success": "#38A169",
+                    "inverse-surface": "#2f3033",
+                    "surface-container-low": "#f4f3f7",
+                    "on-primary-fixed": "#001b3c",
+                    "on-primary": "#ffffff",
+                    "on-primary-fixed-variant": "#2d476f"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.125rem",
+                    "lg": "0.25rem",
+                    "xl": "0.5rem",
+                    "full": "0.75rem"
+            },
+            "spacing": {
+                    "margin-desktop": "32px",
+                    "header-height": "64px",
+                    "gutter": "24px",
+                    "sidebar-width": "240px",
+                    "margin-mobile": "16px"
+            },
+            "fontFamily": {
+                    "label-sm": ["Inter"],
+                    "body-md": ["Inter"],
+                    "headline-md": ["Inter"],
+                    "headline-lg": ["Inter"],
+                    "label-md": ["Inter"]
+            },
+            "fontSize": {
+                    "label-sm": ["11px", {"lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600"}],
+                    "body-md": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                    "headline-md": ["20px", {"lineHeight": "28px", "fontWeight": "700"}],
+                    "headline-lg": ["24px", {"lineHeight": "32px", "fontWeight": "700"}],
+                    "label-md": ["12px", {"lineHeight": "16px", "fontWeight": "400"}]
+            }
+          },
+        }
+      }
+    </script>
+<style>
+        /* Custom utilities for specialized diff highlighting as requested by Style Guidance */
+        .diff-remove {
+            background-color: rgba(255, 218, 214, 0.6); /* based on error-container */
+            text-decoration: line-through;
+            color: #93000a; /* on-error-container */
+        }
+        .diff-add {
+            background-color: rgba(56, 161, 105, 0.15); /* based on status-success tint */
+            border-bottom: 2px solid #38A169;
+        }
+
+        /* Custom Scrollbar for dense data areas */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="bg-bg-app text-on-surface font-body-md antialiased overflow-hidden">
+<!-- Shared Component: SideNavBar -->
+<nav class="fixed left-0 top-0 h-full w-[240px] bg-primary flex flex-col py-6 z-20 shadow-[2px_0_8px_rgba(0,0,0,0.05)]">
+<!-- Brand Header -->
+<div class="px-6 mb-8 flex flex-col gap-1">
+<h1 class="font-headline-md text-headline-md font-bold text-on-primary">Compliance Watch</h1>
+<span class="font-label-sm text-label-sm text-on-primary/70 uppercase tracking-widest">Enterprise Platform</span>
+</div>
+<!-- Navigation Links -->
+<ul class="flex flex-col gap-1 w-full mt-2">
+<!-- Inactive Item 1 -->
+<li class="px-6 py-2.5 flex items-center gap-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out cursor-pointer">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 0;">dashboard</span>
+<span class="font-label-md text-label-md">Overview</span>
+</li>
+<!-- Inactive Item 2 -->
+<li class="px-6 py-2.5 flex items-center gap-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out cursor-pointer">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 0;">library_books</span>
+<span class="font-label-md text-label-md">Source Library</span>
+</li>
+<!-- Inactive Item 3 -->
+<li class="px-6 py-2.5 flex items-center gap-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out cursor-pointer">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 0;">difference</span>
+<span class="font-label-md text-label-md">Change Intelligence</span>
+</li>
+<!-- Inactive Item 4 -->
+<li class="px-6 py-2.5 flex items-center gap-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out cursor-pointer">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 0;">gavel</span>
+<span class="font-label-md text-label-md">Standard Clauses</span>
+</li>
+<!-- Active Item 5 (Knowledge Center - Deduplication context) -->
+<li class="px-6 py-2.5 flex items-center gap-3 text-on-primary bg-primary-fixed-dim/20 font-bold border-l-4 border-secondary-container transition-colors duration-150 ease-in-out cursor-pointer">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">menu_book</span>
+<span class="font-label-md text-label-md">Knowledge Center</span>
+</li>
+<!-- Inactive Item 6 -->
+<li class="px-6 py-2.5 flex items-center gap-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out cursor-pointer">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 0;">settings_suggest</span>
+<span class="font-label-md text-label-md">System Admin</span>
+</li>
+</ul>
+</nav>
+<!-- Shared Component: TopNavBar -->
+<header class="fixed top-0 right-0 left-[240px] h-header-height bg-surface-container-lowest border-b border-border-subtle flex justify-between items-center px-margin-desktop z-10">
+<!-- Breadcrumbs / Context Navigation -->
+<div class="flex items-center gap-2">
+<span class="text-on-surface-variant font-label-md text-label-md cursor-pointer hover:text-primary dark:hover:text-on-primary-container transition-all">Knowledge Center</span>
+<span class="material-symbols-outlined text-on-surface-variant text-[16px]">chevron_right</span>
+<span class="text-primary font-bold border-b-2 border-primary pb-1 font-body-md text-body-md cursor-pointer transition-all">Resolve Duplicates</span>
+</div>
+<!-- Trailing Actions -->
+<div class="flex items-center gap-5">
+<span class="material-symbols-outlined text-on-surface-variant cursor-pointer hover:text-primary transition-all text-[22px]">notifications</span>
+<span class="material-symbols-outlined text-on-surface-variant cursor-pointer hover:text-primary transition-all text-[22px]">help_outline</span>
+<div class="h-8 w-px bg-border-subtle mx-1"></div>
+<img class="w-8 h-8 rounded-full border border-border-subtle object-cover cursor-pointer hover:ring-2 hover:ring-primary-fixed-dim transition-all" data-alt="A professional corporate headshot of a female compliance officer in a well-lit, modern office setting. She has a neutral expression, wearing business professional attire. The lighting is soft and even, producing a high-resolution, reliable, and authoritative aesthetic suitable for an enterprise software avatar." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDFLsdY64k8eWDZ8BD5IsFuMEnmRMdH9dObGsXVWowGFvmLPcVkEXzs9jIjx7XkJjfvrK1CufTonn1m_esUcOQlmsZQ46RRtQRkQTyKmvle74WdncSxxgyOq8vIRKwEO9CRe49ijmYpYs7OUV1o5hCPn4NpxAMAiHD2D2OlFmGM5wa0UOUGqavUy7_q9XmYF4MhXWePysTlE4x12Pf8uxqprSUbRhwCUPoxBLA0owCsVYRAcXiN1RkQGz63eSQXVUckvIixF0sOtA"/>
+</div>
+</header>
+<!-- Main Workspace -->
+<main class="ml-[240px] mt-[64px] h-[calc(100vh-64px)] p-margin-desktop overflow-y-auto flex flex-col">
+<!-- Workspace Header & Action Bar -->
+<div class="flex justify-between items-end mb-6 shrink-0">
+<div>
+<div class="flex items-center gap-2 mb-1">
+<h2 class="font-headline-lg text-headline-lg text-on-surface">Deduplicate Knowledge Entries</h2>
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-surface-container-high border border-outline-variant font-label-sm text-label-sm text-status-ai">
+<span class="material-symbols-outlined text-[14px]">auto_awesome</span> AI Match: 94%
+                    </span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant">Review these conflicting interpretations of cross-border data transfer regulations to maintain a single source of truth.</p>
+</div>
+<!-- Global Actions -->
+<div class="flex gap-3">
+<button class="px-4 py-2 border border-border-subtle text-primary bg-surface-container-lowest rounded hover:bg-surface-container-low transition-colors font-label-md text-label-md flex items-center gap-2 shadow-sm">
+<span class="material-symbols-outlined text-[18px]">call_split</span> Keep Both
+                </button>
+<button class="px-4 py-2 border border-border-subtle text-status-warning bg-surface-container-lowest rounded hover:bg-surface-container-low transition-colors font-label-md text-label-md flex items-center gap-2 shadow-sm">
+<span class="material-symbols-outlined text-[18px]">archive</span> Mark Right as Superseded
+                </button>
+<button class="px-6 py-2 bg-secondary text-on-secondary rounded hover:bg-secondary/90 transition-colors font-label-md text-label-md flex items-center gap-2 shadow-sm">
+<span class="material-symbols-outlined text-[18px]">call_merge</span> Merge Entries
+                </button>
+</div>
+</div>
+<!-- Diff Viewer Layout (Side-by-Side Panes) -->
+<div class="grid grid-cols-2 gap-gutter flex-1 min-h-0">
+<!-- LEFT PANE: Original Entry -->
+<section class="bg-surface-container-lowest border border-border-subtle rounded flex flex-col h-full overflow-hidden shadow-sm">
+<!-- Pane Header -->
+<header class="p-4 border-b border-border-subtle bg-surface-container-low flex justify-between items-start shrink-0">
+<div>
+<div class="flex items-center gap-2 mb-1">
+<span class="font-label-sm text-label-sm uppercase tracking-widest text-on-surface-variant">Primary Record</span>
+<span class="px-1.5 py-0.5 bg-surface-variant rounded font-label-sm text-label-sm text-on-surface-variant">ID: KNL-1042</span>
+</div>
+<h3 class="font-headline-md text-headline-md text-on-surface">Data Transfer Protocol (EU)</h3>
+</div>
+<div class="text-right">
+<p class="font-label-sm text-label-sm text-on-surface-variant">Last Updated</p>
+<p class="font-label-md text-label-md text-on-surface">Oct 12, 2023</p>
+</div>
+</header>
+<!-- Pane Content (Scrollable) -->
+<div class="p-5 overflow-y-auto flex-1 flex flex-col gap-6">
+<!-- Field: Title -->
+<div class="field-group">
+<label class="block font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider mb-2 flex items-center justify-between">
+                            Interpretation Title
+                            <input checked="" class="text-secondary focus:ring-secondary border-border-subtle" name="merge_title" title="Select this field for merge" type="radio"/>
+</label>
+<div class="p-3 border border-border-subtle rounded bg-surface font-body-md text-body-md text-on-surface">
+                            Guidance on cross-border data transfer compliance requirements.
+                        </div>
+</div>
+<!-- Field: Summary (With Diff Highlighting) -->
+<div class="field-group flex-1">
+<label class="block font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider mb-2 flex items-center justify-between">
+                            Executive Summary
+                            <input checked="" class="text-secondary focus:ring-secondary border-border-subtle" name="merge_summary" title="Select this field for merge" type="radio"/>
+</label>
+<div class="p-4 border border-border-subtle rounded bg-surface font-body-md text-body-md text-on-surface leading-relaxed h-full min-h-[150px]">
+                            Organizations transferring personal data outside the EU must ensure adequate safeguards are in place. <span class="diff-remove">This typically requires standard contractual clauses (SCCs) to be executed by both parties prior to transfer.</span> Exemptions apply only under specific derogations outlined in Article 49.
+                        </div>
+</div>
+<!-- Field: Linked Assets -->
+<div class="field-group">
+<label class="block font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider mb-2 flex items-center justify-between">
+                            Evidentiary Assets
+                            <input checked="" class="text-secondary focus:ring-secondary border-border-subtle rounded" name="merge_assets_left" title="Include these assets in merge" type="checkbox"/>
+</label>
+<ul class="border border-border-subtle rounded divide-y divide-border-subtle bg-surface">
+<li class="px-3 py-2 flex items-center gap-3">
+<span class="material-symbols-outlined text-on-surface-variant text-[20px]">picture_as_pdf</span>
+<span class="font-body-md text-body-md text-on-surface flex-1 truncate">EU_Data_Policy_v1.pdf</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">2.4 MB</span>
+</li>
+</ul>
+</div>
+</div>
+</section>
+<!-- RIGHT PANE: Duplicate Candidate -->
+<section class="bg-surface-container-lowest border border-border-subtle rounded flex flex-col h-full overflow-hidden shadow-sm relative">
+<!-- AI indicator overlay for the duplicate -->
+<div class="absolute top-0 right-0 w-1.5 h-full bg-status-warning/20"></div>
+<!-- Pane Header -->
+<header class="p-4 border-b border-border-subtle bg-surface-container-lowest flex justify-between items-start shrink-0">
+<div>
+<div class="flex items-center gap-2 mb-1">
+<span class="font-label-sm text-label-sm uppercase tracking-widest text-status-warning">Candidate Record</span>
+<span class="px-1.5 py-0.5 bg-surface-variant rounded font-label-sm text-label-sm text-on-surface-variant">ID: KNL-1099</span>
+</div>
+<h3 class="font-headline-md text-headline-md text-on-surface">Data Transfer Protocol (EU) &amp; GDPR</h3>
+</div>
+<div class="text-right">
+<p class="font-label-sm text-label-sm text-on-surface-variant">Last Updated</p>
+<p class="font-label-md text-label-md text-on-surface">Nov 04, 2023</p>
+</div>
+</header>
+<!-- Pane Content (Scrollable) -->
+<div class="p-5 overflow-y-auto flex-1 flex flex-col gap-6">
+<!-- Field: Title -->
+<div class="field-group">
+<label class="block font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider mb-2 flex items-center justify-between">
+                            Interpretation Title
+                            <input class="text-secondary focus:ring-secondary border-border-subtle" name="merge_title" title="Select this field for merge" type="radio"/>
+</label>
+<div class="p-3 border border-border-subtle rounded bg-surface font-body-md text-body-md text-on-surface">
+                            Guidance on cross-border data transfer compliance requirements <span class="diff-add">and GDPR alignment</span>.
+                        </div>
+</div>
+<!-- Field: Summary (With Diff Highlighting) -->
+<div class="field-group flex-1">
+<label class="block font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider mb-2 flex items-center justify-between">
+                            Executive Summary
+                            <input class="text-secondary focus:ring-secondary border-border-subtle" name="merge_summary" title="Select this field for merge" type="radio"/>
+</label>
+<div class="p-4 border border-border-subtle rounded bg-surface font-body-md text-body-md text-on-surface leading-relaxed h-full min-h-[150px]">
+                            Organizations transferring personal data outside the EU must ensure adequate safeguards are in place. <span class="diff-add">Following the Schrems II ruling, standard contractual clauses (SCCs) must be supplemented with a Transfer Impact Assessment (TIA) to verify local regulatory alignment.</span> Exemptions apply only under specific derogations outlined in Article 49.
+                        </div>
+</div>
+<!-- Field: Linked Assets -->
+<div class="field-group">
+<label class="block font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider mb-2 flex items-center justify-between">
+                            Evidentiary Assets
+                            <input checked="" class="text-secondary focus:ring-secondary border-border-subtle rounded" name="merge_assets_right" title="Include these assets in merge" type="checkbox"/>
+</label>
+<ul class="border border-border-subtle rounded divide-y divide-border-subtle bg-surface">
+<li class="px-3 py-2 flex items-center gap-3 bg-status-success/5">
+<span class="material-symbols-outlined text-status-success text-[20px]">add_circle</span>
+<span class="material-symbols-outlined text-on-surface-variant text-[20px]">picture_as_pdf</span>
+<span class="font-body-md text-body-md text-on-surface flex-1 truncate">TIA_Template_2023.pdf</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">1.1 MB</span>
+</li>
+<li class="px-3 py-2 flex items-center gap-3">
+<span class="material-symbols-outlined text-transparent text-[20px]">add_circle</span> <!-- Spacer to align -->
+<span class="material-symbols-outlined text-on-surface-variant text-[20px]">link</span>
+<span class="font-body-md text-body-md text-on-surface flex-1 truncate text-secondary hover:underline cursor-pointer">EDPB Guidelines 04/2021</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Ext</span>
+</li>
+</ul>
+</div>
+</div>
+</section>
+</div>
+</main>
+</body></html>

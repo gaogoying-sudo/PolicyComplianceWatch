@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Regulatory Intelligence Overview | Compliance Watch</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "tertiary-fixed": "#ffddba",
+                        "on-tertiary-fixed-variant": "#633f0f",
+                        "inverse-primary": "#adc7f7",
+                        "on-error": "#ffffff",
+                        "secondary-fixed-dim": "#a2c9ff",
+                        "surface-variant": "#e3e2e6",
+                        "surface-container": "#efedf1",
+                        "on-primary": "#ffffff",
+                        "inverse-surface": "#2f3033",
+                        "on-primary-fixed-variant": "#2d476f",
+                        "surface": "#faf9fd",
+                        "primary": "#002045",
+                        "on-secondary-fixed": "#001c38",
+                        "on-tertiary-container": "#c6955e",
+                        "bg-app": "#F7FAFC",
+                        "status-critical": "#E53E3E",
+                        "primary-container": "#1a365d",
+                        "on-background": "#1a1c1e",
+                        "on-primary-fixed": "#001b3c",
+                        "status-success": "#38A169",
+                        "status-warning": "#D69E2E",
+                        "on-secondary-fixed-variant": "#004881",
+                        "background": "#faf9fd",
+                        "secondary-container": "#7db6ff",
+                        "surface-tint": "#455f88",
+                        "surface-bright": "#faf9fd",
+                        "tertiary": "#321b00",
+                        "on-tertiary-fixed": "#2b1700",
+                        "on-surface": "#1a1c1e",
+                        "inverse-on-surface": "#f1f0f4",
+                        "surface-container-low": "#f4f3f7",
+                        "surface-dim": "#dad9dd",
+                        "surface-container-high": "#e9e7eb",
+                        "surface-container-lowest": "#ffffff",
+                        "outline-variant": "#c4c6cf",
+                        "outline": "#74777f",
+                        "error-container": "#ffdad6",
+                        "primary-fixed-dim": "#adc7f7",
+                        "primary-fixed": "#d6e3ff",
+                        "secondary-fixed": "#d3e4ff",
+                        "secondary": "#1960a3",
+                        "on-error-container": "#93000a",
+                        "on-secondary-container": "#00477f",
+                        "error": "#ba1a1a",
+                        "on-tertiary": "#ffffff",
+                        "tertiary-fixed-dim": "#f2bc82",
+                        "surface-container-highest": "#e3e2e6",
+                        "status-ai": "#805AD5",
+                        "on-primary-container": "#86a0cd",
+                        "border-subtle": "#E2E8F0",
+                        "on-surface-variant": "#43474e",
+                        "on-secondary": "#ffffff",
+                        "tertiary-container": "#4f2e00"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                    "spacing": {
+                        "header-height": "64px",
+                        "margin-mobile": "16px",
+                        "gutter": "24px",
+                        "margin-desktop": "32px",
+                        "sidebar-width": "240px"
+                    },
+                    "fontFamily": {
+                        "headline-md": ["Inter"],
+                        "label-sm": ["Inter"],
+                        "headline-lg": ["Inter"],
+                        "label-md": ["Inter"],
+                        "body-md": ["Inter"]
+                    },
+                    "fontSize": {
+                        "headline-md": ["20px", { "lineHeight": "28px", "fontWeight": "700" }],
+                        "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+                        "headline-lg": ["24px", { "lineHeight": "32px", "fontWeight": "700" }],
+                        "label-md": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+                        "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        body { font-family: 'Inter', sans-serif; }
+    </style>
+</head>
+<body class="bg-bg-app text-on-surface min-h-screen">
+<!-- SideNavBar -->
+<nav class="fixed left-0 top-0 h-full w-[240px] bg-primary dark:bg-primary-container text-on-primary dark:text-on-primary-container flex flex-col py-6 z-20">
+<div class="px-6 mb-8 flex items-center gap-3">
+<span class="material-symbols-outlined text-3xl font-headline-md text-headline-md font-bold text-on-primary" data-icon="policy">policy</span>
+<div>
+<h1 class="font-headline-md text-headline-md font-bold text-on-primary">Compliance Watch</h1>
+<p class="font-label-sm text-label-sm text-on-primary/70">Enterprise Platform</p>
+</div>
+</div>
+<ul class="flex flex-col gap-1 w-full">
+<li>
+<a class="flex items-center gap-3 px-6 py-3 text-on-primary bg-primary-fixed-dim/20 font-bold border-l-4 border-secondary-container transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined" data-icon="dashboard">dashboard</span>
+<span class="font-label-md text-label-md">Overview</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-6 py-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out border-l-4 border-transparent" href="#">
+<span class="material-symbols-outlined" data-icon="library_books">library_books</span>
+<span class="font-label-md text-label-md">Source Library</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-6 py-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out border-l-4 border-transparent" href="#">
+<span class="material-symbols-outlined" data-icon="difference">difference</span>
+<span class="font-label-md text-label-md">Change Intelligence</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-6 py-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out border-l-4 border-transparent" href="#">
+<span class="material-symbols-outlined" data-icon="gavel">gavel</span>
+<span class="font-label-md text-label-md">Standard Clauses</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-6 py-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out border-l-4 border-transparent" href="#">
+<span class="material-symbols-outlined" data-icon="menu_book">menu_book</span>
+<span class="font-label-md text-label-md">Knowledge Center</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-6 py-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out border-l-4 border-transparent" href="#">
+<span class="material-symbols-outlined" data-icon="settings_suggest">settings_suggest</span>
+<span class="font-label-md text-label-md">System Admin</span>
+</a>
+</li>
+</ul>
+</nav>
+<!-- TopNavBar -->
+<header class="fixed top-0 right-0 left-[240px] h-header-height bg-surface dark:bg-surface-container-lowest flex justify-between items-center px-margin-desktop w-[calc(100%-240px)] border-b border-border-subtle dark:border-outline-variant z-10">
+<div class="flex items-center gap-4">
+<div class="relative w-64">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline" data-icon="search">search</span>
+<input class="w-full pl-10 pr-4 py-2 border border-border-subtle rounded text-body-md font-body-md focus:border-secondary focus:ring-1 focus:ring-secondary outline-none" placeholder="Search regulations..." type="text"/>
+</div>
+<nav class="font-body-md text-body-md text-primary dark:text-on-primary-fixed-variant flex gap-2 items-center">
+<a class="hover:text-primary dark:hover:text-on-primary-container transition-all" href="#">Compliance Watch</a>
+<span class="material-symbols-outlined text-sm" data-icon="chevron_right">chevron_right</span>
+<span class="text-on-surface-variant">Overview</span>
+</nav>
+</div>
+<div class="flex items-center gap-4">
+<button class="text-on-surface-variant hover:text-primary transition-all p-2 rounded-full hover:bg-surface-container">
+<span class="material-symbols-outlined" data-icon="notifications">notifications</span>
+</button>
+<button class="text-on-surface-variant hover:text-primary transition-all p-2 rounded-full hover:bg-surface-container">
+<span class="material-symbols-outlined" data-icon="help_outline">help_outline</span>
+</button>
+<div class="w-8 h-8 rounded-full bg-primary-container text-on-primary flex items-center justify-center font-label-sm overflow-hidden border border-border-subtle">
+<img alt="User Avatar" class="object-cover w-full h-full" data-alt="Professional corporate headshot of a person, neutral background, high quality, soft studio lighting, modern minimalist style, suitable for an enterprise software avatar." src="https://lh3.googleusercontent.com/aida-public/AB6AXuD5UIJBa8xPEzoQSH-gjl7icZnnPtXi3ZeNkP7JnZVIE71OYnNDEXqFagYcqJ-82wlnsin1EQl6xeklRA-xwdNtMNmiKL7HZiV1xD0SQqr963Z2jj3Tlv5YwAsvmYFwCCRY7k0iikE-hkJJcKwgwD39OyWZXRN3lcd1N5aDnoCCEq7UoFs3u0P79AzhnjtCA64yO8nyPLMNqbQaYxDgwvzmVGrim-M0u7SNVdUUHRrBHz4ZNAbQazW3aE0I5zFYpKSu3VuWFzi22w"/>
+</div>
+</div>
+</header>
+<!-- Main Content -->
+<main class="ml-[240px] pt-header-height p-margin-desktop min-h-screen">
+<div class="max-w-[1440px] mx-auto">
+<div class="mb-8 flex justify-between items-end">
+<div>
+<h2 class="font-headline-lg text-headline-lg text-primary mb-1">Regulatory Intelligence Overview</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">Global tracking for standards, jurisdictions, and regulatory changes.</p>
+</div>
+<div class="flex gap-3">
+<button class="px-4 py-2 bg-surface border border-border-subtle text-primary rounded font-label-md text-label-md font-bold hover:bg-surface-container transition-colors flex items-center gap-2 shadow-sm">
+<span class="material-symbols-outlined text-sm" data-icon="download">download</span>
+                        Export Report
+                    </button>
+<button class="px-4 py-2 bg-secondary text-on-primary rounded font-label-md text-label-md font-bold hover:bg-secondary/90 transition-colors flex items-center gap-2 shadow-sm">
+<span class="material-symbols-outlined text-sm" data-icon="add">add</span>
+                        New Watchlist
+                    </button>
+</div>
+</div>
+<!-- KPI Cards -->
+<div class="grid grid-cols-1 md:grid-cols-5 gap-gutter mb-8">
+<div class="bg-surface border border-border-subtle rounded-lg p-5 flex flex-col gap-2 shadow-sm">
+<div class="flex justify-between items-center text-on-surface-variant">
+<span class="font-label-md text-label-md font-bold uppercase">Jurisdictions</span>
+<span class="material-symbols-outlined text-outline" data-icon="public">public</span>
+</div>
+<div class="font-headline-lg text-headline-lg text-primary">142</div>
+<div class="font-label-sm text-label-sm text-status-success flex items-center gap-1">
+<span class="material-symbols-outlined text-xs" data-icon="trending_up">trending_up</span> +3 this quarter
+                    </div>
+</div>
+<div class="bg-surface border border-border-subtle rounded-lg p-5 flex flex-col gap-2 shadow-sm">
+<div class="flex justify-between items-center text-on-surface-variant">
+<span class="font-label-md text-label-md font-bold uppercase">Official Sources</span>
+<span class="material-symbols-outlined text-outline" data-icon="account_balance">account_balance</span>
+</div>
+<div class="font-headline-lg text-headline-lg text-primary">874</div>
+<div class="font-label-sm text-label-sm text-status-success flex items-center gap-1">
+<span class="material-symbols-outlined text-xs" data-icon="trending_up">trending_up</span> +12 new publishers
+                    </div>
+</div>
+<div class="bg-surface border border-border-subtle rounded-lg p-5 flex flex-col gap-2 shadow-sm">
+<div class="flex justify-between items-center text-on-surface-variant">
+<span class="font-label-md text-label-md font-bold uppercase">Active Standards</span>
+<span class="material-symbols-outlined text-outline" data-icon="gavel">gavel</span>
+</div>
+<div class="font-headline-lg text-headline-lg text-primary">3,491</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant flex items-center gap-1">
+                        Across 12 categories
+                    </div>
+</div>
+<div class="bg-surface border border-border-subtle rounded-lg p-5 flex flex-col gap-2 shadow-sm">
+<div class="flex justify-between items-center text-on-surface-variant">
+<span class="font-label-md text-label-md font-bold uppercase">New Changes</span>
+<span class="material-symbols-outlined text-outline" data-icon="history_edu">history_edu</span>
+</div>
+<div class="font-headline-lg text-headline-lg text-primary">48</div>
+<div class="font-label-sm text-label-sm text-status-critical flex items-center gap-1">
+<span class="material-symbols-outlined text-xs" data-icon="warning">warning</span> 12 require action
+                    </div>
+</div>
+<div class="bg-surface border border-border-subtle rounded-lg p-5 flex flex-col gap-2 shadow-sm relative overflow-hidden">
+<div class="absolute right-0 top-0 w-16 h-16 bg-status-warning/10 rounded-bl-full"></div>
+<div class="flex justify-between items-center text-on-surface-variant relative z-10">
+<span class="font-label-md text-label-md font-bold uppercase">Pending Review</span>
+<span class="material-symbols-outlined text-status-warning" data-icon="pending_actions">pending_actions</span>
+</div>
+<div class="font-headline-lg text-headline-lg text-status-warning relative z-10">17</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant relative z-10 flex items-center gap-1">
+                        SLA breached on 3
+                    </div>
+</div>
+</div>
+<div class="grid grid-cols-12 gap-gutter mb-8">
+<!-- Impact Distribution Chart Placeholder -->
+<div class="col-span-12 lg:col-span-8 bg-surface border border-border-subtle rounded-lg shadow-sm flex flex-col">
+<div class="p-5 border-b border-border-subtle flex justify-between items-center">
+<h3 class="font-headline-md text-headline-md text-primary">Impact Distribution (Last 90 Days)</h3>
+<div class="flex gap-2">
+<span class="flex items-center gap-1 font-label-sm text-label-sm"><div class="w-2 h-2 rounded-full bg-secondary"></div> Safety</span>
+<span class="flex items-center gap-1 font-label-sm text-label-sm"><div class="w-2 h-2 rounded-full bg-status-ai"></div> EMC</span>
+<span class="flex items-center gap-1 font-label-sm text-label-sm"><div class="w-2 h-2 rounded-full bg-status-warning"></div> Wireless</span>
+</div>
+</div>
+<div class="p-5 flex-grow min-h-[300px] flex items-end justify-between gap-2 px-8 relative">
+<!-- Abstract Bar Chart Representation -->
+<div class="w-full h-full absolute inset-0 opacity-10 flex flex-col justify-between py-5 pointer-events-none z-0">
+<div class="border-t border-dashed border-outline-variant w-full"></div>
+<div class="border-t border-dashed border-outline-variant w-full"></div>
+<div class="border-t border-dashed border-outline-variant w-full"></div>
+<div class="border-t border-dashed border-outline-variant w-full"></div>
+</div>
+<div class="w-[8%] bg-secondary h-[40%] rounded-t relative z-10 hover:bg-secondary/80 transition-colors"></div>
+<div class="w-[8%] bg-status-ai h-[65%] rounded-t relative z-10 hover:bg-status-ai/80 transition-colors"></div>
+<div class="w-[8%] bg-secondary h-[30%] rounded-t relative z-10 hover:bg-secondary/80 transition-colors"></div>
+<div class="w-[8%] bg-status-warning h-[85%] rounded-t relative z-10 hover:bg-status-warning/80 transition-colors"></div>
+<div class="w-[8%] bg-secondary h-[50%] rounded-t relative z-10 hover:bg-secondary/80 transition-colors"></div>
+<div class="w-[8%] bg-status-ai h-[20%] rounded-t relative z-10 hover:bg-status-ai/80 transition-colors"></div>
+<div class="w-[8%] bg-secondary h-[75%] rounded-t relative z-10 hover:bg-secondary/80 transition-colors"></div>
+<div class="w-[8%] bg-status-warning h-[45%] rounded-t relative z-10 hover:bg-status-warning/80 transition-colors"></div>
+<div class="w-[8%] bg-secondary h-[90%] rounded-t relative z-10 hover:bg-secondary/80 transition-colors"></div>
+</div>
+<div class="px-8 pb-5 flex justify-between text-label-sm font-label-sm text-on-surface-variant">
+<span>Jan</span><span>Feb</span><span>Mar</span><span>Apr</span><span>May</span><span>Jun</span><span>Jul</span><span>Aug</span><span>Sep</span>
+</div>
+</div>
+<!-- Focus Standards -->
+<div class="col-span-12 lg:col-span-4 bg-surface border border-border-subtle rounded-lg shadow-sm flex flex-col">
+<div class="p-5 border-b border-border-subtle">
+<h3 class="font-headline-md text-headline-md text-primary">Focus Standards</h3>
+<p class="font-label-sm text-label-sm text-on-surface-variant mt-1">High priority items on watchlist</p>
+</div>
+<div class="p-0 flex flex-col">
+<div class="p-4 border-b border-border-subtle hover:bg-surface-container-low transition-colors cursor-pointer flex justify-between items-center">
+<div>
+<div class="font-label-md text-label-md font-bold text-primary">IEC 62368-1:2023</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">Audio/video, information technology eq.</div>
+</div>
+<span class="px-2 py-1 bg-status-critical/10 text-status-critical rounded font-label-sm text-label-sm font-bold">Draft</span>
+</div>
+<div class="p-4 border-b border-border-subtle hover:bg-surface-container-low transition-colors cursor-pointer flex justify-between items-center">
+<div>
+<div class="font-label-md text-label-md font-bold text-primary">EN 300 328 V2.2.2</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">Wideband transmission systems</div>
+</div>
+<span class="px-2 py-1 bg-status-success/10 text-status-success rounded font-label-sm text-label-sm font-bold">Active</span>
+</div>
+<div class="p-4 border-b border-border-subtle hover:bg-surface-container-low transition-colors cursor-pointer flex justify-between items-center">
+<div>
+<div class="font-label-md text-label-md font-bold text-primary">FCC Part 15 Subpart C</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">Intentional Radiators</div>
+</div>
+<span class="px-2 py-1 bg-status-warning/10 text-status-warning rounded font-label-sm text-label-sm font-bold">Review</span>
+</div>
+<div class="p-4 hover:bg-surface-container-low transition-colors cursor-pointer flex justify-between items-center">
+<div>
+<div class="font-label-md text-label-md font-bold text-primary">CISPR 32:2015/AMD1:2019</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">Electromagnetic compatibility of multimedia</div>
+</div>
+<span class="px-2 py-1 bg-status-success/10 text-status-success rounded font-label-sm text-label-sm font-bold">Active</span>
+</div>
+</div>
+<div class="p-3 border-t border-border-subtle bg-surface-container-lowest text-center">
+<button class="font-label-sm text-label-sm text-secondary hover:underline">View All Focus Standards</button>
+</div>
+</div>
+</div>
+<!-- Recent Changes Table -->
+<div class="bg-surface border border-border-subtle rounded-lg shadow-sm overflow-hidden">
+<div class="p-5 border-b border-border-subtle flex justify-between items-center bg-surface-container-lowest">
+<h3 class="font-headline-md text-headline-md text-primary">Recent Regulatory Changes</h3>
+<div class="flex gap-2">
+<button class="px-3 py-1.5 border border-border-subtle rounded font-label-sm text-label-sm text-on-surface-variant hover:bg-surface-container flex items-center gap-1">
+<span class="material-symbols-outlined text-sm" data-icon="filter_list">filter_list</span> Filter
+                        </button>
+</div>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container-low border-b border-border-subtle">
+<th class="p-4 font-label-md text-label-md font-bold uppercase text-on-surface-variant">Severity</th>
+<th class="p-4 font-label-md text-label-md font-bold uppercase text-on-surface-variant">Date</th>
+<th class="p-4 font-label-md text-label-md font-bold uppercase text-on-surface-variant">Jurisdiction</th>
+<th class="p-4 font-label-md text-label-md font-bold uppercase text-on-surface-variant">Source / Standard</th>
+<th class="p-4 font-label-md text-label-md font-bold uppercase text-on-surface-variant">Summary</th>
+<th class="p-4 font-label-md text-label-md font-bold uppercase text-on-surface-variant text-right">Actions</th>
+</tr>
+</thead>
+<tbody class="font-body-md text-body-md">
+<tr class="border-b border-border-subtle hover:bg-surface-container-lowest transition-colors cursor-pointer group">
+<td class="p-4">
+<span class="px-2 py-1 bg-status-critical/10 text-status-critical border border-status-critical/20 rounded font-label-sm text-label-sm font-bold">P0 - Critical</span>
+</td>
+<td class="p-4 text-on-surface-variant">Oct 24, 2023</td>
+<td class="p-4 font-semibold text-primary">European Union</td>
+<td class="p-4">
+<div class="text-primary font-medium">RED Directive 2014/53/EU</div>
+<div class="text-label-sm font-label-sm text-on-surface-variant">OJEU L 153</div>
+</td>
+<td class="p-4 text-on-surface-variant max-w-xs truncate">Common charger requirements for radio equipment taking effect immediately for new submissions.</td>
+<td class="p-4 text-right">
+<button class="text-secondary hover:text-primary transition-colors opacity-0 group-hover:opacity-100">
+<span class="material-symbols-outlined" data-icon="visibility">visibility</span>
+</button>
+</td>
+</tr>
+<tr class="border-b border-border-subtle hover:bg-surface-container-lowest transition-colors cursor-pointer group">
+<td class="p-4">
+<span class="px-2 py-1 bg-status-warning/10 text-status-warning border border-status-warning/20 rounded font-label-sm text-label-sm font-bold">P1 - High</span>
+</td>
+<td class="p-4 text-on-surface-variant">Oct 22, 2023</td>
+<td class="p-4 font-semibold text-primary">United States</td>
+<td class="p-4">
+<div class="text-primary font-medium">FCC Part 15 Subpart E</div>
+<div class="text-label-sm font-label-sm text-on-surface-variant">Federal Register</div>
+</td>
+<td class="p-4 text-on-surface-variant max-w-xs truncate">Updates to 6GHz band operating rules for unlicensed national information infrastructure devices.</td>
+<td class="p-4 text-right">
+<button class="text-secondary hover:text-primary transition-colors opacity-0 group-hover:opacity-100">
+<span class="material-symbols-outlined" data-icon="visibility">visibility</span>
+</button>
+</td>
+</tr>
+<tr class="border-b border-border-subtle hover:bg-surface-container-lowest transition-colors cursor-pointer group bg-surface-container-low/30">
+<td class="p-4">
+<span class="px-2 py-1 bg-primary/10 text-primary border border-primary/20 rounded font-label-sm text-label-sm font-bold">P2 - Medium</span>
+</td>
+<td class="p-4 text-on-surface-variant">Oct 18, 2023</td>
+<td class="p-4 font-semibold text-primary">United Kingdom</td>
+<td class="p-4">
+<div class="text-primary font-medium">PSTI Act 2022</div>
+<div class="text-label-sm font-label-sm text-on-surface-variant">Gov.uk</div>
+</td>
+<td class="p-4 text-on-surface-variant max-w-xs truncate">Publication of security requirements for connectable products schedule.</td>
+<td class="p-4 text-right">
+<button class="text-secondary hover:text-primary transition-colors opacity-0 group-hover:opacity-100">
+<span class="material-symbols-outlined" data-icon="visibility">visibility</span>
+</button>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-lowest transition-colors cursor-pointer group">
+<td class="p-4">
+<span class="px-2 py-1 bg-surface-dim text-on-surface-variant border border-outline-variant/30 rounded font-label-sm text-label-sm font-bold">P3 - Low</span>
+</td>
+<td class="p-4 text-on-surface-variant">Oct 15, 2023</td>
+<td class="p-4 font-semibold text-primary">Canada</td>
+<td class="p-4">
+<div class="text-primary font-medium">ISED RSS-247 Issue 3</div>
+<div class="text-label-sm font-label-sm text-on-surface-variant">ISED Official</div>
+</td>
+<td class="p-4 text-on-surface-variant max-w-xs truncate">Draft consultation opened for Digital Transmission Systems (DTSs) and LE-LAN devices.</td>
+<td class="p-4 text-right">
+<button class="text-secondary hover:text-primary transition-colors opacity-0 group-hover:opacity-100">
+<span class="material-symbols-outlined" data-icon="visibility">visibility</span>
+</button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</main>
+</body></html>

@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Bulk Data Correction</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "surface-container-high": "#e9e7eb",
+                      "on-primary": "#ffffff",
+                      "on-secondary-container": "#00477f",
+                      "surface-tint": "#455f88",
+                      "primary": "#002045",
+                      "secondary-fixed-dim": "#a2c9ff",
+                      "on-primary-container": "#86a0cd",
+                      "surface-bright": "#faf9fd",
+                      "surface": "#faf9fd",
+                      "secondary-container": "#7db6ff",
+                      "secondary": "#1960a3",
+                      "on-error": "#ffffff",
+                      "status-success": "#38A169",
+                      "outline-variant": "#c4c6cf",
+                      "surface-dim": "#dad9dd",
+                      "on-primary-fixed-variant": "#2d476f",
+                      "outline": "#74777f",
+                      "tertiary-container": "#4f2e00",
+                      "on-tertiary": "#ffffff",
+                      "on-primary-fixed": "#001b3c",
+                      "surface-container-highest": "#e3e2e6",
+                      "border-subtle": "#E2E8F0",
+                      "on-tertiary-fixed": "#2b1700",
+                      "on-secondary-fixed-variant": "#004881",
+                      "tertiary": "#321b00",
+                      "secondary-fixed": "#d3e4ff",
+                      "on-error-container": "#93000a",
+                      "tertiary-fixed-dim": "#f2bc82",
+                      "primary-fixed-dim": "#adc7f7",
+                      "primary-fixed": "#d6e3ff",
+                      "on-background": "#1a1c1e",
+                      "primary-container": "#1a365d",
+                      "status-warning": "#D69E2E",
+                      "on-tertiary-container": "#c6955e",
+                      "status-critical": "#E53E3E",
+                      "inverse-on-surface": "#f1f0f4",
+                      "on-secondary-fixed": "#001c38",
+                      "on-secondary": "#ffffff",
+                      "on-tertiary-fixed-variant": "#633f0f",
+                      "inverse-primary": "#adc7f7",
+                      "error-container": "#ffdad6",
+                      "status-ai": "#805AD5",
+                      "surface-variant": "#e3e2e6",
+                      "inverse-surface": "#2f3033",
+                      "bg-app": "#F7FAFC",
+                      "surface-container": "#efedf1",
+                      "surface-container-low": "#f4f3f7",
+                      "background": "#faf9fd",
+                      "tertiary-fixed": "#ffddba",
+                      "surface-container-lowest": "#ffffff",
+                      "error": "#ba1a1a",
+                      "on-surface-variant": "#43474e",
+                      "on-surface": "#1a1c1e"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.125rem",
+                      "lg": "0.25rem",
+                      "xl": "0.5rem",
+                      "full": "0.75rem"
+              },
+              "spacing": {
+                      "header-height": "64px",
+                      "margin-mobile": "16px",
+                      "gutter": "24px",
+                      "sidebar-width": "240px",
+                      "margin-desktop": "32px"
+              },
+              "fontFamily": {
+                      "headline-md": [
+                              "Inter"
+                      ],
+                      "headline-lg": [
+                              "Inter"
+                      ],
+                      "label-sm": [
+                              "Inter"
+                      ],
+                      "label-md": [
+                              "Inter"
+                      ],
+                      "body-md": [
+                              "Inter"
+                      ]
+              },
+              "fontSize": {
+                      "headline-md": [
+                              "20px",
+                              {
+                                      "lineHeight": "28px",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "headline-lg": [
+                              "24px",
+                              {
+                                      "lineHeight": "32px",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "label-sm": [
+                              "11px",
+                              {
+                                      "lineHeight": "14px",
+                                      "letterSpacing": "0.02em",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "label-md": [
+                              "12px",
+                              {
+                                      "lineHeight": "16px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "body-md": [
+                              "14px",
+                              {
+                                      "lineHeight": "20px",
+                                      "fontWeight": "400"
+                              }
+                      ]
+              }
+      },
+          },
+        }
+      </script>
+</head>
+<body class="bg-bg-app font-body-md text-body-md text-on-surface antialiased h-screen overflow-hidden flex">
+<!-- SideNavBar -->
+<nav class="fixed left-0 top-0 h-full w-[240px] bg-primary dark:bg-primary-container flex flex-col h-full py-6 z-20">
+<div class="px-6 mb-8 flex items-center space-x-3">
+<span class="material-symbols-outlined text-on-primary font-headline-md text-headline-md" style="font-variation-settings: 'FILL' 1;">account_balance</span>
+<div>
+<h1 class="font-headline-md text-headline-md font-bold text-on-primary">Compliance Watch</h1>
+<p class="font-label-sm text-label-sm text-on-primary/70">Enterprise Platform</p>
+</div>
+</div>
+<ul class="flex-1 space-y-2">
+<li>
+<a class="flex items-center space-x-3 px-6 py-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined">dashboard</span>
+<span>Overview</span>
+</a>
+</li>
+<li>
+<a class="flex items-center space-x-3 px-6 py-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined">library_books</span>
+<span>Source Library</span>
+</a>
+</li>
+<li>
+<a class="flex items-center space-x-3 px-6 py-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined">difference</span>
+<span>Change Intelligence</span>
+</a>
+</li>
+<li>
+<a class="flex items-center space-x-3 px-6 py-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined">gavel</span>
+<span>Standard Clauses</span>
+</a>
+</li>
+<li>
+<a class="flex items-center space-x-3 px-6 py-3 text-on-primary bg-primary-fixed-dim/20 font-bold border-l-4 border-secondary-container transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined">menu_book</span>
+<span>Knowledge Center</span>
+</a>
+</li>
+<li>
+<a class="flex items-center space-x-3 px-6 py-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined">settings_suggest</span>
+<span>System Admin</span>
+</a>
+</li>
+</ul>
+</nav>
+<!-- Main Content Area Wrapper -->
+<div class="ml-[240px] flex flex-col flex-1 h-full w-full">
+<!-- TopNavBar -->
+<header class="fixed top-0 right-0 left-[240px] h-header-height bg-surface dark:bg-surface-container-lowest border-b border-border-subtle dark:border-outline-variant flat no shadows flex justify-between items-center px-margin-desktop h-full w-full z-10">
+<div class="flex items-center space-x-4">
+<nav aria-label="Breadcrumbs">
+<ol class="flex items-center space-x-2 text-on-surface-variant font-label-md cursor-pointer transition-all">
+<li class="hover:text-primary dark:hover:text-on-primary-container">Knowledge Center</li>
+<li class="px-2 text-outline-variant">/</li>
+<li class="text-primary font-bold border-b-2 border-primary pb-1">Bulk Data Correction</li>
+</ol>
+</nav>
+</div>
+<div class="flex items-center space-x-6">
+<div class="relative group">
+<div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+<span class="material-symbols-outlined text-outline">search</span>
+</div>
+<input class="block w-64 pl-10 pr-3 py-2 border border-border-subtle rounded-DEFAULT leading-5 bg-surface text-on-surface placeholder-outline focus:outline-none focus:ring-1 focus:ring-secondary focus:border-secondary sm:text-sm transition duration-150 ease-in-out" placeholder="Search entries..." type="text"/>
+</div>
+<button class="text-on-surface-variant hover:text-primary dark:hover:text-on-primary-container transition-colors duration-150">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+<button class="text-on-surface-variant hover:text-primary dark:hover:text-on-primary-container transition-colors duration-150">
+<span class="material-symbols-outlined">help_outline</span>
+</button>
+<div class="h-8 w-8 rounded-full bg-primary-fixed-dim overflow-hidden flex items-center justify-center border border-border-subtle">
+<img alt="User Avatar" class="h-full w-full object-cover" data-alt="A professional corporate headshot of a person wearing a dark navy blazer and light blue shirt. The background is a plain, brightly lit modern office setting. The lighting is soft, even, and flattering, suggesting a high-quality professional portrait used for an enterprise software avatar. The mood is confident and approachable." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAFzvivHI9_WyXt-I9jgFVXibrOo-d9YrCLOU7un2wCMkD2aMKFbQDpYf_HR9rgEaq3zDatF5GMzxOXGNL6YDGhe1KwpQE-Ngr6_49k2d6kMXorCA0tQBkQzibzADZ3xWVVNoo81aVInOB21M5PnaCcFyXG116k6AuvCrjswUegVX2EF43kqsVZd4ye5wpz1qCXdHyhE1RI6GcvrrLXujKVwev7eDnCinmawVSrW4zPxX4dZZn1kkV9eBt2dapFa2WMkE3yV595yg"/>
+</div>
+</div>
+</header>
+<!-- Main Content -->
+<main class="flex-1 mt-header-height overflow-auto p-margin-desktop grid grid-cols-12 gap-gutter bg-bg-app">
+<!-- Page Header -->
+<div class="col-span-12 flex justify-between items-end mb-4">
+<div>
+<h2 class="font-headline-lg text-headline-lg text-primary">Bulk Data Correction</h2>
+<p class="text-on-surface-variant mt-1">Select multiple entries to apply uniform metadata updates across jurisdictions and labels.</p>
+</div>
+<div class="flex space-x-3">
+<button class="px-4 py-2 border border-border-subtle rounded-DEFAULT text-primary font-label-md hover:bg-surface-container transition-colors">
+                        Revert Last Batch
+                    </button>
+<button class="px-4 py-2 bg-secondary text-on-primary rounded-DEFAULT font-label-md font-semibold hover:bg-primary-container transition-colors shadow-sm flex items-center space-x-2">
+<span class="material-symbols-outlined text-[18px]">done_all</span>
+<span>Apply Changes</span>
+</button>
+</div>
+</div>
+<!-- Left Pane: Data Table (col-span-8) -->
+<div class="col-span-8 bg-surface border border-border-subtle rounded-lg flex flex-col h-[calc(100vh-200px)]">
+<!-- Table Toolbar -->
+<div class="px-4 py-3 border-b border-border-subtle bg-surface-bright flex justify-between items-center rounded-t-lg">
+<div class="flex items-center space-x-4">
+<label class="flex items-center space-x-2">
+<input checked="" class="form-checkbox h-4 w-4 text-secondary rounded border-outline-variant focus:ring-secondary" type="checkbox"/>
+<span class="font-label-md text-on-surface-variant">4 Selected</span>
+</label>
+<div class="h-4 w-px bg-border-subtle"></div>
+<button class="text-secondary font-label-md hover:underline flex items-center space-x-1">
+<span class="material-symbols-outlined text-[16px]">filter_list</span>
+<span>Filter</span>
+</button>
+</div>
+<span class="font-label-md text-outline">Showing 1-50 of 342 entries</span>
+</div>
+<!-- Table Wrapper -->
+<div class="flex-1 overflow-auto">
+<table class="min-w-full divide-y divide-border-subtle">
+<thead class="bg-surface sticky top-0 z-10 shadow-sm">
+<tr>
+<th class="px-4 py-3 text-left text-xs font-bold text-outline uppercase tracking-wider w-10" scope="col">
+<input checked="" class="form-checkbox h-4 w-4 text-secondary rounded border-outline-variant focus:ring-secondary" type="checkbox"/>
+</th>
+<th class="px-4 py-3 text-left text-xs font-bold text-outline uppercase tracking-wider" scope="col">
+                                    Entry ID
+                                </th>
+<th class="px-4 py-3 text-left text-xs font-bold text-outline uppercase tracking-wider" scope="col">
+                                    Title
+                                </th>
+<th class="px-4 py-3 text-left text-xs font-bold text-outline uppercase tracking-wider" scope="col">
+                                    Jurisdiction
+                                </th>
+<th class="px-4 py-3 text-left text-xs font-bold text-outline uppercase tracking-wider" scope="col">
+                                    Status
+                                </th>
+</tr>
+</thead>
+<tbody class="bg-surface divide-y divide-border-subtle">
+<!-- Row 1 -->
+<tr class="hover:bg-surface-container-low transition-colors bg-secondary-fixed/20">
+<td class="px-4 py-3 whitespace-nowrap">
+<input checked="" class="form-checkbox h-4 w-4 text-secondary rounded border-outline-variant focus:ring-secondary" type="checkbox"/>
+</td>
+<td class="px-4 py-3 whitespace-nowrap font-label-md text-secondary">
+                                    REG-2023-A41
+                                </td>
+<td class="px-4 py-3 font-body-md text-on-surface truncate max-w-[200px]">
+                                    Data Privacy Addendum V2
+                                </td>
+<td class="px-4 py-3 whitespace-nowrap">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-surface-container border border-border-subtle text-on-surface-variant">
+                                        EU, UK
+                                    </span>
+</td>
+<td class="px-4 py-3 whitespace-nowrap">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-status-success/10 text-status-success border border-status-success/20">
+                                        Active
+                                    </span>
+</td>
+</tr>
+<!-- Row 2 -->
+<tr class="hover:bg-surface-container-low transition-colors bg-secondary-fixed/20">
+<td class="px-4 py-3 whitespace-nowrap">
+<input checked="" class="form-checkbox h-4 w-4 text-secondary rounded border-outline-variant focus:ring-secondary" type="checkbox"/>
+</td>
+<td class="px-4 py-3 whitespace-nowrap font-label-md text-secondary">
+                                    REG-2023-B12
+                                </td>
+<td class="px-4 py-3 font-body-md text-on-surface truncate max-w-[200px]">
+                                    Consumer Rights Framework
+                                </td>
+<td class="px-4 py-3 whitespace-nowrap">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-surface-container border border-border-subtle text-on-surface-variant">
+                                        US-CA
+                                    </span>
+</td>
+<td class="px-4 py-3 whitespace-nowrap">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-status-warning/10 text-status-warning border border-status-warning/20">
+                                        Draft
+                                    </span>
+</td>
+</tr>
+<!-- Row 3 -->
+<tr class="hover:bg-surface-container-low transition-colors">
+<td class="px-4 py-3 whitespace-nowrap">
+<input class="form-checkbox h-4 w-4 text-secondary rounded border-outline-variant focus:ring-secondary" type="checkbox"/>
+</td>
+<td class="px-4 py-3 whitespace-nowrap font-label-md text-secondary">
+                                    REG-2022-C99
+                                </td>
+<td class="px-4 py-3 font-body-md text-on-surface truncate max-w-[200px]">
+                                    Financial Disclosure Stnd.
+                                </td>
+<td class="px-4 py-3 whitespace-nowrap">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-surface-container border border-border-subtle text-on-surface-variant">
+                                        Global
+                                    </span>
+</td>
+<td class="px-4 py-3 whitespace-nowrap">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-status-success/10 text-status-success border border-status-success/20">
+                                        Active
+                                    </span>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- Right Pane: Edit Drawer / Actions (col-span-4) -->
+<div class="col-span-4 bg-surface border border-border-subtle rounded-lg shadow-[0_4px_6px_-1px_rgba(0,0,0,0.05)] flex flex-col h-[calc(100vh-200px)] overflow-hidden">
+<div class="px-6 py-4 border-b border-border-subtle bg-surface-bright rounded-t-lg flex items-center justify-between">
+<h3 class="font-headline-md text-headline-md text-primary">Bulk Edit Fields</h3>
+<span class="text-label-sm font-label-sm bg-secondary-fixed text-on-secondary-container px-2 py-1 rounded">4 Targeting</span>
+</div>
+<div class="p-6 flex-1 overflow-y-auto space-y-6">
+<!-- Edit Action: Status -->
+<div class="space-y-2">
+<label class="block font-label-md text-on-surface-variant font-semibold">Update Status</label>
+<select class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-border-subtle focus:outline-none focus:ring-secondary focus:border-secondary sm:text-sm rounded-DEFAULT bg-surface text-on-surface">
+<option>No Change</option>
+<option>Active</option>
+<option>Draft</option>
+<option>Archived</option>
+</select>
+</div>
+<!-- Edit Action: Jurisdictions (Tag Input style) -->
+<div class="space-y-2 border-t border-border-subtle pt-6">
+<label class="block font-label-md text-on-surface-variant font-semibold">Append Jurisdictions</label>
+<div class="mt-1 flex items-center bg-surface border border-border-subtle rounded-DEFAULT p-1 focus-within:ring-1 focus-within:ring-secondary focus-within:border-secondary">
+<span class="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-primary-fixed-dim/30 text-primary-container mr-1">
+                                EU
+                                <button class="ml-1 inline-flex text-primary-container hover:text-primary focus:outline-none" type="button">
+<span class="material-symbols-outlined text-[14px]">close</span>
+</button>
+</span>
+<input class="flex-1 border-0 bg-transparent py-1.5 pl-1 text-on-surface placeholder-outline focus:ring-0 sm:text-sm" placeholder="Add jurisdiction..." type="text"/>
+</div>
+</div>
+<!-- Edit Action: Labels -->
+<div class="space-y-2 border-t border-border-subtle pt-6">
+<label class="block font-label-md text-on-surface-variant font-semibold">Replace Labels</label>
+<div class="mt-1 grid grid-cols-2 gap-2">
+<label class="flex items-center p-2 border border-border-subtle rounded hover:bg-surface-container cursor-pointer transition-colors">
+<input class="form-checkbox h-4 w-4 text-secondary border-outline-variant rounded" type="checkbox"/>
+<span class="ml-2 font-label-md text-on-surface">Privacy</span>
+</label>
+<label class="flex items-center p-2 border border-border-subtle rounded hover:bg-surface-container cursor-pointer transition-colors">
+<input class="form-checkbox h-4 w-4 text-secondary border-outline-variant rounded" type="checkbox"/>
+<span class="ml-2 font-label-md text-on-surface">Financial</span>
+</label>
+<label class="flex items-center p-2 border border-border-subtle rounded hover:bg-surface-container cursor-pointer transition-colors bg-secondary-fixed/10 border-secondary/30">
+<input checked="" class="form-checkbox h-4 w-4 text-secondary border-outline-variant rounded" type="checkbox"/>
+<span class="ml-2 font-label-md text-on-surface">Compliance</span>
+</label>
+<label class="flex items-center p-2 border border-border-subtle rounded hover:bg-surface-container cursor-pointer transition-colors">
+<input class="form-checkbox h-4 w-4 text-secondary border-outline-variant rounded" type="checkbox"/>
+<span class="ml-2 font-label-md text-on-surface">Security</span>
+</label>
+</div>
+</div>
+</div>
+<div class="px-6 py-4 bg-surface-container-low border-t border-border-subtle rounded-b-lg">
+<p class="font-label-sm text-outline mb-3">Changes will affect 4 selected entries. This action will be logged in the audit trail.</p>
+</div>
+</div>
+</main>
+</div>
+</body></html>

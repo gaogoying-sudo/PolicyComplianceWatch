@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+
+<html class="h-full" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Internal Infrastructure Health</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "surface-container-high": "#e9e7eb",
+                      "on-primary": "#ffffff",
+                      "on-secondary-container": "#00477f",
+                      "surface-tint": "#455f88",
+                      "primary": "#002045",
+                      "secondary-fixed-dim": "#a2c9ff",
+                      "on-primary-container": "#86a0cd",
+                      "surface-bright": "#faf9fd",
+                      "surface": "#faf9fd",
+                      "secondary-container": "#7db6ff",
+                      "secondary": "#1960a3",
+                      "on-error": "#ffffff",
+                      "status-success": "#38A169",
+                      "outline-variant": "#c4c6cf",
+                      "surface-dim": "#dad9dd",
+                      "on-primary-fixed-variant": "#2d476f",
+                      "outline": "#74777f",
+                      "tertiary-container": "#4f2e00",
+                      "on-tertiary": "#ffffff",
+                      "on-primary-fixed": "#001b3c",
+                      "surface-container-highest": "#e3e2e6",
+                      "border-subtle": "#E2E8F0",
+                      "on-tertiary-fixed": "#2b1700",
+                      "on-secondary-fixed-variant": "#004881",
+                      "tertiary": "#321b00",
+                      "secondary-fixed": "#d3e4ff",
+                      "on-error-container": "#93000a",
+                      "tertiary-fixed-dim": "#f2bc82",
+                      "primary-fixed-dim": "#adc7f7",
+                      "primary-fixed": "#d6e3ff",
+                      "on-background": "#1a1c1e",
+                      "primary-container": "#1a365d",
+                      "status-warning": "#D69E2E",
+                      "on-tertiary-container": "#c6955e",
+                      "status-critical": "#E53E3E",
+                      "inverse-on-surface": "#f1f0f4",
+                      "on-secondary-fixed": "#001c38",
+                      "on-secondary": "#ffffff",
+                      "on-tertiary-fixed-variant": "#633f0f",
+                      "inverse-primary": "#adc7f7",
+                      "error-container": "#ffdad6",
+                      "status-ai": "#805AD5",
+                      "surface-variant": "#e3e2e6",
+                      "inverse-surface": "#2f3033",
+                      "bg-app": "#F7FAFC",
+                      "surface-container": "#efedf1",
+                      "surface-container-low": "#f4f3f7",
+                      "background": "#faf9fd",
+                      "tertiary-fixed": "#ffddba",
+                      "surface-container-lowest": "#ffffff",
+                      "error": "#ba1a1a",
+                      "on-surface-variant": "#43474e",
+                      "on-surface": "#1a1c1e"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.125rem",
+                      "lg": "0.25rem",
+                      "xl": "0.5rem",
+                      "full": "0.75rem"
+              },
+              "spacing": {
+                      "header-height": "64px",
+                      "margin-mobile": "16px",
+                      "gutter": "24px",
+                      "sidebar-width": "240px",
+                      "margin-desktop": "32px"
+              },
+              "fontFamily": {
+                      "headline-md": [
+                              "Inter"
+                      ],
+                      "headline-lg": [
+                              "Inter"
+                      ],
+                      "label-sm": [
+                              "Inter"
+                      ],
+                      "label-md": [
+                              "Inter"
+                      ],
+                      "body-md": [
+                              "Inter"
+                      ]
+              },
+              "fontSize": {
+                      "headline-md": [
+                              "20px",
+                              {
+                                      "lineHeight": "28px",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "headline-lg": [
+                              "24px",
+                              {
+                                      "lineHeight": "32px",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "label-sm": [
+                              "11px",
+                              {
+                                      "lineHeight": "14px",
+                                      "letterSpacing": "0.02em",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "label-md": [
+                              "12px",
+                              {
+                                      "lineHeight": "16px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "body-md": [
+                              "14px",
+                              {
+                                      "lineHeight": "20px",
+                                      "fontWeight": "400"
+                              }
+                      ]
+              }
+      },
+          },
+        }
+    </script>
+</head>
+<body class="bg-bg-app text-on-surface h-full flex antialiased">
+<!-- SideNavBar -->
+<nav class="hidden md:flex flex-col bg-primary dark:bg-primary-container text-on-primary dark:text-on-primary-container fixed left-0 top-0 h-full w-[240px] z-20">
+<div class="p-6">
+<h1 class="font-headline-md text-headline-md font-bold text-on-primary">Compliance Watch</h1>
+<p class="font-label-md text-label-md text-on-primary/70 mt-1">Enterprise Platform</p>
+</div>
+<div class="flex flex-col flex-grow py-6 gap-2 px-4">
+<a class="flex items-center gap-3 px-4 py-3 rounded-DEFAULT text-on-primary bg-primary-fixed-dim/20 font-bold border-l-4 border-secondary-container hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">dashboard</span>
+<span class="font-label-md text-label-md">Overview</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 rounded-DEFAULT text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined">library_books</span>
+<span class="font-label-md text-label-md">Source Library</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 rounded-DEFAULT text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined">difference</span>
+<span class="font-label-md text-label-md">Change Intelligence</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 rounded-DEFAULT text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined">gavel</span>
+<span class="font-label-md text-label-md">Standard Clauses</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 rounded-DEFAULT text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined">menu_book</span>
+<span class="font-label-md text-label-md">Knowledge Center</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 rounded-DEFAULT text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined">settings_suggest</span>
+<span class="font-label-md text-label-md">System Admin</span>
+</a>
+</div>
+</nav>
+<!-- Main Content Wrapper -->
+<div class="flex-1 flex flex-col md:ml-[240px] min-h-screen">
+<!-- TopNavBar -->
+<header class="bg-surface dark:bg-surface-container-lowest text-primary dark:text-on-primary-fixed-variant fixed top-0 right-0 left-0 md:left-[240px] h-header-height border-b border-border-subtle dark:border-outline-variant flex justify-between items-center px-margin-desktop z-10">
+<div class="flex items-center gap-4">
+<div class="flex items-center text-on-surface-variant gap-2">
+<span class="font-body-md text-body-md text-primary font-bold border-b-2 border-primary pb-1 cursor-pointer transition-all hover:text-primary dark:hover:text-on-primary-container">Breadcrumbs</span>
+</div>
+</div>
+<div class="flex-1 flex justify-center max-w-md mx-4 hidden md:flex">
+<div class="relative w-full">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline">search</span>
+<input class="w-full pl-10 pr-4 py-2 bg-surface-container-low border border-border-subtle rounded-DEFAULT font-body-md text-body-md text-on-surface focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary transition-all" placeholder="Search infrastructure logs..." type="text"/>
+</div>
+</div>
+<div class="flex items-center gap-4">
+<button class="text-on-surface-variant hover:text-primary transition-colors">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+<button class="text-on-surface-variant hover:text-primary transition-colors">
+<span class="material-symbols-outlined">help_outline</span>
+</button>
+<div class="w-8 h-8 rounded-full bg-primary-container text-on-primary flex items-center justify-center font-bold text-sm cursor-pointer ml-2">
+                    US
+                </div>
+</div>
+</header>
+<!-- Main Workspace -->
+<main class="flex-1 p-gutter pt-[calc(64px+24px)] overflow-auto bg-bg-app">
+<!-- Dashboard Header -->
+<div class="flex justify-between items-end mb-8">
+<div>
+<h2 class="font-headline-lg text-headline-lg text-primary">Internal Infrastructure Health</h2>
+<p class="font-body-md text-body-md text-on-surface-variant mt-2">Real-time monitoring of critical systems and AI performance metrics.</p>
+</div>
+<div class="flex gap-3">
+<button class="px-4 py-2 border border-border-subtle text-primary font-label-md text-label-md font-bold rounded-DEFAULT hover:bg-surface-container transition-colors flex items-center gap-2 bg-surface">
+<span class="material-symbols-outlined text-sm">download</span>
+                        Export Report
+                    </button>
+<button class="px-4 py-2 bg-secondary text-on-primary font-label-md text-label-md font-bold rounded-DEFAULT hover:bg-primary transition-colors flex items-center gap-2">
+<span class="material-symbols-outlined text-sm">refresh</span>
+                        Refresh Data
+                    </button>
+</div>
+</div>
+<!-- Bento Grid Layout -->
+<div class="grid grid-cols-1 md:grid-cols-12 gap-gutter">
+<!-- System Status Summary (Col 1-8) -->
+<div class="md:col-span-8 bg-surface rounded-DEFAULT border border-border-subtle shadow-sm p-6 flex flex-col">
+<h3 class="font-headline-md text-headline-md text-primary mb-4 flex items-center gap-2">
+<span class="material-symbols-outlined text-status-success">check_circle</span>
+                        System Operations Normal
+                    </h3>
+<div class="grid grid-cols-3 gap-4 mt-2">
+<div class="p-4 bg-surface-container-low rounded-DEFAULT border border-border-subtle">
+<div class="text-on-surface-variant font-label-md text-label-md mb-1 uppercase tracking-wider">Uptime</div>
+<div class="font-headline-lg text-headline-lg text-primary">99.99%</div>
+<div class="text-status-success font-label-md text-label-md mt-1 flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">arrow_upward</span> Last 30 days
+                            </div>
+</div>
+<div class="p-4 bg-surface-container-low rounded-DEFAULT border border-border-subtle">
+<div class="text-on-surface-variant font-label-md text-label-md mb-1 uppercase tracking-wider">Active Instances</div>
+<div class="font-headline-lg text-headline-lg text-primary">42</div>
+<div class="text-on-surface-variant font-label-md text-label-md mt-1">Across 3 regions</div>
+</div>
+<div class="p-4 bg-surface-container-low rounded-DEFAULT border border-border-subtle">
+<div class="text-on-surface-variant font-label-md text-label-md mb-1 uppercase tracking-wider">Avg Latency</div>
+<div class="font-headline-lg text-headline-lg text-primary">124ms</div>
+<div class="text-status-warning font-label-md text-label-md mt-1 flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">trending_up</span> +12ms vs avg
+                            </div>
+</div>
+</div>
+</div>
+<!-- AI Inference Performance (Col 9-12) -->
+<div class="md:col-span-4 bg-surface rounded-DEFAULT border border-border-subtle shadow-sm p-6 flex flex-col">
+<h3 class="font-headline-md text-headline-md text-primary mb-4 flex items-center gap-2">
+<span class="material-symbols-outlined text-status-ai">psychology</span>
+                        AI Inference
+                    </h3>
+<div class="flex-1 flex flex-col justify-center">
+<div class="mb-4">
+<div class="flex justify-between items-end mb-1">
+<span class="font-label-md text-label-md text-on-surface-variant">Model Loading</span>
+<span class="font-body-md text-body-md text-primary font-bold">85%</span>
+</div>
+<div class="w-full bg-surface-container-highest rounded-full h-2">
+<div class="bg-status-ai h-2 rounded-full" style="width: 85%"></div>
+</div>
+</div>
+<div class="mb-4">
+<div class="flex justify-between items-end mb-1">
+<span class="font-label-md text-label-md text-on-surface-variant">Token Generation</span>
+<span class="font-body-md text-body-md text-primary font-bold">62%</span>
+</div>
+<div class="w-full bg-surface-container-highest rounded-full h-2">
+<div class="bg-status-ai h-2 rounded-full" style="width: 62%"></div>
+</div>
+</div>
+<div class="mt-2 p-3 bg-inverse-on-surface rounded-DEFAULT border border-border-subtle text-center">
+<div class="font-label-md text-label-md text-on-surface-variant">Current Throughput</div>
+<div class="font-body-md text-body-md text-primary font-bold mt-1">45.2 req/sec</div>
+</div>
+</div>
+</div>
+<!-- Database Connections (Full Width) -->
+<div class="md:col-span-12 bg-surface rounded-DEFAULT border border-border-subtle shadow-sm overflow-hidden mt-4">
+<div class="p-4 border-b border-border-subtle bg-surface-container-low flex justify-between items-center">
+<h3 class="font-label-sm text-label-sm font-bold text-on-surface-variant uppercase tracking-wider">Database Connection Status</h3>
+<span class="px-2 py-1 bg-surface-container border border-border-subtle text-on-surface-variant font-label-md text-label-md rounded">Updated: Just now</span>
+</div>
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="border-b border-border-subtle bg-surface">
+<th class="py-3 px-4 font-label-sm text-label-sm text-on-surface-variant uppercase">Resource Name</th>
+<th class="py-3 px-4 font-label-sm text-label-sm text-on-surface-variant uppercase">Type</th>
+<th class="py-3 px-4 font-label-sm text-label-sm text-on-surface-variant uppercase">Region</th>
+<th class="py-3 px-4 font-label-sm text-label-sm text-on-surface-variant uppercase">Status</th>
+<th class="py-3 px-4 font-label-sm text-label-sm text-on-surface-variant uppercase text-right">Connections</th>
+</tr>
+</thead>
+<tbody class="font-body-md text-body-md text-on-surface">
+<tr class="border-b border-border-subtle hover:bg-surface-container-low transition-colors">
+<td class="py-3 px-4 font-bold text-primary flex items-center gap-2">
+<span class="material-symbols-outlined text-outline text-[18px]">database</span>
+                                    Primary-DB-Cluster-01
+                                </td>
+<td class="py-3 px-4 text-on-surface-variant">PostgreSQL</td>
+<td class="py-3 px-4 text-on-surface-variant">us-east-1</td>
+<td class="py-3 px-4">
+<span class="inline-flex items-center gap-1 text-status-success font-label-md text-label-md font-bold">
+<span class="w-2 h-2 rounded-full bg-status-success"></span> Healthy
+                                    </span>
+</td>
+<td class="py-3 px-4 text-right">1,240 / 5,000</td>
+</tr>
+<tr class="border-b border-border-subtle hover:bg-surface-container-low transition-colors">
+<td class="py-3 px-4 font-bold text-primary flex items-center gap-2">
+<span class="material-symbols-outlined text-outline text-[18px]">database</span>
+                                    Analytics-Warehouse
+                                </td>
+<td class="py-3 px-4 text-on-surface-variant">Snowflake</td>
+<td class="py-3 px-4 text-on-surface-variant">us-west-2</td>
+<td class="py-3 px-4">
+<span class="inline-flex items-center gap-1 text-status-warning font-label-md text-label-md font-bold">
+<span class="w-2 h-2 rounded-full bg-status-warning"></span> High Load
+                                    </span>
+</td>
+<td class="py-3 px-4 text-right">850 / 1,000</td>
+</tr>
+<tr class="hover:bg-surface-container-low transition-colors">
+<td class="py-3 px-4 font-bold text-primary flex items-center gap-2">
+<span class="material-symbols-outlined text-outline text-[18px]">dataset</span>
+                                    Cache-Layer-Redis
+                                </td>
+<td class="py-3 px-4 text-on-surface-variant">Redis</td>
+<td class="py-3 px-4 text-on-surface-variant">us-east-1</td>
+<td class="py-3 px-4">
+<span class="inline-flex items-center gap-1 text-status-success font-label-md text-label-md font-bold">
+<span class="w-2 h-2 rounded-full bg-status-success"></span> Healthy
+                                    </span>
+</td>
+<td class="py-3 px-4 text-right">4,120 / 10,000</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</main>
+</div>
+</body></html>

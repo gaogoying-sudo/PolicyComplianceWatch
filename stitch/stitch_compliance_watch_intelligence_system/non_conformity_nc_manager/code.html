@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Compliance Watch - Non-Conformity Management</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "on-background": "#1a1c1e",
+                        "tertiary-fixed-dim": "#f2bc82",
+                        "surface-dim": "#dad9dd",
+                        "primary-fixed-dim": "#adc7f7",
+                        "inverse-on-surface": "#f1f0f4",
+                        "surface-container-low": "#f4f3f7",
+                        "outline-variant": "#c4c6cf",
+                        "on-secondary": "#ffffff",
+                        "surface-container-highest": "#e3e2e6",
+                        "on-primary-container": "#86a0cd",
+                        "status-critical": "#E53E3E",
+                        "surface-bright": "#faf9fd",
+                        "on-tertiary": "#ffffff",
+                        "on-error": "#ffffff",
+                        "secondary-container": "#7db6ff",
+                        "border-subtle": "#E2E8F0",
+                        "error": "#ba1a1a",
+                        "inverse-surface": "#2f3033",
+                        "tertiary-container": "#4f2e00",
+                        "background": "#faf9fd",
+                        "surface": "#faf9fd",
+                        "on-tertiary-container": "#c6955e",
+                        "on-surface": "#1a1c1e",
+                        "on-secondary-fixed": "#001c38",
+                        "surface-variant": "#e3e2e6",
+                        "primary-fixed": "#d6e3ff",
+                        "on-surface-variant": "#43474e",
+                        "on-primary": "#ffffff",
+                        "on-tertiary-fixed": "#2b1700",
+                        "tertiary": "#321b00",
+                        "on-secondary-fixed-variant": "#004881",
+                        "primary-container": "#1a365d",
+                        "tertiary-fixed": "#ffddba",
+                        "secondary-fixed": "#d3e4ff",
+                        "on-primary-fixed": "#001b3c",
+                        "surface-container": "#efedf1",
+                        "on-error-container": "#93000a",
+                        "surface-tint": "#455f88",
+                        "error-container": "#ffdad6",
+                        "on-secondary-container": "#00477f",
+                        "primary": "#002045",
+                        "bg-app": "#F7FAFC",
+                        "status-warning": "#D69E2E",
+                        "surface-container-high": "#e9e7eb",
+                        "on-tertiary-fixed-variant": "#633f0f",
+                        "inverse-primary": "#adc7f7",
+                        "outline": "#74777f",
+                        "surface-container-lowest": "#ffffff",
+                        "status-ai": "#805AD5",
+                        "on-primary-fixed-variant": "#2d476f",
+                        "secondary": "#1960a3",
+                        "status-success": "#38A169",
+                        "secondary-fixed-dim": "#a2c9ff"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                    "spacing": {
+                        "header-height": "64px",
+                        "gutter": "24px",
+                        "sidebar-width": "240px",
+                        "margin-mobile": "16px",
+                        "margin-desktop": "32px"
+                    },
+                    "fontFamily": {
+                        "label-md": ["Inter"],
+                        "headline-lg": ["Inter"],
+                        "label-sm": ["Inter"],
+                        "headline-md": ["Inter"],
+                        "body-md": ["Inter"]
+                    },
+                    "fontSize": {
+                        "label-md": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+                        "headline-lg": ["24px", { "lineHeight": "32px", "fontWeight": "700" }],
+                        "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+                        "headline-md": ["20px", { "lineHeight": "28px", "fontWeight": "700" }],
+                        "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        body { font-family: 'Inter', sans-serif; background-color: #F7FAFC; color: #1a1c1e; }
+        .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+        .filled-icon { font-variation-settings: 'FILL' 1; }
+    </style>
+</head>
+<body class="bg-bg-app min-h-screen flex text-on-surface font-body-md overflow-x-hidden">
+<!-- SideNavBar -->
+<nav class="fixed left-0 top-0 h-full w-[240px] bg-primary flex flex-col py-6 transition-colors duration-150 ease-in-out z-50">
+<div class="px-6 mb-8">
+<h1 class="font-headline-md text-headline-md font-bold text-on-primary">Compliance Watch</h1>
+<p class="font-label-md text-label-md text-on-primary/70 mt-1">Enterprise Platform</p>
+</div>
+<div class="flex flex-col flex-1 gap-1 px-4">
+<!-- Overview -->
+<a class="flex items-center gap-3 px-3 py-2 rounded text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined" data-icon="dashboard">dashboard</span>
+<span>Overview</span>
+</a>
+<!-- Source Library -->
+<a class="flex items-center gap-3 px-3 py-2 rounded text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined" data-icon="library_books">library_books</span>
+<span>Source Library</span>
+</a>
+<!-- Change Intelligence -->
+<a class="flex items-center gap-3 px-3 py-2 rounded text-on-primary bg-primary-fixed-dim/20 font-bold border-l-4 border-secondary-container transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined filled-icon" data-icon="difference">difference</span>
+<span>Change Intelligence</span>
+</a>
+<!-- Standard Clauses -->
+<a class="flex items-center gap-3 px-3 py-2 rounded text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined" data-icon="gavel">gavel</span>
+<span>Standard Clauses</span>
+</a>
+<!-- Knowledge Center -->
+<a class="flex items-center gap-3 px-3 py-2 rounded text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined" data-icon="menu_book">menu_book</span>
+<span>Knowledge Center</span>
+</a>
+<!-- System Admin -->
+<a class="flex items-center gap-3 px-3 py-2 rounded text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out mt-auto" href="#">
+<span class="material-symbols-outlined" data-icon="settings_suggest">settings_suggest</span>
+<span>System Admin</span>
+</a>
+</div>
+</nav>
+<!-- Main Content Wrapper -->
+<div class="ml-sidebar-width flex-1 flex flex-col min-h-screen">
+<!-- TopNavBar -->
+<header class="fixed top-0 right-0 left-[240px] h-header-height bg-surface border-b border-border-subtle flex justify-between items-center px-margin-desktop w-[calc(100%-240px)] z-40">
+<div class="flex items-center gap-2 text-on-surface-variant font-label-md cursor-pointer transition-all">
+<span class="hover:text-primary">Change Intelligence</span>
+<span class="material-symbols-outlined text-[16px]">chevron_right</span>
+<span class="text-primary font-bold border-b-2 border-primary pb-1">NC-2023-0841</span>
+</div>
+<div class="flex items-center gap-4">
+<div class="relative hidden md:block">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[18px]">search</span>
+<input class="h-8 pl-9 pr-4 text-body-md font-body-md border border-border-subtle rounded-DEFAULT bg-surface-container-lowest focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary w-64" placeholder="Search reports..." type="text"/>
+</div>
+<button class="text-on-surface-variant hover:text-primary transition-colors"><span class="material-symbols-outlined" data-icon="notifications">notifications</span></button>
+<button class="text-on-surface-variant hover:text-primary transition-colors"><span class="material-symbols-outlined" data-icon="help_outline">help_outline</span></button>
+<div class="w-8 h-8 rounded-full overflow-hidden border border-border-subtle">
+<img alt="User Avatar" class="w-full h-full object-cover" data-alt="A professional headshot of a corporate regulatory specialist in a bright modern office setting, wearing a tailored navy suit. Clean white lighting." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDw0N1jU9HKQljBKoMdaXBUicUcBcEMmYWdTww36bpm1d65T1toG27Rl39yiVJmVSNUzLwf7AhFcVmj2-j8aw-VHsHynDBYKdW9JQYdf_C6ZvdTQUyQZkYbe2GOKx1LgLU9j4pqWD8sjO5yQP_Jmhysrd0AEhz-B2_SvfFGQJKrd0kZDMNfGfGYgTjyWqO_KQPUXAfsXEkb9y7yEYEDXPbiQTif8e-jSBLMYcFQ-bd5LkD4XNGiJFi2OF6ivzZ10iIN7GqTHr5yaQ"/>
+</div>
+</div>
+</header>
+<!-- Canvas -->
+<main class="flex-1 mt-header-height p-gutter">
+<!-- Page Header -->
+<div class="flex justify-between items-start mb-6">
+<div>
+<div class="flex items-center gap-3 mb-1">
+<h2 class="font-headline-lg text-headline-lg text-on-surface">Non-Conformity Report: NC-2023-0841</h2>
+<span class="px-2 py-1 rounded bg-status-warning/10 text-status-warning border border-status-warning/20 font-label-sm text-label-sm uppercase tracking-wider flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">pending_actions</span>
+                            Pending Verification
+                        </span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant">ISO 13485 Audit Finding - Q3 2023</p>
+</div>
+<div class="flex gap-3">
+<button class="px-4 py-2 border border-border-subtle rounded-DEFAULT text-primary font-label-md text-label-md hover:bg-surface-container-low transition-colors">Export PDF</button>
+<button class="px-4 py-2 bg-secondary text-on-secondary rounded-DEFAULT font-label-md text-label-md hover:bg-secondary/90 transition-colors">Submit Verification</button>
+</div>
+</div>
+<!-- Bento Grid Layout -->
+<div class="grid grid-cols-12 gap-gutter">
+<!-- Left Column (Wider) -->
+<div class="col-span-12 lg:col-span-8 flex flex-col gap-gutter">
+<!-- Original Finding -->
+<div class="bg-surface border border-border-subtle rounded-DEFAULT p-6">
+<div class="flex items-center justify-between mb-4 border-b border-border-subtle pb-3">
+<h3 class="font-headline-md text-headline-md text-primary flex items-center gap-2">
+<span class="material-symbols-outlined text-status-critical">report</span>
+                                Lab Finding Details
+                            </h3>
+<span class="font-label-md text-label-md text-on-surface-variant">Reported: Oct 12, 2023</span>
+</div>
+<div class="grid grid-cols-2 gap-4 mb-4">
+<div>
+<p class="font-label-sm text-label-sm text-on-surface-variant uppercase mb-1">Auditor</p>
+<p class="font-body-md text-body-md font-semibold">Sarah Jenkins (External)</p>
+</div>
+<div>
+<p class="font-label-sm text-label-sm text-on-surface-variant uppercase mb-1">Reference Standard</p>
+<p class="font-body-md text-body-md font-semibold">ISO 13485:2016 Clause 7.5.1</p>
+</div>
+</div>
+<div class="bg-surface-container-low border border-border-subtle rounded p-4">
+<p class="font-label-sm text-label-sm text-on-surface-variant uppercase mb-2">Description of Non-Conformity</p>
+<p class="font-body-md text-body-md text-on-surface">During the review of manufacturing lot #A892-B, it was observed that the environmental monitoring logs for cleanroom B were not completed for the shift on Sept 28th, 2023. This violates the documented procedure SOP-MFG-044 requiring shift-by-shift logging of temperature and humidity.</p>
+</div>
+</div>
+<!-- Root Cause Analysis -->
+<div class="bg-surface border border-border-subtle rounded-DEFAULT p-6">
+<div class="flex items-center justify-between mb-4 border-b border-border-subtle pb-3">
+<h3 class="font-headline-md text-headline-md text-primary flex items-center gap-2">
+<span class="material-symbols-outlined text-status-warning">troubleshoot</span>
+                                Root Cause Analysis
+                            </h3>
+<button class="text-secondary font-label-md text-label-md hover:underline">Edit RCA</button>
+</div>
+<div class="space-y-4">
+<div>
+<p class="font-label-sm text-label-sm text-on-surface-variant uppercase mb-1">Method Used</p>
+<p class="font-body-md text-body-md bg-surface-container inline-block px-2 py-1 rounded">5 Whys</p>
+</div>
+<div>
+<p class="font-label-sm text-label-sm text-on-surface-variant uppercase mb-2">Analysis Summary</p>
+<ul class="list-decimal list-inside font-body-md text-body-md text-on-surface space-y-2">
+<li>Logs were not filled out because the digital logging tablet was offline.</li>
+<li>Tablet was offline because it was not charged from the previous shift.</li>
+<li>It wasn't charged because the charging dock in Cleanroom B was malfunctioning.</li>
+<li>Dock malfunctioned due to physical damage from a cart impact a week prior.</li>
+<li><span class="font-semibold text-status-critical">Root Cause:</span> Staff did not report the damaged dock, relying on battery life, indicating a gap in equipment issue reporting training.</li>
+</ul>
+</div>
+</div>
+</div>
+<!-- Corrective Action Plan -->
+<div class="bg-surface border border-border-subtle rounded-DEFAULT p-6">
+<div class="flex items-center justify-between mb-4 border-b border-border-subtle pb-3">
+<h3 class="font-headline-md text-headline-md text-primary flex items-center gap-2">
+<span class="material-symbols-outlined text-status-success">construction</span>
+                                Corrective Action Plan (CAPA)
+                            </h3>
+<span class="px-2 py-1 bg-status-success/10 text-status-success border border-status-success/20 rounded font-label-sm text-label-sm uppercase">Implemented</span>
+</div>
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="border-b border-border-subtle bg-surface-container-low">
+<th class="py-2 px-3 font-label-sm text-label-sm uppercase text-on-surface-variant font-semibold">Action Item</th>
+<th class="py-2 px-3 font-label-sm text-label-sm uppercase text-on-surface-variant font-semibold">Assignee</th>
+<th class="py-2 px-3 font-label-sm text-label-sm uppercase text-on-surface-variant font-semibold">Due Date</th>
+<th class="py-2 px-3 font-label-sm text-label-sm uppercase text-on-surface-variant font-semibold">Status</th>
+</tr>
+</thead>
+<tbody class="font-body-md text-body-md">
+<tr class="border-b border-border-subtle hover:bg-surface-container-low/50 transition-colors">
+<td class="py-3 px-3">Replace charging dock in Cleanroom B</td>
+<td class="py-3 px-3">M. Facilities</td>
+<td class="py-3 px-3 text-on-surface-variant">Oct 15, 2023</td>
+<td class="py-3 px-3"><span class="material-symbols-outlined text-status-success text-[18px]">check_circle</span></td>
+</tr>
+<tr class="border-b border-border-subtle hover:bg-surface-container-low/50 transition-colors">
+<td class="py-3 px-3">Retrain CR staff on equipment failure reporting</td>
+<td class="py-3 px-3">J. Quality</td>
+<td class="py-3 px-3 text-on-surface-variant">Oct 20, 2023</td>
+<td class="py-3 px-3"><span class="material-symbols-outlined text-status-success text-[18px]">check_circle</span></td>
+</tr>
+<tr class="hover:bg-surface-container-low/50 transition-colors">
+<td class="py-3 px-3">Implement daily dock check in shift supervisor checklist</td>
+<td class="py-3 px-3">L. Ops</td>
+<td class="py-3 px-3 text-on-surface-variant">Oct 25, 2023</td>
+<td class="py-3 px-3"><span class="material-symbols-outlined text-status-success text-[18px]">check_circle</span></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- Right Column (Narrower) - Verification Log -->
+<div class="col-span-12 lg:col-span-4 flex flex-col gap-gutter">
+<div class="bg-surface border border-border-subtle rounded-DEFAULT h-full flex flex-col">
+<div class="p-6 border-b border-border-subtle bg-surface-container-lowest">
+<h3 class="font-headline-md text-headline-md text-primary flex items-center gap-2">
+<span class="material-symbols-outlined text-status-ai">fact_check</span>
+                                Verification Log
+                            </h3>
+<p class="font-label-md text-label-md text-on-surface-variant mt-1">Effectiveness checks and approvals.</p>
+</div>
+<div class="p-6 flex-1 overflow-y-auto">
+<!-- Timeline -->
+<div class="relative border-l-2 border-border-subtle ml-3 space-y-6">
+<!-- Event 1 -->
+<div class="relative pl-6">
+<div class="absolute w-3 h-3 bg-status-success rounded-full -left-[7px] top-1 border-2 border-surface"></div>
+<p class="font-label-sm text-label-sm text-on-surface-variant uppercase">Oct 26, 2023 - 09:15 AM</p>
+<p class="font-body-md text-body-md font-semibold mt-1">CAPA Implementation Confirmed</p>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">All action items marked closed by assigned owners.</p>
+<p class="font-label-md text-label-md text-primary mt-2">By System Auto</p>
+</div>
+<!-- Event 2 -->
+<div class="relative pl-6">
+<div class="absolute w-3 h-3 bg-secondary rounded-full -left-[7px] top-1 border-2 border-surface"></div>
+<p class="font-label-sm text-label-sm text-on-surface-variant uppercase">Nov 15, 2023 - 14:30 PM</p>
+<p class="font-body-md text-body-md font-semibold mt-1">Initial Effectiveness Review</p>
+<div class="bg-surface-container-low border border-border-subtle rounded p-3 mt-2">
+<p class="font-body-md text-body-md text-on-surface text-sm">Logs for Cleanroom B reviewed for the past 3 weeks. 100% compliance observed. Docks are functional. Will re-verify in 30 days before closure.</p>
+</div>
+<p class="font-label-md text-label-md text-primary mt-2">By Dr. H. Vance (QA Manager)</p>
+</div>
+<!-- Pending Event -->
+<div class="relative pl-6">
+<div class="absolute w-3 h-3 bg-surface border-2 border-status-warning rounded-full -left-[7px] top-1"></div>
+<p class="font-label-sm text-label-sm text-on-surface-variant uppercase">Pending: Dec 15, 2023</p>
+<p class="font-body-md text-body-md font-semibold mt-1 text-on-surface-variant">Final Verification</p>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">Awaiting 60-day check.</p>
+</div>
+</div>
+</div>
+<!-- Verification Action Area -->
+<div class="p-6 border-t border-border-subtle bg-surface-container-lowest mt-auto">
+<label class="block font-label-sm text-label-sm text-on-surface-variant uppercase mb-2">Add Log Entry</label>
+<textarea class="w-full border border-border-subtle rounded-DEFAULT bg-surface text-body-md font-body-md p-3 focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary resize-none" placeholder="Enter verification notes..." rows="3"></textarea>
+<div class="flex justify-between items-center mt-3">
+<label class="flex items-center gap-2 cursor-pointer">
+<input class="rounded border-border-subtle text-secondary focus:ring-secondary" type="checkbox"/>
+<span class="font-label-md text-label-md text-on-surface">Mark NC as Closed</span>
+</label>
+<button class="px-4 py-1.5 bg-secondary text-on-secondary rounded-DEFAULT font-label-md text-label-md hover:bg-secondary/90 transition-colors">Post Note</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+</div>
+</body></html>

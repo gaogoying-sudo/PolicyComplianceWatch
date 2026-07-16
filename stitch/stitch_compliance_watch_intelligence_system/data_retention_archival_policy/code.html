@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Compliance Watch - System Admin - Data Retention</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "on-background": "#1a1c1e",
+                      "tertiary-fixed-dim": "#f2bc82",
+                      "surface-dim": "#dad9dd",
+                      "primary-fixed-dim": "#adc7f7",
+                      "inverse-on-surface": "#f1f0f4",
+                      "surface-container-low": "#f4f3f7",
+                      "outline-variant": "#c4c6cf",
+                      "on-secondary": "#ffffff",
+                      "surface-container-highest": "#e3e2e6",
+                      "on-primary-container": "#86a0cd",
+                      "status-critical": "#E53E3E",
+                      "surface-bright": "#faf9fd",
+                      "on-tertiary": "#ffffff",
+                      "on-error": "#ffffff",
+                      "secondary-container": "#7db6ff",
+                      "border-subtle": "#E2E8F0",
+                      "error": "#ba1a1a",
+                      "inverse-surface": "#2f3033",
+                      "tertiary-container": "#4f2e00",
+                      "background": "#faf9fd",
+                      "surface": "#faf9fd",
+                      "on-tertiary-container": "#c6955e",
+                      "on-surface": "#1a1c1e",
+                      "on-secondary-fixed": "#001c38",
+                      "surface-variant": "#e3e2e6",
+                      "primary-fixed": "#d6e3ff",
+                      "on-surface-variant": "#43474e",
+                      "on-primary": "#ffffff",
+                      "on-tertiary-fixed": "#2b1700",
+                      "tertiary": "#321b00",
+                      "on-secondary-fixed-variant": "#004881",
+                      "primary-container": "#1a365d",
+                      "tertiary-fixed": "#ffddba",
+                      "secondary-fixed": "#d3e4ff",
+                      "on-primary-fixed": "#001b3c",
+                      "surface-container": "#efedf1",
+                      "on-error-container": "#93000a",
+                      "surface-tint": "#455f88",
+                      "error-container": "#ffdad6",
+                      "on-secondary-container": "#00477f",
+                      "primary": "#002045",
+                      "bg-app": "#F7FAFC",
+                      "status-warning": "#D69E2E",
+                      "surface-container-high": "#e9e7eb",
+                      "on-tertiary-fixed-variant": "#633f0f",
+                      "inverse-primary": "#adc7f7",
+                      "outline": "#74777f",
+                      "surface-container-lowest": "#ffffff",
+                      "status-ai": "#805AD5",
+                      "on-primary-fixed-variant": "#2d476f",
+                      "secondary": "#1960a3",
+                      "status-success": "#38A169",
+                      "secondary-fixed-dim": "#a2c9ff"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.125rem",
+                      "lg": "0.25rem",
+                      "xl": "0.5rem",
+                      "full": "0.75rem"
+              },
+              "spacing": {
+                      "header-height": "64px",
+                      "gutter": "24px",
+                      "sidebar-width": "240px",
+                      "margin-mobile": "16px",
+                      "margin-desktop": "32px"
+              },
+              "fontFamily": {
+                      "label-md": [
+                              "Inter"
+                      ],
+                      "headline-lg": [
+                              "Inter"
+                      ],
+                      "label-sm": [
+                              "Inter"
+                      ],
+                      "headline-md": [
+                              "Inter"
+                      ],
+                      "body-md": [
+                              "Inter"
+                      ]
+              },
+              "fontSize": {
+                      "label-md": [
+                              "12px",
+                              {
+                                      "lineHeight": "16px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "headline-lg": [
+                              "24px",
+                              {
+                                      "lineHeight": "32px",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "label-sm": [
+                              "11px",
+                              {
+                                      "lineHeight": "14px",
+                                      "letterSpacing": "0.02em",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "headline-md": [
+                              "20px",
+                              {
+                                      "lineHeight": "28px",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "body-md": [
+                              "14px",
+                              {
+                                      "lineHeight": "20px",
+                                      "fontWeight": "400"
+                              }
+                      ]
+              }
+      },
+          },
+        }
+    </script>
+<style>
+        .material-symbols-outlined {
+          font-variation-settings:
+          'FILL' 0,
+          'wght' 400,
+          'GRAD' 0,
+          'opsz' 24
+        }
+        .material-symbols-outlined[data-weight="fill"] {
+            font-variation-settings: 'FILL' 1;
+        }
+    </style>
+</head>
+<body class="bg-bg-app text-on-surface font-body-md min-h-screen">
+<!-- SideNavBar -->
+<nav class="fixed left-0 top-0 h-full w-[240px] bg-primary text-on-primary flex flex-col h-full py-6 z-20 hidden md:flex">
+<div class="px-6 mb-8">
+<h1 class="font-headline-md text-headline-md font-bold text-on-primary">Compliance Watch</h1>
+<p class="font-label-md text-label-md text-on-primary/70 mt-1">Enterprise Platform</p>
+</div>
+<ul class="flex-1 space-y-1 w-full">
+<li>
+<a class="flex items-center px-6 py-3 font-label-md text-label-md text-on-primary/70 hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined mr-3 text-[20px]" data-icon="dashboard">dashboard</span>
+                    Overview
+                </a>
+</li>
+<li>
+<a class="flex items-center px-6 py-3 font-label-md text-label-md text-on-primary/70 hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined mr-3 text-[20px]" data-icon="library_books">library_books</span>
+                    Source Library
+                </a>
+</li>
+<li>
+<a class="flex items-center px-6 py-3 font-label-md text-label-md text-on-primary/70 hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined mr-3 text-[20px]" data-icon="difference">difference</span>
+                    Change Intelligence
+                </a>
+</li>
+<li>
+<a class="flex items-center px-6 py-3 font-label-md text-label-md text-on-primary/70 hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined mr-3 text-[20px]" data-icon="gavel">gavel</span>
+                    Standard Clauses
+                </a>
+</li>
+<li>
+<a class="flex items-center px-6 py-3 font-label-md text-label-md text-on-primary/70 hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined mr-3 text-[20px]" data-icon="menu_book">menu_book</span>
+                    Knowledge Center
+                </a>
+</li>
+<li>
+<a class="flex items-center px-6 py-3 font-label-md text-label-md text-on-primary bg-primary-fixed-dim/20 font-bold border-l-4 border-secondary-container transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined mr-3 text-[20px]" data-icon="settings_suggest">settings_suggest</span>
+                    System Admin
+                </a>
+</li>
+</ul>
+<div class="px-6 mt-auto">
+<div class="flex items-center pt-4 border-t border-primary-fixed-dim/20">
+<div class="w-8 h-8 rounded-full bg-primary-fixed-dim/30 flex items-center justify-center overflow-hidden mr-3">
+<img alt="User Avatar" class="object-cover w-full h-full" data-alt="A small, professional headshot of an executive in a modern corporate setting. Professional lighting, muted background." src="https://lh3.googleusercontent.com/aida-public/AB6AXuD2Y2qjvaa2Opxok51isg7jhPYXyXukz2XLd_nu8inV5FMlEgQKWmP5tgOjavWe4TYLPQ8oyeLDzWsAAothu-k5WvFLLvSBAt6-nqZXOlqepOBCeT0DuW3SLQYUoACB3Evnb4rO48IeTtZBpVkwlNGdRW_sfdA16bchXBOOQZIXRsGsKu9VlDU9rv4EoYIXzhDEJdJBOAfsfMPyxaDUs93Ay_Romnufpf-7CX6b7mRM4nxLiCpZIO_ZC1-fkcCsCCVs7iPoh4szSw"/>
+</div>
+<div>
+<p class="font-label-md text-label-md font-bold text-on-primary">Admin User</p>
+<p class="font-label-sm text-label-sm text-on-primary/60">Data Policy Mgr</p>
+</div>
+</div>
+</div>
+</nav>
+<!-- Main Content Wrapper -->
+<div class="md:ml-[240px] flex flex-col min-h-screen">
+<!-- TopNavBar -->
+<header class="h-header-height bg-surface border-b border-border-subtle flex justify-between items-center px-margin-desktop w-full sticky top-0 z-10 hidden md:flex">
+<div class="flex items-center flex-1">
+<div class="flex items-center text-on-surface-variant font-body-md text-body-md">
+<a class="hover:text-primary transition-all" href="#">System Admin</a>
+<span class="material-symbols-outlined mx-2 text-[16px]">chevron_right</span>
+<span class="text-primary font-bold">Data Retention Policies</span>
+</div>
+</div>
+<div class="flex items-center space-x-6">
+<div class="relative">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[18px]">search</span>
+<input class="pl-9 pr-4 py-1.5 w-64 bg-surface-container-low border border-border-subtle rounded text-body-md font-body-md focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary transition-all" placeholder="Search settings..." type="text"/>
+</div>
+<div class="flex items-center space-x-4 text-on-surface-variant">
+<button class="hover:text-primary transition-all flex items-center">
+<span class="material-symbols-outlined" data-icon="notifications">notifications</span>
+</button>
+<button class="hover:text-primary transition-all flex items-center">
+<span class="material-symbols-outlined" data-icon="help_outline">help_outline</span>
+</button>
+</div>
+</div>
+</header>
+<!-- Main Canvas -->
+<main class="flex-1 p-gutter max-w-7xl mx-auto w-full">
+<div class="mb-8 flex justify-between items-end">
+<div>
+<h2 class="font-headline-lg text-headline-lg text-on-surface mb-2">Data Retention &amp; Archival</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">Configure global data lifecycles, jurisdictional overrides, and manage the pending deletion queue.</p>
+</div>
+<div class="flex space-x-3">
+<button class="px-4 py-2 bg-surface border border-border-subtle text-primary font-label-md text-label-md font-bold rounded hover:bg-surface-container-low transition-colors flex items-center">
+<span class="material-symbols-outlined mr-2 text-[18px]">download</span>
+                        Export Audit Log
+                    </button>
+<button class="px-4 py-2 bg-secondary text-on-primary font-label-md text-label-md font-bold rounded hover:bg-primary transition-colors flex items-center">
+<span class="material-symbols-outlined mr-2 text-[18px]">add</span>
+                        New Policy
+                    </button>
+</div>
+</div>
+<!-- Bento Grid Layout -->
+<div class="grid grid-cols-12 gap-gutter">
+<!-- Global Policies (Left Col, Span 8) -->
+<div class="col-span-12 lg:col-span-8 flex flex-col gap-gutter">
+<!-- Policy Table Card -->
+<div class="bg-surface border border-border-subtle rounded-lg flex flex-col">
+<div class="px-6 py-4 border-b border-border-subtle flex justify-between items-center bg-surface-container-low/50">
+<h3 class="font-headline-md text-headline-md text-on-surface flex items-center">
+<span class="material-symbols-outlined mr-2 text-primary" data-icon="policy">policy</span>
+                                Active Retention Policies
+                            </h3>
+<button class="text-secondary font-label-md text-label-md hover:underline">View All</button>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="border-b border-border-subtle bg-surface-container-lowest">
+<th class="px-6 py-3 font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Data Type</th>
+<th class="px-6 py-3 font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Base Retention</th>
+<th class="px-6 py-3 font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Archival Trigger</th>
+<th class="px-6 py-3 font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Overrides</th>
+<th class="px-6 py-3 font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider text-right">Actions</th>
+</tr>
+</thead>
+<tbody class="font-body-md text-body-md text-on-surface">
+<tr class="border-b border-border-subtle hover:bg-surface-container-low transition-colors group">
+<td class="px-6 py-3 font-semibold">Financial Records</td>
+<td class="px-6 py-3">7 Years</td>
+<td class="px-6 py-3 text-on-surface-variant">After 3 Years</td>
+<td class="px-6 py-3">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-primary-fixed-dim/20 text-primary border border-primary-fixed-dim">
+                                                EU (10Y)
+                                            </span>
+</td>
+<td class="px-6 py-3 text-right">
+<button class="text-on-surface-variant group-hover:text-secondary transition-colors">
+<span class="material-symbols-outlined text-[18px]">edit</span>
+</button>
+</td>
+</tr>
+<tr class="border-b border-border-subtle hover:bg-surface-container-low transition-colors group">
+<td class="px-6 py-3 font-semibold">User Activity Logs</td>
+<td class="px-6 py-3">90 Days</td>
+<td class="px-6 py-3 text-on-surface-variant">None</td>
+<td class="px-6 py-3">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-surface-container-highest text-on-surface-variant border border-outline-variant">
+                                                None
+                                            </span>
+</td>
+<td class="px-6 py-3 text-right">
+<button class="text-on-surface-variant group-hover:text-secondary transition-colors">
+<span class="material-symbols-outlined text-[18px]">edit</span>
+</button>
+</td>
+</tr>
+<tr class="border-b border-border-subtle hover:bg-surface-container-low transition-colors group">
+<td class="px-6 py-3 font-semibold">Employee PI</td>
+<td class="px-6 py-3">Termination + 3Y</td>
+<td class="px-6 py-3 text-on-surface-variant">Immediate</td>
+<td class="px-6 py-3">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-primary-fixed-dim/20 text-primary border border-primary-fixed-dim mr-1">
+                                                UK (7Y)
+                                            </span>
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-primary-fixed-dim/20 text-primary border border-primary-fixed-dim">
+                                                CA (5Y)
+                                            </span>
+</td>
+<td class="px-6 py-3 text-right">
+<button class="text-on-surface-variant group-hover:text-secondary transition-colors">
+<span class="material-symbols-outlined text-[18px]">edit</span>
+</button>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-low transition-colors group">
+<td class="px-6 py-3 font-semibold">Marketing Consents</td>
+<td class="px-6 py-3">2 Years (Inactive)</td>
+<td class="px-6 py-3 text-on-surface-variant">After 1 Year</td>
+<td class="px-6 py-3">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-surface-container-highest text-on-surface-variant border border-outline-variant">
+                                                None
+                                            </span>
+</td>
+<td class="px-6 py-3 text-right">
+<button class="text-on-surface-variant group-hover:text-secondary transition-colors">
+<span class="material-symbols-outlined text-[18px]">edit</span>
+</button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- Jurisdictional Heatmap/Config -->
+<div class="bg-surface border border-border-subtle rounded-lg flex flex-col flex-1">
+<div class="px-6 py-4 border-b border-border-subtle flex justify-between items-center bg-surface-container-low/50">
+<h3 class="font-headline-md text-headline-md text-on-surface flex items-center">
+<span class="material-symbols-outlined mr-2 text-primary" data-icon="public">public</span>
+                                Jurisdictional Overrides Map
+                            </h3>
+</div>
+<div class="p-6 flex-1 flex flex-col justify-center items-center bg-surface-container-lowest relative overflow-hidden min-h-[300px]">
+<!-- Placeholder for map visualization -->
+<div class="absolute inset-0 opacity-20" data-alt="A stylized, high-tech, monochromatic world map in a corporate UI style. Clean lines, subtle glowing dots indicating data centers. Professional navy blue and light gray tones, analytical and methodical feel." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuCmWUThKWOjE7CyQavBALg7JeHgGDHf6gPkcN47wYM-OlwthJ0PyJkvyb-91MJp2HMsSpkwAyaU6Rj3POnXkM___I8Bv2HFHo3PQSDpYi5uwhQWPH2JQaYWDRF30bxk5TNem-Edwa8BIx6Bb2He1Z2vOWcY4-WmeXr5-WuAL5PueED5yaFAQ2Y1gRiBmxTw1sc5KAfKuy42JlIx2FP98R5IQVq8eYbXJaCQ1Lt_pnuUH5sDuhnxYpvP88mEGErNv8CiUmydLYyOdQ')"></div>
+<div class="relative z-10 text-center max-w-md">
+<span class="material-symbols-outlined text-[48px] text-primary/40 mb-4 block">location_on</span>
+<h4 class="font-headline-md text-headline-md text-primary mb-2">Configure Regional Rules</h4>
+<p class="font-body-md text-body-md text-on-surface-variant mb-4">Select a region to define explicit overrides that supersede base global retention policies due to local regulatory requirements (e.g., GDPR, CCPA).</p>
+<button class="px-4 py-2 bg-surface border border-border-subtle text-primary font-label-md text-label-md font-bold rounded hover:bg-surface-container-low transition-colors shadow-sm">
+                                    Open Jurisdiction Matrix
+                                 </button>
+</div>
+</div>
+</div>
+</div>
+<!-- Right Col (Span 4) -->
+<div class="col-span-12 lg:col-span-4 flex flex-col gap-gutter">
+<!-- Storage Stats -->
+<div class="bg-surface border border-border-subtle rounded-lg p-6 flex flex-col">
+<h3 class="font-headline-md text-headline-md text-on-surface mb-6 flex items-center">
+<span class="material-symbols-outlined mr-2 text-primary" data-icon="database">database</span>
+                            Storage Distribution
+                        </h3>
+<div class="space-y-4">
+<div>
+<div class="flex justify-between font-label-sm text-label-sm mb-1">
+<span class="text-on-surface-variant uppercase">Hot Storage (Active)</span>
+<span class="font-bold text-on-surface">4.2 TB</span>
+</div>
+<div class="w-full bg-surface-container-highest rounded-full h-2">
+<div class="bg-secondary h-2 rounded-full" style="width: 65%"></div>
+</div>
+</div>
+<div>
+<div class="flex justify-between font-label-sm text-label-sm mb-1">
+<span class="text-on-surface-variant uppercase">Cold Storage (Archival)</span>
+<span class="font-bold text-on-surface">12.8 TB</span>
+</div>
+<div class="w-full bg-surface-container-highest rounded-full h-2">
+<div class="bg-primary h-2 rounded-full" style="width: 40%"></div>
+</div>
+</div>
+</div>
+<div class="mt-6 pt-4 border-t border-border-subtle flex justify-between items-center">
+<span class="font-label-md text-label-md text-on-surface-variant">Total Managed Data</span>
+<span class="font-headline-md text-headline-md font-bold text-primary">17.0 TB</span>
+</div>
+</div>
+<!-- Deletion Queue -->
+<div class="bg-surface border border-border-subtle rounded-lg flex flex-col flex-1">
+<div class="px-6 py-4 border-b border-border-subtle flex justify-between items-center bg-surface-container-low/50">
+<h3 class="font-headline-md text-headline-md text-status-critical flex items-center">
+<span class="material-symbols-outlined mr-2" data-icon="delete_sweep">delete_sweep</span>
+                                Deletion Queue
+                            </h3>
+<span class="bg-status-critical text-on-error font-label-sm text-label-sm px-2 py-0.5 rounded-full font-bold">4 Pending</span>
+</div>
+<div class="p-0 flex-1 flex flex-col max-h-[400px] overflow-y-auto">
+<!-- Queue Item 1 -->
+<div class="p-4 border-b border-border-subtle hover:bg-error-container/10 transition-colors">
+<div class="flex justify-between items-start mb-2">
+<div class="font-body-md text-body-md font-bold text-on-surface">Expired User Logs (Q2 2022)</div>
+<span class="font-label-sm text-label-sm text-status-critical font-bold">Due in 2h</span>
+</div>
+<p class="font-label-md text-label-md text-on-surface-variant mb-3">Policy: 90 Days Retention Limit reached. 1.2M records identified for hard deletion.</p>
+<div class="flex space-x-2">
+<button class="flex-1 px-3 py-1.5 bg-status-critical text-on-error font-label-md text-label-md font-bold rounded hover:bg-error transition-colors flex items-center justify-center">
+<span class="material-symbols-outlined mr-1 text-[16px]">check_circle</span> Approve
+                                    </button>
+<button class="flex-1 px-3 py-1.5 bg-surface border border-border-subtle text-on-surface-variant font-label-md text-label-md font-bold rounded hover:bg-surface-container-highest transition-colors flex items-center justify-center">
+<span class="material-symbols-outlined mr-1 text-[16px]">pause</span> Hold
+                                    </button>
+</div>
+</div>
+<!-- Queue Item 2 -->
+<div class="p-4 border-b border-border-subtle hover:bg-error-container/10 transition-colors">
+<div class="flex justify-between items-start mb-2">
+<div class="font-body-md text-body-md font-bold text-on-surface">Vendor Contract Docs (Acme)</div>
+<span class="font-label-sm text-label-sm text-status-warning font-bold">Due Tomorrow</span>
+</div>
+<p class="font-label-md text-label-md text-on-surface-variant mb-3">Policy: Contract Termination + 5Y. Manual override requested by Legal.</p>
+<div class="flex space-x-2">
+<button class="flex-1 px-3 py-1.5 bg-status-critical text-on-error font-label-md text-label-md font-bold rounded hover:bg-error transition-colors flex items-center justify-center">
+<span class="material-symbols-outlined mr-1 text-[16px]">check_circle</span> Approve
+                                    </button>
+<button class="flex-1 px-3 py-1.5 bg-surface border border-border-subtle text-on-surface-variant font-label-md text-label-md font-bold rounded hover:bg-surface-container-highest transition-colors flex items-center justify-center">
+<span class="material-symbols-outlined mr-1 text-[16px]">pause</span> Hold
+                                    </button>
+</div>
+</div>
+<!-- Queue Item 3 -->
+<div class="p-4 hover:bg-error-container/10 transition-colors">
+<div class="flex justify-between items-start mb-2">
+<div class="font-body-md text-body-md font-bold text-on-surface">Marketing List (UK Region)</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Due in 3 days</span>
+</div>
+<p class="font-label-md text-label-md text-on-surface-variant mb-3">Policy: GDPR Inactivity clause triggered. 45k records.</p>
+<div class="flex space-x-2">
+<button class="flex-1 px-3 py-1.5 bg-status-critical text-on-error font-label-md text-label-md font-bold rounded hover:bg-error transition-colors flex items-center justify-center">
+<span class="material-symbols-outlined mr-1 text-[16px]">check_circle</span> Approve
+                                    </button>
+<button class="flex-1 px-3 py-1.5 bg-surface border border-border-subtle text-on-surface-variant font-label-md text-label-md font-bold rounded hover:bg-surface-container-highest transition-colors flex items-center justify-center">
+<span class="material-symbols-outlined mr-1 text-[16px]">pause</span> Hold
+                                    </button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+</div>
+</body></html>

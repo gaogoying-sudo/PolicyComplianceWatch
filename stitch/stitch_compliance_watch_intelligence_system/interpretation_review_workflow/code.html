@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Clause Interpretation Review</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "on-surface-variant": "#43474e",
+                        "on-secondary-container": "#00477f",
+                        "on-secondary-fixed": "#001c38",
+                        "tertiary-container": "#4f2e00",
+                        "secondary-fixed-dim": "#a2c9ff",
+                        "error-container": "#ffdad6",
+                        "primary-fixed": "#d6e3ff",
+                        "surface-bright": "#faf9fd",
+                        "secondary": "#1960a3",
+                        "inverse-on-surface": "#f1f0f4",
+                        "surface-variant": "#e3e2e6",
+                        "tertiary": "#321b00",
+                        "surface-dim": "#dad9dd",
+                        "secondary-fixed": "#d3e4ff",
+                        "status-critical": "#E53E3E",
+                        "on-background": "#1a1c1e",
+                        "error": "#ba1a1a",
+                        "border-subtle": "#E2E8F0",
+                        "surface-container-lowest": "#ffffff",
+                        "status-warning": "#D69E2E",
+                        "surface-container-highest": "#e3e2e6",
+                        "on-secondary": "#ffffff",
+                        "inverse-primary": "#adc7f7",
+                        "primary-fixed-dim": "#adc7f7",
+                        "tertiary-fixed": "#ffddba",
+                        "outline": "#74777f",
+                        "secondary-container": "#7db6ff",
+                        "tertiary-fixed-dim": "#f2bc82",
+                        "on-primary-container": "#86a0cd",
+                        "on-error": "#ffffff",
+                        "on-secondary-fixed-variant": "#004881",
+                        "on-error-container": "#93000a",
+                        "surface-tint": "#455f88",
+                        "on-tertiary-fixed": "#2b1700",
+                        "on-tertiary-container": "#c6955e",
+                        "primary": "#002045",
+                        "on-tertiary-fixed-variant": "#633f0f",
+                        "on-surface": "#1a1c1e",
+                        "on-tertiary": "#ffffff",
+                        "bg-app": "#F7FAFC",
+                        "background": "#faf9fd",
+                        "primary-container": "#1a365d",
+                        "surface": "#faf9fd",
+                        "surface-container": "#efedf1",
+                        "status-ai": "#805AD5",
+                        "outline-variant": "#c4c6cf",
+                        "surface-container-high": "#e9e7eb",
+                        "status-success": "#38A169",
+                        "inverse-surface": "#2f3033",
+                        "surface-container-low": "#f4f3f7",
+                        "on-primary-fixed": "#001b3c",
+                        "on-primary": "#ffffff",
+                        "on-primary-fixed-variant": "#2d476f"
+                    },
+                    borderRadius: {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                    spacing: {
+                        "margin-desktop": "32px",
+                        "header-height": "64px",
+                        "gutter": "24px",
+                        "sidebar-width": "240px",
+                        "margin-mobile": "16px"
+                    },
+                    fontFamily: {
+                        "label-sm": ["Inter"],
+                        "body-md": ["Inter"],
+                        "headline-md": ["Inter"],
+                        "headline-lg": ["Inter"],
+                        "label-md": ["Inter"]
+                    },
+                    fontSize: {
+                        "label-sm": ["11px", { lineHeight: "14px", letterSpacing: "0.02em", fontWeight: "600" }],
+                        "body-md": ["14px", { lineHeight: "20px", fontWeight: "400" }],
+                        "headline-md": ["20px", { lineHeight: "28px", fontWeight: "700" }],
+                        "headline-lg": ["24px", { lineHeight: "32px", fontWeight: "700" }],
+                        "label-md": ["12px", { lineHeight: "16px", fontWeight: "400" }]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .material-symbols-outlined[data-weight="fill"] {
+            font-variation-settings: 'FILL' 1;
+        }
+    </style>
+</head>
+<body class="bg-bg-app text-on-surface font-body-md text-body-md antialiased overflow-hidden">
+<!-- SideNavBar -->
+<nav class="fixed left-0 top-0 h-full w-[240px] bg-primary z-20 flex flex-col py-6">
+<div class="px-6 mb-8 flex items-center gap-3">
+<div class="w-8 h-8 rounded bg-primary-fixed flex items-center justify-center">
+<span class="material-symbols-outlined text-primary" data-weight="fill">policy</span>
+</div>
+<div>
+<h1 class="font-headline-md text-headline-md text-on-primary">Compliance Watch</h1>
+<p class="font-label-sm text-label-sm text-on-primary/70">Enterprise Platform</p>
+</div>
+</div>
+<ul class="flex-1 px-4 space-y-1">
+<li>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined text-[20px]">dashboard</span>
+                    Overview
+                </a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined text-[20px]">library_books</span>
+                    Source Library
+                </a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined text-[20px]">difference</span>
+                    Change Intelligence
+                </a>
+</li>
+<li>
+<!-- ACTIVE STATE -->
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-primary bg-primary-fixed-dim/20 font-bold border-l-4 border-secondary-container transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined text-[20px]" data-weight="fill">gavel</span>
+                    Standard Clauses
+                </a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined text-[20px]">menu_book</span>
+                    Knowledge Center
+                </a>
+</li>
+</ul>
+<div class="px-4 mt-auto">
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined text-[20px]">settings_suggest</span>
+                System Admin
+            </a>
+</div>
+</nav>
+<!-- TopNavBar -->
+<header class="fixed top-0 right-0 left-[240px] h-header-height bg-surface border-b border-border-subtle z-10 flex justify-between items-center px-margin-desktop">
+<nav aria-label="Breadcrumb">
+<ol class="flex items-center space-x-2 font-body-md text-body-md text-on-surface-variant">
+<li><a class="hover:text-primary cursor-pointer transition-all" href="#">Standard Clauses</a></li>
+<li><span class="material-symbols-outlined text-[16px] text-outline-variant">chevron_right</span></li>
+<li><a class="hover:text-primary cursor-pointer transition-all" href="#">Pending Reviews</a></li>
+<li><span class="material-symbols-outlined text-[16px] text-outline-variant">chevron_right</span></li>
+<li aria-current="page" class="text-primary font-bold border-b-2 border-primary pb-1">REV-2024-892</li>
+</ol>
+</nav>
+<div class="flex items-center gap-4">
+<button class="p-2 text-on-surface-variant hover:text-primary transition-all rounded-full hover:bg-surface-container">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+<button class="p-2 text-on-surface-variant hover:text-primary transition-all rounded-full hover:bg-surface-container">
+<span class="material-symbols-outlined">help_outline</span>
+</button>
+<div class="h-8 w-8 rounded-full border border-border-subtle overflow-hidden ml-2 cursor-pointer">
+<img alt="User Avatar" class="w-full h-full object-cover" data-alt="Professional corporate headshot of a female compliance officer in a modern bright office, looking confident." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAnm6h4czW730AhxeUJguWfN_9FO6VuC-khvsUsea5X9SXt4JtQ6QFppJKiXlUdOmWC_xRm-2iOCxP4HrIMW1AuYeUn4VxCTy6G57Pa1d8e5RCEBmvOuTR8eWkrQcIGFGvtm8pw-0TB5CN0yfh3F5cbSbMsm0fWvAJVy7vyAdG8qESI03BBsuNbIbWGuL262QpU2RnlJHd9T8hcKhyu-aU30coqVoofUBK1TMHCbTWXuJoV_BCFQW5OEM-8DNz27bKde1WkTVw2jA"/>
+</div>
+</div>
+</header>
+<!-- Main Canvas -->
+<main class="ml-[240px] mt-[64px] h-[calc(100vh-64px)] flex flex-col">
+<!-- Page Header Context -->
+<div class="px-margin-desktop py-6 flex justify-between items-start shrink-0">
+<div>
+<div class="flex items-center gap-3 mb-1">
+<span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-status-warning/20 text-status-warning border border-status-warning/30">Pending Approval</span>
+<span class="font-label-sm text-label-sm text-outline">Due in 2 days</span>
+</div>
+<h2 class="font-headline-lg text-headline-lg text-on-surface">Data Retention: European Addendum (Art. 5)</h2>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">Reviewing proposed modifications to clause interpretation guidelines.</p>
+</div>
+<div class="flex gap-3">
+<button class="px-4 py-2 border border-border-subtle rounded-lg text-on-surface font-label-md font-bold hover:bg-surface-container transition-colors flex items-center gap-2 bg-surface">
+<span class="material-symbols-outlined text-[18px]">more_horiz</span>
+                    Options
+                </button>
+<button class="px-4 py-2 bg-status-critical text-on-error rounded-lg font-label-md font-bold hover:opacity-90 transition-opacity flex items-center gap-2 shadow-sm">
+<span class="material-symbols-outlined text-[18px]">block</span>
+                    Reject
+                </button>
+<button class="px-4 py-2 bg-secondary text-on-secondary rounded-lg font-label-md font-bold hover:opacity-90 transition-opacity flex items-center gap-2 shadow-sm">
+<span class="material-symbols-outlined text-[18px]">check_circle</span>
+                    Approve
+                </button>
+</div>
+</div>
+<!-- Hybrid Grid Layout -->
+<div class="flex-1 px-margin-desktop pb-margin-desktop overflow-hidden flex gap-gutter">
+<!-- Left Area: Diff Viewer & Details (Occupies ~70%) -->
+<div class="flex-1 flex flex-col gap-4 overflow-hidden">
+<!-- Metadata Card -->
+<div class="bg-surface border border-border-subtle rounded-xl p-4 shrink-0 shadow-sm">
+<div class="grid grid-cols-4 gap-4">
+<div>
+<p class="font-label-sm text-label-sm text-outline uppercase tracking-wider mb-1">Target Clause</p>
+<p class="font-body-md text-body-md text-on-surface font-semibold">C-4.2.1</p>
+</div>
+<div>
+<p class="font-label-sm text-label-sm text-outline uppercase tracking-wider mb-1">Jurisdiction</p>
+<p class="font-body-md text-body-md text-on-surface">EU / GDPR</p>
+</div>
+<div>
+<p class="font-label-sm text-label-sm text-outline uppercase tracking-wider mb-1">Proposed By</p>
+<p class="font-body-md text-body-md text-on-surface">Legal Ops Team</p>
+</div>
+<div>
+<p class="font-label-sm text-label-sm text-outline uppercase tracking-wider mb-1">Impact Risk</p>
+<p class="font-body-md text-body-md text-status-warning font-semibold flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px]">warning</span> Moderate
+                            </p>
+</div>
+</div>
+</div>
+<!-- Split Diff Viewer -->
+<div class="bg-surface border border-border-subtle rounded-xl flex flex-col flex-1 overflow-hidden shadow-sm">
+<div class="flex border-b border-border-subtle bg-surface-container-low shrink-0">
+<div class="w-1/2 p-3 border-r border-border-subtle flex items-center gap-2">
+<span class="font-label-md text-label-md font-bold text-on-surface-variant">Current Published (v2.1)</span>
+<span class="px-2 py-0.5 rounded bg-surface-variant text-on-surface-variant font-label-sm text-label-sm">Active</span>
+</div>
+<div class="w-1/2 p-3 flex items-center gap-2">
+<span class="font-label-md text-label-md font-bold text-secondary">Draft Proposed (v2.2)</span>
+<span class="px-2 py-0.5 rounded bg-primary-fixed text-on-primary-fixed-variant font-label-sm text-label-sm">Under Review</span>
+</div>
+</div>
+<div class="flex flex-1 overflow-y-auto">
+<!-- Left Pane (Original) -->
+<div class="w-1/2 p-6 border-r border-border-subtle font-body-md text-body-md leading-relaxed text-on-surface-variant">
+<p class="mb-4">
+                                Personal data must be kept in a form which permits identification of data subjects for no longer than is necessary for the purposes for which the personal data are processed.
+                            </p>
+<p class="mb-4 p-2 bg-error-container/30 rounded border border-error-container">
+<span class="bg-error-container text-on-error-container line-through px-1 rounded">Data may be stored for longer periods insofar as the personal data will be processed solely for archiving purposes in the public interest, scientific or historical research purposes or statistical purposes.</span>
+</p>
+<p>
+                                Standard retention periods are defined in Annex B. Exceptions require written approval from the DPO.
+                            </p>
+</div>
+<!-- Right Pane (Proposed) -->
+<div class="w-1/2 p-6 font-body-md text-body-md leading-relaxed text-on-surface">
+<p class="mb-4">
+                                Personal data must be kept in a form which permits identification of data subjects for no longer than is necessary for the purposes for which the personal data are processed.
+                            </p>
+<p class="mb-4 p-2 bg-status-success/10 rounded border border-status-success/30">
+<span class="text-status-success font-semibold px-1 rounded">Data may be stored for longer periods only under strict conditions defined by Article 89(1), specifically when processed solely for archiving purposes in the public interest, scientific or historical research purposes or statistical purposes, subject to implementation of the appropriate technical and organisational measures required by the GDPR in order to safeguard the rights and freedoms of the data subject.</span>
+</p>
+<p>
+                                Standard retention periods are defined in Annex B. Exceptions require written approval from the DPO <span class="text-status-success font-semibold bg-status-success/10 px-1 rounded">and subsequent logging in the central registry</span>.
+                            </p>
+</div>
+</div>
+</div>
+</div>
+<!-- Right Area: Audit & Commentary Drawer (Occupies ~30%) -->
+<div class="w-[360px] bg-surface border border-border-subtle rounded-xl shadow-sm flex flex-col overflow-hidden shrink-0">
+<div class="p-4 border-b border-border-subtle bg-surface-container-lowest shrink-0 flex items-center justify-between">
+<h3 class="font-headline-md text-[16px] font-bold text-on-surface flex items-center gap-2">
+<span class="material-symbols-outlined text-[20px] text-primary">history</span>
+                        Audit &amp; Commentary
+                    </h3>
+</div>
+<div class="flex-1 overflow-y-auto p-4 space-y-6">
+<!-- Audit Item -->
+<div class="flex gap-3">
+<div class="shrink-0 w-8 h-8 rounded-full overflow-hidden border border-border-subtle mt-1">
+<img alt="User Avatar" class="w-full h-full object-cover" data-alt="Close up professional headshot of an older male legal counsel in a grey suit, brightly lit office environment." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBB6A_ZAe8MpFI-UwyKcruKirikYYESF04LL30FR3RKmdvnVHRJdRtOausG4GvB3QUjDgB8WGH9Ceqaj-Ff_xDhMU2ZPF1R1pQmhljObC-eQOIfyWcdtanVDeX7cqb7R2Wt5vzmTpT8o_WKJ4AjrDrZxsKU_a4MlS0AFWVIvprAoB5jwcXuks00syKSGjSKuonul1vC9zGskKeWybdbW0gqjqyeJ_N_io-9TL4vhKhyNMM3fmh7SgzBp7jn7y-4SXQ3odPCKMF6vg"/>
+</div>
+<div>
+<div class="bg-surface-container-low p-3 rounded-lg border border-border-subtle">
+<div class="flex justify-between items-start mb-1">
+<span class="font-label-md text-label-md font-bold text-on-surface">Marcus Vance</span>
+<span class="font-label-sm text-label-sm text-outline">Oct 12, 10:45 AM</span>
+</div>
+<p class="font-body-md text-[13px] text-on-surface-variant">
+                                    I've updated the wording to explicitly reference Article 89(1) safeguards as requested by the external audit finding (Report 24-B).
+                                </p>
+</div>
+<span class="inline-block mt-1 font-label-sm text-label-sm text-secondary bg-secondary-fixed/50 px-2 py-0.5 rounded">Draft Created</span>
+</div>
+</div>
+<!-- Audit Item -->
+<div class="flex gap-3">
+<div class="shrink-0 w-8 h-8 rounded-full bg-surface-container-high flex items-center justify-center border border-border-subtle mt-1">
+<span class="material-symbols-outlined text-[16px] text-outline">robot_2</span>
+</div>
+<div>
+<div class="bg-surface-bright p-3 rounded-lg border border-status-ai/30 shadow-[0_0_8px_rgba(128,90,213,0.1)] relative">
+<div class="absolute -left-[5px] top-4 w-2 h-2 bg-status-ai rounded-full"></div>
+<div class="flex justify-between items-start mb-1">
+<span class="font-label-md text-label-md font-bold text-status-ai">Compliance AI Check</span>
+<span class="font-label-sm text-label-sm text-outline">Oct 12, 10:46 AM</span>
+</div>
+<p class="font-body-md text-[13px] text-on-surface-variant">
+                                    Automated check passed. The proposed text aligns with recent supervisory authority guidelines regarding archiving exceptions.
+                                </p>
+</div>
+</div>
+</div>
+<!-- Audit Item -->
+<div class="flex gap-3">
+<div class="shrink-0 w-8 h-8 rounded-full overflow-hidden border border-border-subtle mt-1">
+<img alt="User Avatar" class="w-full h-full object-cover" data-alt="Corporate profile photo of a young female auditor with glasses, focused expression, modern background." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDU3qptp3EvhV3NfuHDcyWUUnh9EX7ya_9uxTEXp7J0lsRUfrWc8oKtkpT1aeZj6ZTSxph527V4ynyOEe1ykFcfYPOAhJtT27fdylFRnGpVCypueXxn7ySx8MNq9Xwj-QRmg6F9h_nPG9aGYJg1CoW-rZzzZXJyOcjggts-eKAQtw4vtgiDxgsXVh5J2a0sp6zKIKBCU7UvJWY63zQu98YN98erBzPovErkCanyLeMdjfieyPkrHAuN7yEFTGXqan7cZyqyZOaV2Q"/>
+</div>
+<div>
+<div class="bg-surface-container-low p-3 rounded-lg border border-border-subtle">
+<div class="flex justify-between items-start mb-1">
+<span class="font-label-md text-label-md font-bold text-on-surface">Sarah Jenkins</span>
+<span class="font-label-sm text-label-sm text-outline">Oct 13, 09:15 AM</span>
+</div>
+<p class="font-body-md text-[13px] text-on-surface-variant">
+                                    Looks solid. Forwarding to the final approval queue for the compliance manager review.
+                                </p>
+</div>
+<span class="inline-block mt-1 font-label-sm text-label-sm text-status-warning bg-status-warning/10 px-2 py-0.5 rounded border border-status-warning/20">Review Requested</span>
+</div>
+</div>
+</div>
+<div class="p-4 border-t border-border-subtle bg-surface-container-lowest shrink-0">
+<label class="sr-only" for="commentary">Add commentary</label>
+<textarea class="w-full border border-border-subtle rounded-lg p-3 font-body-md text-body-md focus:outline-none focus:ring-2 focus:ring-secondary focus:border-secondary transition-all resize-none bg-surface" id="commentary" placeholder="Add a note or required change..." rows="3"></textarea>
+<div class="flex justify-end mt-2">
+<button class="px-3 py-1.5 bg-surface-container hover:bg-surface-container-high text-on-surface-variant rounded-md font-label-md font-semibold transition-colors border border-border-subtle">
+                            Post Comment
+                        </button>
+</div>
+</div>
+</div>
+</div>
+</main>
+</body></html>

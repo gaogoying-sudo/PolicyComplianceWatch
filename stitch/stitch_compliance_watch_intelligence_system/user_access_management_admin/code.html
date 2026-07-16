@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Compliance Watch - System Admin - User Access Management</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "surface-container-high": "#e9e7eb",
+                      "on-primary": "#ffffff",
+                      "on-secondary-container": "#00477f",
+                      "surface-tint": "#455f88",
+                      "primary": "#002045",
+                      "secondary-fixed-dim": "#a2c9ff",
+                      "on-primary-container": "#86a0cd",
+                      "surface-bright": "#faf9fd",
+                      "surface": "#faf9fd",
+                      "secondary-container": "#7db6ff",
+                      "secondary": "#1960a3",
+                      "on-error": "#ffffff",
+                      "status-success": "#38A169",
+                      "outline-variant": "#c4c6cf",
+                      "surface-dim": "#dad9dd",
+                      "on-primary-fixed-variant": "#2d476f",
+                      "outline": "#74777f",
+                      "tertiary-container": "#4f2e00",
+                      "on-tertiary": "#ffffff",
+                      "on-primary-fixed": "#001b3c",
+                      "surface-container-highest": "#e3e2e6",
+                      "border-subtle": "#E2E8F0",
+                      "on-tertiary-fixed": "#2b1700",
+                      "on-secondary-fixed-variant": "#004881",
+                      "tertiary": "#321b00",
+                      "secondary-fixed": "#d3e4ff",
+                      "on-error-container": "#93000a",
+                      "tertiary-fixed-dim": "#f2bc82",
+                      "primary-fixed-dim": "#adc7f7",
+                      "primary-fixed": "#d6e3ff",
+                      "on-background": "#1a1c1e",
+                      "primary-container": "#1a365d",
+                      "status-warning": "#D69E2E",
+                      "on-tertiary-container": "#c6955e",
+                      "status-critical": "#E53E3E",
+                      "inverse-on-surface": "#f1f0f4",
+                      "on-secondary-fixed": "#001c38",
+                      "on-secondary": "#ffffff",
+                      "on-tertiary-fixed-variant": "#633f0f",
+                      "inverse-primary": "#adc7f7",
+                      "error-container": "#ffdad6",
+                      "status-ai": "#805AD5",
+                      "surface-variant": "#e3e2e6",
+                      "inverse-surface": "#2f3033",
+                      "bg-app": "#F7FAFC",
+                      "surface-container": "#efedf1",
+                      "surface-container-low": "#f4f3f7",
+                      "background": "#faf9fd",
+                      "tertiary-fixed": "#ffddba",
+                      "surface-container-lowest": "#ffffff",
+                      "error": "#ba1a1a",
+                      "on-surface-variant": "#43474e",
+                      "on-surface": "#1a1c1e"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.125rem",
+                      "lg": "0.25rem",
+                      "xl": "0.5rem",
+                      "full": "0.75rem"
+              },
+              "spacing": {
+                      "header-height": "64px",
+                      "margin-mobile": "16px",
+                      "gutter": "24px",
+                      "sidebar-width": "240px",
+                      "margin-desktop": "32px"
+              },
+              "fontFamily": {
+                      "headline-md": ["Inter"],
+                      "headline-lg": ["Inter"],
+                      "label-sm": ["Inter"],
+                      "label-md": ["Inter"],
+                      "body-md": ["Inter"]
+              },
+              "fontSize": {
+                      "headline-md": ["20px", {"lineHeight": "28px", "fontWeight": "700"}],
+                      "headline-lg": ["24px", {"lineHeight": "32px", "fontWeight": "700"}],
+                      "label-sm": ["11px", {"lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600"}],
+                      "label-md": ["12px", {"lineHeight": "16px", "fontWeight": "400"}],
+                      "body-md": ["14px", {"lineHeight": "20px", "fontWeight": "400"}]
+              }
+            },
+          },
+        }
+    </script>
+<style>
+        body { background-color: #F7FAFC; } /* bg-app fallback */
+        .hide-scroll::-webkit-scrollbar { display: none; }
+        .hide-scroll { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="bg-bg-app text-on-surface antialiased flex h-screen overflow-hidden">
+<!-- SideNavBar -->
+<nav class="fixed left-0 top-0 h-full w-[240px] bg-primary flex flex-col h-full py-6 z-20">
+<div class="px-6 mb-8 flex items-center gap-3">
+<div class="w-8 h-8 rounded bg-on-primary flex items-center justify-center text-primary font-bold">CW</div>
+<div>
+<h1 class="font-headline-md text-headline-md font-bold text-on-primary">Compliance Watch</h1>
+<p class="font-label-sm text-label-sm text-on-primary/70">Enterprise Platform</p>
+</div>
+</div>
+<div class="flex-1 overflow-y-auto hide-scroll flex flex-col gap-1 px-3">
+<a class="flex items-center gap-3 px-4 py-3 rounded-lg text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined">dashboard</span>
+<span>Overview</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 rounded-lg text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined">library_books</span>
+<span>Source Library</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 rounded-lg text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined">difference</span>
+<span>Change Intelligence</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 rounded-lg text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined">gavel</span>
+<span>Standard Clauses</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 rounded-lg text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined">menu_book</span>
+<span>Knowledge Center</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 rounded-lg text-on-primary bg-primary-fixed-dim/20 font-bold border-l-4 border-secondary-container transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined">settings_suggest</span>
+<span>System Admin</span>
+</a>
+</div>
+</nav>
+<!-- Main Content Wrapper -->
+<div class="flex-1 ml-[240px] flex flex-col h-full overflow-hidden relative z-10">
+<!-- TopNavBar -->
+<header class="fixed top-0 right-0 left-[240px] h-header-height bg-surface border-b border-border-subtle flex justify-between items-center px-margin-desktop h-full w-full z-10">
+<div class="flex items-center gap-2">
+<nav class="flex items-center gap-2 font-body-md text-body-md text-on-surface-variant">
+<a class="hover:text-primary transition-all" href="#">System Admin</a>
+<span class="material-symbols-outlined text-[16px]">chevron_right</span>
+<span class="text-primary font-bold border-b-2 border-primary pb-1">User Access Management</span>
+</nav>
+</div>
+<div class="flex items-center gap-4">
+<div class="relative w-64">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]">search</span>
+<input class="w-full h-9 pl-10 pr-4 bg-surface-container rounded-DEFAULT border border-transparent focus:border-secondary focus:ring-1 focus:ring-secondary text-body-md font-body-md text-on-surface placeholder:text-on-surface-variant transition-all outline-none" placeholder="Search resources..." type="text"/>
+</div>
+<button class="w-10 h-10 flex items-center justify-center rounded-full hover:bg-surface-container-high transition-colors text-on-surface-variant hover:text-primary cursor-pointer transition-all">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+<button class="w-10 h-10 flex items-center justify-center rounded-full hover:bg-surface-container-high transition-colors text-on-surface-variant hover:text-primary cursor-pointer transition-all">
+<span class="material-symbols-outlined">help_outline</span>
+</button>
+<div class="w-8 h-8 rounded-full overflow-hidden border border-border-subtle ml-2 cursor-pointer transition-all">
+<img alt="User Avatar" class="w-full h-full object-cover" data-alt="A professional headshot of a corporate user, neutral expression, well-lit, studio lighting, against a solid light grey background, wearing business casual attire. High quality, crisp focus." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAHX4r2GqHKDpqAdWoGosH-Syhyqz6Xj3grapxf9GP05Y23BmpaGkgsg2gMazAXwMQUxldxZrpWdIDq0HhA-3SoTFw1sk2_OVjhvgUoouJuRDrid72oPEfEcxmqd6oSVfby_4mvH9JDjw_E_tBrbRyWtJJ2zHFXxcKk6A_V66po_Ow1QwHyQItwyORUGPOh2-7DEbZ42x1OOKYlg9oHhWF_p91cUFqRJ6-_H2QzfuChND9WCLXjgz5T2r_xZW4zwzRL02ch0K8N6g"/>
+</div>
+</div>
+</header>
+<!-- Canvas -->
+<main class="flex-1 mt-header-height overflow-y-auto p-gutter hide-scroll">
+<div class="max-w-7xl mx-auto flex flex-col gap-6">
+<!-- Page Header & Actions -->
+<div class="flex justify-between items-end">
+<div>
+<h2 class="font-headline-lg text-headline-lg text-on-surface mb-1">User Access Management</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">Manage platform access, roles, and jurisdictional assignments.</p>
+</div>
+<div class="flex gap-3">
+<button class="h-10 px-4 flex items-center gap-2 rounded-DEFAULT border border-border-subtle bg-surface text-primary font-label-md text-label-md hover:bg-surface-container-low transition-colors">
+<span class="material-symbols-outlined text-[18px]">download</span>
+                            Export Roster
+                        </button>
+<button class="h-10 px-4 flex items-center gap-2 rounded-DEFAULT bg-secondary text-on-primary font-label-md text-label-md hover:bg-primary transition-colors shadow-sm">
+<span class="material-symbols-outlined text-[18px]">person_add</span>
+                            Invite New User
+                        </button>
+</div>
+</div>
+<!-- Filters & Search Bar for Table -->
+<div class="bg-surface border border-border-subtle rounded-lg p-4 flex gap-4 items-center justify-between shadow-sm">
+<div class="relative w-96">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]">search</span>
+<input class="w-full h-10 pl-10 pr-4 bg-surface rounded-DEFAULT border border-border-subtle focus:border-secondary focus:ring-1 focus:ring-secondary text-body-md font-body-md text-on-surface placeholder:text-on-surface-variant transition-all outline-none" placeholder="Search by name, email, or jurisdiction..." type="text"/>
+</div>
+<div class="flex gap-3">
+<select class="h-10 pl-3 pr-8 rounded-DEFAULT border border-border-subtle bg-surface text-on-surface font-body-md text-body-md focus:border-secondary focus:ring-1 focus:ring-secondary outline-none">
+<option value="">All Roles</option>
+<option value="admin">Admin</option>
+<option value="analyst">Analyst</option>
+<option value="reviewer">Reviewer</option>
+<option value="readonly">Read-only</option>
+</select>
+<select class="h-10 pl-3 pr-8 rounded-DEFAULT border border-border-subtle bg-surface text-on-surface font-body-md text-body-md focus:border-secondary focus:ring-1 focus:ring-secondary outline-none">
+<option value="">All Jurisdictions</option>
+<option value="na">North America</option>
+<option value="eu">Europe</option>
+<option value="apac">APAC</option>
+</select>
+</div>
+</div>
+<!-- Data Table -->
+<div class="bg-surface border border-border-subtle rounded-lg shadow-sm overflow-hidden">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container-low border-b border-border-subtle text-on-surface-variant font-label-sm text-label-sm uppercase tracking-wider">
+<th class="py-3 px-4 font-semibold">User</th>
+<th class="py-3 px-4 font-semibold">Role</th>
+<th class="py-3 px-4 font-semibold">Jurisdictions</th>
+<th class="py-3 px-4 font-semibold">Status</th>
+<th class="py-3 px-4 font-semibold">Last Login</th>
+<th class="py-3 px-4 font-semibold text-right">Actions</th>
+</tr>
+</thead>
+<tbody class="font-body-md text-body-md text-on-surface divide-y divide-border-subtle">
+<!-- Row 1 -->
+<tr class="hover:bg-surface-container-lowest transition-colors group cursor-pointer">
+<td class="py-3 px-4">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-full bg-secondary-fixed text-primary-container flex items-center justify-center font-bold text-label-sm">JS</div>
+<div>
+<div class="font-semibold text-primary">Jane Smith</div>
+<div class="text-on-surface-variant font-label-md text-label-md">jane.smith@enterprise.com</div>
+</div>
+</div>
+</td>
+<td class="py-3 px-4">
+<span class="inline-flex items-center px-2 py-1 rounded bg-primary-container text-on-primary-container font-label-sm text-label-sm">Admin</span>
+</td>
+<td class="py-3 px-4">
+<div class="flex flex-wrap gap-1">
+<span class="px-2 py-0.5 rounded border border-border-subtle text-on-surface-variant font-label-sm text-label-sm">Global</span>
+</div>
+</td>
+<td class="py-3 px-4">
+<span class="flex items-center gap-1.5 text-status-success font-label-md text-label-md">
+<div class="w-1.5 h-1.5 rounded-full bg-status-success"></div> Active
+                                    </span>
+</td>
+<td class="py-3 px-4 text-on-surface-variant font-label-md text-label-md">Today, 09:41 AM</td>
+<td class="py-3 px-4 text-right">
+<button class="p-1 rounded text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors">
+<span class="material-symbols-outlined text-[20px]">more_vert</span>
+</button>
+</td>
+</tr>
+<!-- Row 2 -->
+<tr class="hover:bg-surface-container-lowest transition-colors group cursor-pointer">
+<td class="py-3 px-4">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-full bg-tertiary-fixed text-on-tertiary-fixed flex items-center justify-center font-bold text-label-sm">MR</div>
+<div>
+<div class="font-semibold text-primary">Michael Rodriguez</div>
+<div class="text-on-surface-variant font-label-md text-label-md">m.rodriguez@enterprise.com</div>
+</div>
+</div>
+</td>
+<td class="py-3 px-4">
+<span class="inline-flex items-center px-2 py-1 rounded bg-surface-container-high text-on-surface font-label-sm text-label-sm">Analyst</span>
+</td>
+<td class="py-3 px-4">
+<div class="flex flex-wrap gap-1">
+<span class="px-2 py-0.5 rounded border border-border-subtle text-on-surface-variant font-label-sm text-label-sm">North America</span>
+<span class="px-2 py-0.5 rounded border border-border-subtle text-on-surface-variant font-label-sm text-label-sm">LATAM</span>
+</div>
+</td>
+<td class="py-3 px-4">
+<span class="flex items-center gap-1.5 text-status-success font-label-md text-label-md">
+<div class="w-1.5 h-1.5 rounded-full bg-status-success"></div> Active
+                                    </span>
+</td>
+<td class="py-3 px-4 text-on-surface-variant font-label-md text-label-md">Yesterday, 14:22 PM</td>
+<td class="py-3 px-4 text-right">
+<button class="p-1 rounded text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors">
+<span class="material-symbols-outlined text-[20px]">more_vert</span>
+</button>
+</td>
+</tr>
+<!-- Row 3 -->
+<tr class="hover:bg-surface-container-lowest transition-colors group cursor-pointer">
+<td class="py-3 px-4">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-full bg-error-container text-on-error-container flex items-center justify-center font-bold text-label-sm">AK</div>
+<div>
+<div class="font-semibold text-primary">Aisha Khan</div>
+<div class="text-on-surface-variant font-label-md text-label-md">a.khan@enterprise.com</div>
+</div>
+</div>
+</td>
+<td class="py-3 px-4">
+<span class="inline-flex items-center px-2 py-1 rounded bg-surface-container-high text-on-surface font-label-sm text-label-sm">Reviewer</span>
+</td>
+<td class="py-3 px-4">
+<div class="flex flex-wrap gap-1">
+<span class="px-2 py-0.5 rounded border border-border-subtle text-on-surface-variant font-label-sm text-label-sm">EMEA</span>
+</div>
+</td>
+<td class="py-3 px-4">
+<span class="flex items-center gap-1.5 text-status-warning font-label-md text-label-md">
+<div class="w-1.5 h-1.5 rounded-full bg-status-warning"></div> Pending Setup
+                                    </span>
+</td>
+<td class="py-3 px-4 text-on-surface-variant font-label-md text-label-md">Never</td>
+<td class="py-3 px-4 text-right">
+<button class="p-1 rounded text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors">
+<span class="material-symbols-outlined text-[20px]">more_vert</span>
+</button>
+</td>
+</tr>
+<!-- Row 4 -->
+<tr class="hover:bg-surface-container-lowest transition-colors group cursor-pointer">
+<td class="py-3 px-4">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-full bg-surface-variant text-on-surface-variant flex items-center justify-center font-bold text-label-sm">DL</div>
+<div>
+<div class="font-semibold text-primary">David Lee</div>
+<div class="text-on-surface-variant font-label-md text-label-md">d.lee@audit-partner.com</div>
+</div>
+</div>
+</td>
+<td class="py-3 px-4">
+<span class="inline-flex items-center px-2 py-1 rounded bg-surface-container-high text-on-surface font-label-sm text-label-sm flex gap-1">
+<span class="material-symbols-outlined text-[14px]">visibility</span> Read-only
+                                    </span>
+</td>
+<td class="py-3 px-4">
+<div class="flex flex-wrap gap-1">
+<span class="px-2 py-0.5 rounded border border-border-subtle text-on-surface-variant font-label-sm text-label-sm">APAC</span>
+</div>
+</td>
+<td class="py-3 px-4">
+<span class="flex items-center gap-1.5 text-on-surface-variant font-label-md text-label-md">
+<div class="w-1.5 h-1.5 rounded-full bg-outline"></div> Inactive
+                                    </span>
+</td>
+<td class="py-3 px-4 text-on-surface-variant font-label-md text-label-md">Oct 12, 2023</td>
+<td class="py-3 px-4 text-right">
+<button class="p-1 rounded text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors">
+<span class="material-symbols-outlined text-[20px]">more_vert</span>
+</button>
+</td>
+</tr>
+</tbody>
+</table>
+<!-- Pagination -->
+<div class="border-t border-border-subtle px-4 py-3 flex items-center justify-between bg-surface-container-lowest">
+<div class="text-label-md font-label-md text-on-surface-variant">
+                            Showing 1 to 4 of 24 users
+                        </div>
+<div class="flex gap-1">
+<button class="w-8 h-8 flex items-center justify-center rounded border border-border-subtle text-outline disabled:opacity-50" disabled="">
+<span class="material-symbols-outlined text-[18px]">chevron_left</span>
+</button>
+<button class="w-8 h-8 flex items-center justify-center rounded bg-primary-container text-on-primary-container font-label-md">1</button>
+<button class="w-8 h-8 flex items-center justify-center rounded hover:bg-surface-container text-on-surface font-label-md">2</button>
+<button class="w-8 h-8 flex items-center justify-center rounded hover:bg-surface-container text-on-surface font-label-md">3</button>
+<button class="w-8 h-8 flex items-center justify-center rounded border border-border-subtle text-on-surface hover:bg-surface-container">
+<span class="material-symbols-outlined text-[18px]">chevron_right</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+</main>
+</div>
+</body></html>

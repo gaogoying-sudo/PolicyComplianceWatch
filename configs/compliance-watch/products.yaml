@@ -1,0 +1,6 @@
+schema_version: compliance-watch-products/v1
+config_version: 1
+updated_at: 2026-07-15
+updated_by: codex
+change_reason: "等待有证据的产品主数据确认"
+products: []

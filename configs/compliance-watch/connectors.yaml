@@ -1,0 +1,29 @@
+schema_version: compliance-watch-connectors/v1
+config_version: 1
+updated_at: 2026-07-15
+updated_by: codex
+change_reason: "首个只读知识联邦切片"
+
+work_management:
+  enabled: true
+  mode: read_only
+
+obsidian:
+  enabled: true
+  mode: read_only
+
+knowledge_hub:
+  enabled: true
+  mode: read_only
+  reuse_existing_index: true
+
+local_files:
+  enabled: true
+  mode: read_only
+  roots:
+    - /Users/kaf/Projects/GPTcodexProject/不停-认证工作管理2/docs
+    - /Users/kaf/Downloads
+  exclude:
+    - data/private
+    - reports/private
+    - .git

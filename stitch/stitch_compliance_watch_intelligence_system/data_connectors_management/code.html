@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Compliance Watch - Data Connectors</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "on-surface-variant": "#43474e",
+                        "on-secondary-container": "#00477f",
+                        "on-secondary-fixed": "#001c38",
+                        "tertiary-container": "#4f2e00",
+                        "secondary-fixed-dim": "#a2c9ff",
+                        "error-container": "#ffdad6",
+                        "primary-fixed": "#d6e3ff",
+                        "surface-bright": "#faf9fd",
+                        "secondary": "#1960a3",
+                        "inverse-on-surface": "#f1f0f4",
+                        "surface-variant": "#e3e2e6",
+                        "tertiary": "#321b00",
+                        "surface-dim": "#dad9dd",
+                        "secondary-fixed": "#d3e4ff",
+                        "status-critical": "#E53E3E",
+                        "on-background": "#1a1c1e",
+                        "error": "#ba1a1a",
+                        "border-subtle": "#E2E8F0",
+                        "surface-container-lowest": "#ffffff",
+                        "status-warning": "#D69E2E",
+                        "surface-container-highest": "#e3e2e6",
+                        "on-secondary": "#ffffff",
+                        "inverse-primary": "#adc7f7",
+                        "primary-fixed-dim": "#adc7f7",
+                        "tertiary-fixed": "#ffddba",
+                        "outline": "#74777f",
+                        "secondary-container": "#7db6ff",
+                        "tertiary-fixed-dim": "#f2bc82",
+                        "on-primary-container": "#86a0cd",
+                        "on-error": "#ffffff",
+                        "on-secondary-fixed-variant": "#004881",
+                        "on-error-container": "#93000a",
+                        "surface-tint": "#455f88",
+                        "on-tertiary-fixed": "#2b1700",
+                        "on-tertiary-container": "#c6955e",
+                        "primary": "#002045",
+                        "on-tertiary-fixed-variant": "#633f0f",
+                        "on-surface": "#1a1c1e",
+                        "on-tertiary": "#ffffff",
+                        "bg-app": "#F7FAFC",
+                        "background": "#faf9fd",
+                        "primary-container": "#1a365d",
+                        "surface": "#faf9fd",
+                        "surface-container": "#efedf1",
+                        "status-ai": "#805AD5",
+                        "outline-variant": "#c4c6cf",
+                        "surface-container-low": "#f4f3f7",
+                        "on-primary-fixed": "#001b3c",
+                        "on-primary": "#ffffff",
+                        "on-primary-fixed-variant": "#2d476f"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                    "spacing": {
+                        "margin-desktop": "32px",
+                        "header-height": "64px",
+                        "gutter": "24px",
+                        "sidebar-width": "240px",
+                        "margin-mobile": "16px"
+                    },
+                    "fontFamily": {
+                        "label-sm": ["Inter", "sans-serif"],
+                        "body-md": ["Inter", "sans-serif"],
+                        "headline-md": ["Inter", "sans-serif"],
+                        "headline-lg": ["Inter", "sans-serif"],
+                        "label-md": ["Inter", "sans-serif"]
+                    },
+                    "fontSize": {
+                        "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+                        "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+                        "headline-md": ["20px", { "lineHeight": "28px", "fontWeight": "700" }],
+                        "headline-lg": ["24px", { "lineHeight": "32px", "fontWeight": "700" }],
+                        "label-md": ["12px", { "lineHeight": "16px", "fontWeight": "400" }]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        body { font-family: 'Inter', sans-serif; }
+        .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+        .icon-fill { font-variation-settings: 'FILL' 1; }
+
+        /* Custom scrollbar for data density */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #E2E8F0; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #c4c6cf; }
+    </style>
+</head>
+<body class="bg-bg-app text-on-surface min-h-screen">
+<!-- SideNavBar (Shared Component) -->
+<nav class="fixed left-0 top-0 h-full w-[240px] bg-primary dark:bg-primary-container flex flex-col h-full py-6 z-20">
+<div class="px-6 mb-8 flex items-center gap-3">
+<div class="w-8 h-8 rounded bg-on-primary/10 flex items-center justify-center">
+<span class="material-symbols-outlined text-on-primary icon-fill text-[20px]">shield</span>
+</div>
+<div>
+<h1 class="font-headline-md text-headline-md font-bold text-on-primary leading-tight tracking-tight">Compliance Watch</h1>
+<p class="font-label-sm text-label-sm text-on-primary/70 uppercase tracking-wider mt-0.5">Enterprise Platform</p>
+</div>
+</div>
+<ul class="flex-1 flex flex-col gap-1 px-3">
+<!-- Inactive Nav Items -->
+<li>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined text-[20px]">dashboard</span>
+                    Overview
+                </a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined text-[20px]">library_books</span>
+                    Source Library
+                </a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined text-[20px]">difference</span>
+                    Change Intelligence
+                </a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined text-[20px]">gavel</span>
+                    Standard Clauses
+                </a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined text-[20px]">menu_book</span>
+                    Knowledge Center
+                </a>
+</li>
+<!-- Active Nav Item (System Admin maps to Connector Management) -->
+<li class="mt-4 pt-4 border-t border-on-primary/10">
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-r-lg text-on-primary bg-primary-fixed-dim/20 font-bold border-l-4 border-secondary-container transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined text-[20px] icon-fill text-secondary-container">settings_suggest</span>
+<span class="font-label-md">System Admin</span>
+</a>
+</li>
+</ul>
+</nav>
+<!-- TopNavBar (Shared Component) -->
+<header class="fixed top-0 right-0 left-[240px] h-header-height bg-surface dark:bg-surface-container-lowest border-b border-border-subtle dark:border-outline-variant flex justify-between items-center px-margin-desktop w-[calc(100%-240px)] z-10">
+<!-- Search & Breadcrumbs Container -->
+<div class="flex items-center gap-6 flex-1">
+<!-- Search Bar (on_left as per JSON) -->
+<div class="relative w-64 group">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[18px]">search</span>
+<input class="w-full pl-10 pr-4 py-1.5 bg-surface-container-low border border-border-subtle rounded text-body-md text-on-surface focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary/20 transition-all placeholder:text-on-surface-variant/50" placeholder="Search resources..." type="text"/>
+</div>
+<!-- Breadcrumbs -->
+<nav class="flex items-center gap-2 font-body-md text-body-md">
+<a class="text-on-surface-variant hover:text-primary dark:hover:text-on-primary-container cursor-pointer transition-all" href="#">System Admin</a>
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant">chevron_right</span>
+<span class="text-primary font-bold border-b-2 border-primary pb-1">Data Connectors</span>
+</nav>
+</div>
+<!-- Trailing Actions -->
+<div class="flex items-center gap-4">
+<button class="w-8 h-8 flex items-center justify-center rounded-full hover:bg-surface-container-highest transition-colors text-on-surface-variant hover:text-primary cursor-pointer transition-all">
+<span class="material-symbols-outlined text-[20px]">notifications</span>
+</button>
+<button class="w-8 h-8 flex items-center justify-center rounded-full hover:bg-surface-container-highest transition-colors text-on-surface-variant hover:text-primary cursor-pointer transition-all">
+<span class="material-symbols-outlined text-[20px]">help_outline</span>
+</button>
+<div class="w-px h-6 bg-border-subtle mx-2"></div>
+<div class="w-8 h-8 rounded-full bg-primary-container text-on-primary flex items-center justify-center font-label-sm uppercase cursor-pointer shadow-sm border border-border-subtle overflow-hidden">
+<img alt="User Avatar" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCtBDmK8glM3LMtf6_iSbXa9b09FejHhnG9rll3--9G6HhiCdjFgEmAGeR_uHrBFSSvdkwcUTc6Kgz1zOVuKg9FW5QIFKI4mhJLkxAh1OG8mhyWy62p7kxSuWNj3--rwvBuP2YWu0FN9p6ZJoh7pslMKK8GPl9yidde65nY49JRyrcrCKLqnzPcHkXWDIl9ClizOWvY56PsFFmekDJqFoXV7O_YrmGgKsaz8aq5LwJawVKtlezfpU66wre1ajWIKLi_6PKj7ENS4A"/>
+</div>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="ml-[240px] pt-[64px] min-h-screen">
+<div class="p-margin-desktop max-w-7xl mx-auto space-y-8">
+<!-- Page Header -->
+<div class="flex justify-between items-end border-b border-border-subtle pb-6">
+<div>
+<h2 class="font-headline-lg text-headline-lg text-on-surface mb-2">External Data Connectors</h2>
+<p class="font-body-md text-body-md text-on-surface-variant max-w-2xl">Manage integrations with third-party systems. Ensure accurate access controls and monitor synchronization health for evidentiary data pipelines.</p>
+</div>
+<div class="flex gap-3">
+<button class="px-4 py-2 border border-border-subtle rounded bg-surface-container-lowest text-on-surface font-label-md text-label-md hover:bg-surface-container-low transition-colors flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px]">sync</span>
+                        Sync All Now
+                    </button>
+<button class="px-4 py-2 bg-secondary text-on-secondary rounded font-label-md text-label-md hover:bg-on-secondary-fixed transition-colors flex items-center gap-2 shadow-sm">
+<span class="material-symbols-outlined text-[18px]">add</span>
+                        New Connector
+                    </button>
+</div>
+</div>
+<!-- Bento Grid Summary Stats -->
+<div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+<div class="bg-surface-container-lowest border border-border-subtle rounded-lg p-5 flex flex-col justify-between h-28 relative overflow-hidden group hover:border-secondary/50 transition-colors">
+<div class="flex justify-between items-start">
+<span class="font-label-md text-label-md text-on-surface-variant font-medium">Total Active</span>
+<span class="material-symbols-outlined text-[20px] text-on-surface-variant/50">cable</span>
+</div>
+<div class="flex items-baseline gap-2">
+<span class="font-headline-lg text-[32px] font-bold text-on-surface">4</span>
+<span class="font-label-sm text-label-sm text-status-success">+1 this week</span>
+</div>
+</div>
+<div class="bg-surface-container-lowest border border-border-subtle rounded-lg p-5 flex flex-col justify-between h-28 relative overflow-hidden group hover:border-status-success/50 transition-colors">
+<div class="absolute right-0 top-0 w-24 h-24 bg-status-success/5 rounded-bl-full -z-10"></div>
+<div class="flex justify-between items-start">
+<span class="font-label-md text-label-md text-on-surface-variant font-medium">Healthy Sync</span>
+<span class="material-symbols-outlined text-[20px] text-status-success">check_circle</span>
+</div>
+<div class="flex items-baseline gap-2">
+<span class="font-headline-lg text-[32px] font-bold text-on-surface">3</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Sources</span>
+</div>
+</div>
+<div class="bg-surface-container-lowest border border-border-subtle rounded-lg p-5 flex flex-col justify-between h-28 relative overflow-hidden group hover:border-status-warning/50 transition-colors">
+<div class="absolute right-0 top-0 w-24 h-24 bg-status-warning/5 rounded-bl-full -z-10"></div>
+<div class="flex justify-between items-start">
+<span class="font-label-md text-label-md text-on-surface-variant font-medium">Rate Limited</span>
+<span class="material-symbols-outlined text-[20px] text-status-warning">warning</span>
+</div>
+<div class="flex items-baseline gap-2">
+<span class="font-headline-lg text-[32px] font-bold text-on-surface">1</span>
+<span class="font-label-sm text-label-sm text-status-warning">Action Req.</span>
+</div>
+</div>
+<div class="bg-surface-container-lowest border border-border-subtle rounded-lg p-5 flex flex-col justify-between h-28 relative overflow-hidden group hover:border-status-critical/50 transition-colors">
+<div class="absolute right-0 top-0 w-24 h-24 bg-status-critical/5 rounded-bl-full -z-10"></div>
+<div class="flex justify-between items-start">
+<span class="font-label-md text-label-md text-on-surface-variant font-medium">Failed</span>
+<span class="material-symbols-outlined text-[20px] text-status-critical">error</span>
+</div>
+<div class="flex items-baseline gap-2">
+<span class="font-headline-lg text-[32px] font-bold text-on-surface">0</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Sources</span>
+</div>
+</div>
+</div>
+<!-- Detailed List View (Dense Structured Layout) -->
+<div class="bg-surface-container-lowest border border-border-subtle rounded-lg shadow-sm overflow-hidden">
+<!-- Table Header -->
+<div class="grid grid-cols-12 gap-4 px-6 py-3 bg-surface-container-low border-b border-border-subtle font-label-md text-label-md font-bold text-on-surface-variant uppercase tracking-wider">
+<div class="col-span-3">Connector Name</div>
+<div class="col-span-2">Health Status</div>
+<div class="col-span-2">Permissions</div>
+<div class="col-span-3">Last Sync</div>
+<div class="col-span-2 text-right">Actions</div>
+</div>
+<!-- List Items (Rows) -->
+<div class="divide-y divide-border-subtle">
+<!-- Row 1: Lark / Feishu -->
+<div class="grid grid-cols-12 gap-4 px-6 py-4 items-center hover:bg-surface-container-low/50 transition-colors group">
+<!-- Identity -->
+<div class="col-span-3 flex items-center gap-3">
+<div class="w-10 h-10 rounded border border-border-subtle bg-white flex items-center justify-center shadow-sm">
+<span class="material-symbols-outlined text-[24px] text-[#3370FF]">chat_bubble</span>
+</div>
+<div>
+<h4 class="font-body-md text-body-md font-bold text-on-surface">Lark / Feishu</h4>
+<p class="font-label-md text-label-md text-on-surface-variant font-mono text-[10px] mt-0.5">ID: cn-sh-092</p>
+</div>
+</div>
+<!-- Health -->
+<div class="col-span-2">
+<span class="inline-flex items-center gap-1.5 px-2 py-1 rounded bg-status-success/10 text-status-success font-label-md text-label-md font-medium border border-status-success/20">
+<span class="material-symbols-outlined text-[14px] icon-fill">check_circle</span>
+                                Operational
+                            </span>
+</div>
+<!-- Permissions -->
+<div class="col-span-2 flex gap-1">
+<span class="px-2 py-0.5 rounded bg-surface-variant text-on-surface-variant font-label-sm text-label-sm border border-outline-variant/30" title="Read Access">R</span>
+<span class="px-2 py-0.5 rounded bg-surface-variant text-on-surface-variant font-label-sm text-label-sm border border-outline-variant/30" title="Write Access">W</span>
+</div>
+<!-- Last Sync -->
+<div class="col-span-3">
+<div class="font-body-md text-body-md text-on-surface">10 mins ago</div>
+<div class="font-label-md text-label-md text-on-surface-variant">Oct 24, 2023, 14:32 UTC</div>
+</div>
+<!-- Actions -->
+<div class="col-span-2 flex justify-end gap-2">
+<button class="p-1.5 rounded text-on-surface-variant hover:text-primary hover:bg-surface-variant transition-colors group-hover:opacity-100 opacity-0 focus:opacity-100" title="View Logs">
+<span class="material-symbols-outlined text-[20px]">receipt_long</span>
+</button>
+<button class="px-3 py-1.5 border border-border-subtle rounded bg-white text-on-surface font-label-md text-label-md hover:border-secondary hover:text-secondary transition-colors whitespace-nowrap shadow-sm">
+                                Test Connection
+                            </button>
+</div>
+</div>
+<!-- Row 2: Obsidian -->
+<div class="grid grid-cols-12 gap-4 px-6 py-4 items-center hover:bg-surface-container-low/50 transition-colors group">
+<!-- Identity -->
+<div class="col-span-3 flex items-center gap-3">
+<div class="w-10 h-10 rounded border border-border-subtle bg-white flex items-center justify-center shadow-sm">
+<span class="material-symbols-outlined text-[24px] text-[#7A3E9D]">folder_open</span>
+</div>
+<div>
+<h4 class="font-body-md text-body-md font-bold text-on-surface">Obsidian Vault</h4>
+<p class="font-label-md text-label-md text-on-surface-variant font-mono text-[10px] mt-0.5">Local FS</p>
+</div>
+</div>
+<!-- Health -->
+<div class="col-span-2">
+<span class="inline-flex items-center gap-1.5 px-2 py-1 rounded bg-status-success/10 text-status-success font-label-md text-label-md font-medium border border-status-success/20">
+<span class="material-symbols-outlined text-[14px] icon-fill">check_circle</span>
+                                Operational
+                            </span>
+</div>
+<!-- Permissions -->
+<div class="col-span-2 flex gap-1">
+<span class="px-2 py-0.5 rounded bg-surface-variant text-on-surface-variant font-label-sm text-label-sm border border-outline-variant/30" title="Read Access">R</span>
+<span class="px-2 py-0.5 rounded bg-surface-variant text-on-surface-variant font-label-sm text-label-sm border border-outline-variant/30" title="Write Access">W</span>
+</div>
+<!-- Last Sync -->
+<div class="col-span-3">
+<div class="font-body-md text-body-md text-on-surface">Just now</div>
+<div class="font-label-md text-label-md text-on-surface-variant">Continuous Sync Active</div>
+</div>
+<!-- Actions -->
+<div class="col-span-2 flex justify-end gap-2">
+<button class="p-1.5 rounded text-on-surface-variant hover:text-primary hover:bg-surface-variant transition-colors group-hover:opacity-100 opacity-0 focus:opacity-100" title="View Logs">
+<span class="material-symbols-outlined text-[20px]">receipt_long</span>
+</button>
+<button class="px-3 py-1.5 border border-border-subtle rounded bg-white text-on-surface font-label-md text-label-md hover:border-secondary hover:text-secondary transition-colors whitespace-nowrap shadow-sm">
+                                Test Connection
+                            </button>
+</div>
+</div>
+<!-- Row 3: Outlook -->
+<div class="grid grid-cols-12 gap-4 px-6 py-4 items-center bg-status-warning/5 hover:bg-status-warning/10 transition-colors group border-l-2 border-l-status-warning">
+<!-- Identity -->
+<div class="col-span-3 flex items-center gap-3">
+<div class="w-10 h-10 rounded border border-border-subtle bg-white flex items-center justify-center shadow-sm">
+<span class="material-symbols-outlined text-[24px] text-[#0078D4]">mail</span>
+</div>
+<div>
+<h4 class="font-body-md text-body-md font-bold text-on-surface">MS Outlook</h4>
+<p class="font-label-md text-label-md text-on-surface-variant font-mono text-[10px] mt-0.5">Tenant: eu-west-1</p>
+</div>
+</div>
+<!-- Health -->
+<div class="col-span-2">
+<span class="inline-flex items-center gap-1.5 px-2 py-1 rounded bg-status-warning/10 text-status-warning font-label-md text-label-md font-medium border border-status-warning/20">
+<span class="material-symbols-outlined text-[14px]">warning</span>
+                                Rate Limited
+                            </span>
+</div>
+<!-- Permissions -->
+<div class="col-span-2 flex gap-1">
+<span class="px-2 py-0.5 rounded bg-surface-variant text-on-surface-variant font-label-sm text-label-sm border border-outline-variant/30" title="Read Access">R</span>
+</div>
+<!-- Last Sync -->
+<div class="col-span-3">
+<div class="font-body-md text-body-md text-on-surface">1 hour ago</div>
+<div class="font-label-md text-label-md text-status-warning flex items-center gap-1 mt-0.5">
+<span class="material-symbols-outlined text-[12px]">schedule</span>
+                                Backoff active
+                            </div>
+</div>
+<!-- Actions -->
+<div class="col-span-2 flex justify-end gap-2">
+<button class="p-1.5 rounded text-on-surface-variant hover:text-primary hover:bg-surface-variant transition-colors group-hover:opacity-100 opacity-0 focus:opacity-100" title="View Logs">
+<span class="material-symbols-outlined text-[20px]">receipt_long</span>
+</button>
+<button class="px-3 py-1.5 border border-status-warning/30 rounded bg-white text-on-surface font-label-md text-label-md hover:border-status-warning hover:text-status-warning transition-colors whitespace-nowrap shadow-sm">
+                                Test Connection
+                            </button>
+</div>
+</div>
+<!-- Row 4: SQLite -->
+<div class="grid grid-cols-12 gap-4 px-6 py-4 items-center hover:bg-surface-container-low/50 transition-colors group">
+<!-- Identity -->
+<div class="col-span-3 flex items-center gap-3">
+<div class="w-10 h-10 rounded border border-border-subtle bg-white flex items-center justify-center shadow-sm">
+<span class="material-symbols-outlined text-[24px] text-[#003B57]">database</span>
+</div>
+<div>
+<h4 class="font-body-md text-body-md font-bold text-on-surface">Legacy DB (SQLite)</h4>
+<p class="font-label-md text-label-md text-on-surface-variant font-mono text-[10px] mt-0.5">ReadOnly Mount</p>
+</div>
+</div>
+<!-- Health -->
+<div class="col-span-2">
+<span class="inline-flex items-center gap-1.5 px-2 py-1 rounded bg-status-success/10 text-status-success font-label-md text-label-md font-medium border border-status-success/20">
+<span class="material-symbols-outlined text-[14px] icon-fill">check_circle</span>
+                                Operational
+                            </span>
+</div>
+<!-- Permissions -->
+<div class="col-span-2 flex gap-1">
+<span class="px-2 py-0.5 rounded bg-surface-variant text-on-surface-variant font-label-sm text-label-sm border border-outline-variant/30" title="Read Access">R</span>
+</div>
+<!-- Last Sync -->
+<div class="col-span-3">
+<div class="font-body-md text-body-md text-on-surface">5 mins ago</div>
+<div class="font-label-md text-label-md text-on-surface-variant">Oct 24, 2023, 14:37 UTC</div>
+</div>
+<!-- Actions -->
+<div class="col-span-2 flex justify-end gap-2">
+<button class="p-1.5 rounded text-on-surface-variant hover:text-primary hover:bg-surface-variant transition-colors group-hover:opacity-100 opacity-0 focus:opacity-100" title="View Logs">
+<span class="material-symbols-outlined text-[20px]">receipt_long</span>
+</button>
+<button class="px-3 py-1.5 border border-border-subtle rounded bg-white text-on-surface font-label-md text-label-md hover:border-secondary hover:text-secondary transition-colors whitespace-nowrap shadow-sm">
+                                Test Connection
+                            </button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+<script>
+        // Simple interactivity for demonstration
+        document.querySelectorAll('button:contains("Test Connection")').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const originalText = this.innerText;
+                this.innerHTML = '<span class="material-symbols-outlined animate-spin text-[16px] align-middle mr-1">sync</span> Testing...';
+                this.classList.add('opacity-75', 'cursor-not-allowed');
+
+                setTimeout(() => {
+                    this.innerHTML = '<span class="material-symbols-outlined text-[16px] align-middle mr-1 text-status-success">check</span> Success';
+                    this.classList.remove('opacity-75', 'cursor-not-allowed');
+
+                    setTimeout(() => {
+                        this.innerText = originalText;
+                    }, 2000);
+                }, 1500);
+            });
+        });
+
+        // Helper for finding elements by text (used above)
+        jQuery_like_contains = function(selector, text) {
+            var elements = document.querySelectorAll(selector);
+            return Array.prototype.filter.call(elements, function(element){
+                return RegExp(text).test(element.textContent);
+            });
+        }
+
+        // Fix the event listener attachment since standard JS doesn't have :contains
+        document.querySelectorAll('button').forEach(btn => {
+            if(btn.innerText.includes('Test Connection')) {
+                 btn.addEventListener('click', function() {
+                    const originalText = this.innerText;
+                    this.innerHTML = '<span class="material-symbols-outlined animate-spin text-[16px] align-middle mr-1">sync</span> Testing...';
+                    this.classList.add('opacity-75', 'cursor-not-allowed');
+
+                    setTimeout(() => {
+                        this.innerHTML = '<span class="material-symbols-outlined text-[16px] align-middle mr-1 text-status-success">check</span> Passed';
+                        this.classList.remove('opacity-75', 'cursor-not-allowed');
+                        this.classList.add('border-status-success', 'text-status-success');
+
+                        setTimeout(() => {
+                            this.innerText = originalText;
+                            this.classList.remove('border-status-success', 'text-status-success');
+                        }, 2000);
+                    }, 1500);
+                });
+            }
+        });
+    </script>
+</body></html>

@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Compliance Watch - Version History</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "on-secondary": "#ffffff",
+                      "tertiary-container": "#4f2e00",
+                      "on-surface": "#1a1c1e",
+                      "on-primary-container": "#86a0cd",
+                      "background": "#faf9fd",
+                      "bg-app": "#F7FAFC",
+                      "surface-container": "#efedf1",
+                      "error-container": "#ffdad6",
+                      "tertiary-fixed": "#ffddba",
+                      "on-secondary-container": "#00477f",
+                      "secondary": "#1960a3",
+                      "on-secondary-fixed": "#001c38",
+                      "border-subtle": "#E2E8F0",
+                      "primary-fixed-dim": "#adc7f7",
+                      "surface-bright": "#faf9fd",
+                      "on-background": "#1a1c1e",
+                      "on-tertiary-fixed": "#2b1700",
+                      "status-critical": "#E53E3E",
+                      "primary-container": "#1a365d",
+                      "status-ai": "#805AD5",
+                      "status-success": "#38A169",
+                      "surface-variant": "#e3e2e6",
+                      "surface-container-highest": "#e3e2e6",
+                      "status-warning": "#D69E2E",
+                      "secondary-fixed": "#d3e4ff",
+                      "on-primary-fixed-variant": "#2d476f",
+                      "on-tertiary-fixed-variant": "#633f0f",
+                      "error": "#ba1a1a",
+                      "inverse-surface": "#2f3033",
+                      "on-error": "#ffffff",
+                      "tertiary": "#321b00",
+                      "inverse-primary": "#adc7f7",
+                      "secondary-fixed-dim": "#a2c9ff",
+                      "secondary-container": "#7db6ff",
+                      "on-surface-variant": "#43474e",
+                      "on-secondary-fixed-variant": "#004881",
+                      "primary-fixed": "#d6e3ff",
+                      "outline": "#74777f",
+                      "on-tertiary": "#ffffff",
+                      "surface-container-lowest": "#ffffff",
+                      "surface-dim": "#dad9dd",
+                      "surface-container-high": "#e9e7eb",
+                      "on-error-container": "#93000a",
+                      "primary": "#002045",
+                      "on-tertiary-container": "#c6955e",
+                      "inverse-on-surface": "#f1f0f4",
+                      "tertiary-fixed-dim": "#f2bc82",
+                      "surface-container-low": "#f4f3f7",
+                      "surface": "#faf9fd",
+                      "surface-tint": "#455f88",
+                      "on-primary-fixed": "#001b3c",
+                      "outline-variant": "#c4c6cf",
+                      "on-primary": "#ffffff"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.125rem",
+                      "lg": "0.25rem",
+                      "xl": "0.5rem",
+                      "full": "0.75rem"
+              },
+              "spacing": {
+                      "sidebar-width": "240px",
+                      "margin-mobile": "16px",
+                      "header-height": "64px",
+                      "margin-desktop": "32px",
+                      "gutter": "24px"
+              },
+              "fontFamily": {
+                      "label-md": [
+                              "Inter"
+                      ],
+                      "body-md": [
+                              "Inter"
+                      ],
+                      "label-sm": [
+                              "Inter"
+                      ],
+                      "headline-md": [
+                              "Inter"
+                      ],
+                      "headline-lg": [
+                              "Inter"
+                      ]
+              },
+              "fontSize": {
+                      "label-md": [
+                              "12px",
+                              {
+                                      "lineHeight": "16px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "body-md": [
+                              "14px",
+                              {
+                                      "lineHeight": "20px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "label-sm": [
+                              "11px",
+                              {
+                                      "lineHeight": "14px",
+                                      "letterSpacing": "0.02em",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "headline-md": [
+                              "20px",
+                              {
+                                      "lineHeight": "28px",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "headline-lg": [
+                              "24px",
+                              {
+                                      "lineHeight": "32px",
+                                      "fontWeight": "700"
+                              }
+                      ]
+              }
+      },
+          },
+        }
+      </script>
+</head>
+<body class="bg-bg-app text-on-surface font-body-md min-h-screen">
+<!-- SideNavBar -->
+<nav class="fixed left-0 top-0 h-full w-[240px] bg-primary dark:bg-primary-container flex flex-col h-full py-6 hidden md:flex z-20 shadow-[2px_0_10px_rgba(0,0,0,0.05)]">
+<div class="px-6 mb-8">
+<h1 class="font-headline-md text-headline-md font-bold text-on-primary">Compliance Watch</h1>
+<p class="font-label-md text-label-md text-on-primary/70 mt-1">Enterprise Platform</p>
+</div>
+<ul class="flex-1 space-y-2 px-3">
+<li>
+<a class="flex items-center px-3 py-2 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out rounded-DEFAULT" href="#">
+<span aria-hidden="true" class="material-symbols-outlined mr-3 text-[20px]" data-icon="dashboard">dashboard</span>
+<span>Overview</span>
+</a>
+</li>
+<li>
+<a class="flex items-center px-3 py-2 text-on-primary bg-primary-fixed-dim/20 font-bold border-l-4 border-secondary-container transition-colors duration-150 ease-in-out rounded-r-DEFAULT" href="#">
+<span aria-hidden="true" class="material-symbols-outlined mr-3 text-[20px]" data-icon="library_books">library_books</span>
+<span>Source Library</span>
+</a>
+</li>
+<li>
+<a class="flex items-center px-3 py-2 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out rounded-DEFAULT" href="#">
+<span aria-hidden="true" class="material-symbols-outlined mr-3 text-[20px]" data-icon="difference">difference</span>
+<span>Change Intelligence</span>
+</a>
+</li>
+<li>
+<a class="flex items-center px-3 py-2 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out rounded-DEFAULT" href="#">
+<span aria-hidden="true" class="material-symbols-outlined mr-3 text-[20px]" data-icon="gavel">gavel</span>
+<span>Standard Clauses</span>
+</a>
+</li>
+<li>
+<a class="flex items-center px-3 py-2 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out rounded-DEFAULT" href="#">
+<span aria-hidden="true" class="material-symbols-outlined mr-3 text-[20px]" data-icon="menu_book">menu_book</span>
+<span>Knowledge Center</span>
+</a>
+</li>
+<li>
+<a class="flex items-center px-3 py-2 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out rounded-DEFAULT" href="#">
+<span aria-hidden="true" class="material-symbols-outlined mr-3 text-[20px]" data-icon="settings_suggest">settings_suggest</span>
+<span>System Admin</span>
+</a>
+</li>
+</ul>
+</nav>
+<!-- TopNavBar -->
+<header class="fixed top-0 right-0 left-0 md:left-[240px] h-header-height bg-surface dark:bg-surface-container-lowest border-b border-border-subtle dark:border-outline-variant flex justify-between items-center px-margin-mobile md:px-margin-desktop w-full z-10">
+<div class="flex items-center">
+<!-- Mobile Menu Toggle (Placeholder) -->
+<button class="md:hidden mr-4 text-on-surface-variant">
+<span class="material-symbols-outlined">menu</span>
+</button>
+<nav class="hidden sm:flex text-label-md font-label-md text-on-surface-variant">
+<a class="hover:text-primary dark:hover:text-on-primary-container transition-all" href="#">Source Library</a>
+<span class="mx-2 material-symbols-outlined text-[16px]">chevron_right</span>
+<span class="text-primary font-bold border-b-2 border-primary pb-1">IEC 62368-1 Version History</span>
+</nav>
+</div>
+<div class="flex items-center space-x-4">
+<button class="text-on-surface-variant hover:text-primary dark:hover:text-on-primary-container transition-all">
+<span class="material-symbols-outlined" data-icon="search">search</span>
+</button>
+<button class="text-on-surface-variant hover:text-primary dark:hover:text-on-primary-container transition-all">
+<span class="material-symbols-outlined" data-icon="notifications">notifications</span>
+</button>
+<button class="text-on-surface-variant hover:text-primary dark:hover:text-on-primary-container transition-all">
+<span class="material-symbols-outlined" data-icon="help_outline">help_outline</span>
+</button>
+<div class="w-8 h-8 bg-surface-container-high rounded-full overflow-hidden border border-border-subtle flex items-center justify-center">
+<span class="material-symbols-outlined text-on-surface-variant text-[20px]">person</span>
+</div>
+</div>
+</header>
+<!-- Main Content -->
+<main class="pt-header-height md:pl-[240px] p-margin-mobile md:p-margin-desktop">
+<div class="max-w-6xl mx-auto">
+<!-- Header Section -->
+<div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8 gap-4">
+<div>
+<h2 class="font-headline-lg text-headline-lg text-primary mb-1">IEC 62368-1 Version History</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">Audio/video, information and communication technology equipment - Part 1: Safety requirements</p>
+</div>
+<button class="bg-secondary text-on-secondary px-4 py-2 rounded-DEFAULT font-label-sm text-label-sm uppercase hover:bg-secondary/90 transition-colors flex items-center shadow-sm border border-secondary">
+<span class="material-symbols-outlined mr-2 text-[18px]">compare_arrows</span>
+                    Compare Versions
+                </button>
+</div>
+<!-- Timeline/Cards Area -->
+<div class="relative">
+<!-- Vertical Line (Timeline) -->
+<div class="absolute left-4 top-0 bottom-0 w-0.5 bg-border-subtle hidden sm:block"></div>
+<div class="space-y-6 sm:pl-12">
+<!-- 2023 Card (Active) -->
+<div class="relative group">
+<!-- Timeline Node -->
+<div class="absolute -left-12 top-6 w-3 h-3 rounded-full bg-status-success border-2 border-surface hidden sm:block shadow-sm"></div>
+<div class="bg-surface border border-status-success/30 rounded-DEFAULT shadow-sm overflow-hidden flex flex-col md:flex-row transition-shadow hover:shadow-md">
+<!-- Year Badge -->
+<div class="bg-status-success/10 p-4 md:w-32 flex flex-row md:flex-col items-center md:items-start justify-between border-b md:border-b-0 md:border-r border-status-success/20">
+<span class="font-headline-lg text-headline-lg text-status-success">2023</span>
+<span class="bg-status-success text-on-secondary px-2 py-0.5 rounded-DEFAULT font-label-sm text-label-sm uppercase mt-0 md:mt-2">Active</span>
+</div>
+<!-- Details -->
+<div class="p-5 flex-1 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+<div>
+<p class="font-label-md text-label-md text-on-surface-variant mb-1">Release Date</p>
+<p class="font-body-md text-body-md font-semibold text-primary">Dec 15, 2023</p>
+<p class="font-label-sm text-label-sm text-on-surface-variant mt-1">Ed. 4.0</p>
+</div>
+<div>
+<p class="font-label-md text-label-md text-on-surface-variant mb-1">Clause Count</p>
+<p class="font-body-md text-body-md font-semibold text-primary">482 Total</p>
+<p class="font-label-sm text-label-sm text-status-success mt-1">+12 vs 2018</p>
+</div>
+<div>
+<p class="font-label-md text-label-md text-on-surface-variant mb-1">Interpretation Coverage</p>
+<div class="flex items-center mt-1">
+<div class="w-full bg-surface-container-high rounded-full h-1.5 mr-2">
+<div class="bg-status-ai h-1.5 rounded-full" style="width: 85%"></div>
+</div>
+<span class="font-label-sm text-label-sm font-semibold text-status-ai">85%</span>
+</div>
+<p class="font-label-sm text-label-sm text-on-surface-variant mt-1">AI Indexed</p>
+</div>
+<div class="flex items-end justify-start lg:justify-end">
+<button class="text-secondary border border-secondary px-3 py-1.5 rounded-DEFAULT font-label-sm text-label-sm uppercase hover:bg-secondary/5 transition-colors">
+                                        View Standard
+                                    </button>
+</div>
+</div>
+</div>
+</div>
+<!-- 2018 Card (Superseded) -->
+<div class="relative group">
+<!-- Timeline Node -->
+<div class="absolute -left-12 top-6 w-3 h-3 rounded-full bg-border-subtle border-2 border-surface hidden sm:block"></div>
+<div class="bg-surface border border-border-subtle rounded-DEFAULT shadow-sm overflow-hidden flex flex-col md:flex-row transition-shadow hover:shadow-md">
+<!-- Year Badge -->
+<div class="bg-surface-container p-4 md:w-32 flex flex-row md:flex-col items-center md:items-start justify-between border-b md:border-b-0 md:border-r border-border-subtle">
+<span class="font-headline-lg text-headline-lg text-on-surface-variant">2018</span>
+<span class="bg-surface-dim text-on-surface-variant px-2 py-0.5 rounded-DEFAULT font-label-sm text-label-sm uppercase mt-0 md:mt-2">Superseded</span>
+</div>
+<!-- Details -->
+<div class="p-5 flex-1 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+<div>
+<p class="font-label-md text-label-md text-on-surface-variant mb-1">Release Date</p>
+<p class="font-body-md text-body-md font-semibold text-on-surface">Oct 04, 2018</p>
+<p class="font-label-sm text-label-sm text-on-surface-variant mt-1">Ed. 3.0</p>
+</div>
+<div>
+<p class="font-label-md text-label-md text-on-surface-variant mb-1">Clause Count</p>
+<p class="font-body-md text-body-md font-semibold text-on-surface">470 Total</p>
+</div>
+<div>
+<p class="font-label-md text-label-md text-on-surface-variant mb-1">Interpretation Coverage</p>
+<div class="flex items-center mt-1">
+<div class="w-full bg-surface-container-high rounded-full h-1.5 mr-2">
+<div class="bg-on-surface-variant h-1.5 rounded-full" style="width: 100%"></div>
+</div>
+<span class="font-label-sm text-label-sm font-semibold text-on-surface-variant">100%</span>
+</div>
+<p class="font-label-sm text-label-sm text-on-surface-variant mt-1">Fully Indexed</p>
+</div>
+<div class="flex items-end justify-start lg:justify-end">
+<button class="text-on-surface-variant border border-border-subtle px-3 py-1.5 rounded-DEFAULT font-label-sm text-label-sm uppercase hover:bg-surface-container-low transition-colors">
+                                        View Archive
+                                    </button>
+</div>
+</div>
+</div>
+</div>
+<!-- 2014 Card (Superseded) -->
+<div class="relative group">
+<!-- Timeline Node -->
+<div class="absolute -left-12 top-6 w-3 h-3 rounded-full bg-border-subtle border-2 border-surface hidden sm:block"></div>
+<div class="bg-surface border border-border-subtle rounded-DEFAULT shadow-sm overflow-hidden flex flex-col md:flex-row transition-shadow hover:shadow-md opacity-80">
+<!-- Year Badge -->
+<div class="bg-surface-container p-4 md:w-32 flex flex-row md:flex-col items-center md:items-start justify-between border-b md:border-b-0 md:border-r border-border-subtle">
+<span class="font-headline-lg text-headline-lg text-on-surface-variant">2014</span>
+<span class="bg-surface-dim text-on-surface-variant px-2 py-0.5 rounded-DEFAULT font-label-sm text-label-sm uppercase mt-0 md:mt-2">Superseded</span>
+</div>
+<!-- Details -->
+<div class="p-5 flex-1 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+<div>
+<p class="font-label-md text-label-md text-on-surface-variant mb-1">Release Date</p>
+<p class="font-body-md text-body-md font-semibold text-on-surface">Feb 26, 2014</p>
+<p class="font-label-sm text-label-sm text-on-surface-variant mt-1">Ed. 2.0</p>
+</div>
+<div>
+<p class="font-label-md text-label-md text-on-surface-variant mb-1">Clause Count</p>
+<p class="font-body-md text-body-md font-semibold text-on-surface">435 Total</p>
+</div>
+<div>
+<p class="font-label-md text-label-md text-on-surface-variant mb-1">Interpretation Coverage</p>
+<div class="flex items-center mt-1">
+<div class="w-full bg-surface-container-high rounded-full h-1.5 mr-2">
+<div class="bg-on-surface-variant/50 h-1.5 rounded-full" style="width: 45%"></div>
+</div>
+<span class="font-label-sm text-label-sm font-semibold text-on-surface-variant">45%</span>
+</div>
+<p class="font-label-sm text-label-sm text-on-surface-variant mt-1">Legacy Support</p>
+</div>
+<div class="flex items-end justify-start lg:justify-end">
+<button class="text-on-surface-variant border border-border-subtle px-3 py-1.5 rounded-DEFAULT font-label-sm text-label-sm uppercase hover:bg-surface-container-low transition-colors">
+                                        View Archive
+                                    </button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+</body></html>

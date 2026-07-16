@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Frontend Handoff Directory - Compliance Watch</title>
+<!-- Google Fonts -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;display=swap" rel="stylesheet"/>
+<!-- Material Symbols -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<style>
+        .material-symbols-outlined {
+            font-family: 'Material Symbols Outlined';
+            font-weight: normal;
+            font-style: normal;
+            font-size: 24px;
+            line-height: 1;
+            letter-spacing: normal;
+            text-transform: none;
+            display: inline-block;
+            white-space: nowrap;
+            word-wrap: normal;
+            direction: ltr;
+            -webkit-font-feature-settings: 'liga';
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Custom Scrollbar for high-density tables */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #F7FAFC;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+<!-- Tailwind CSS & Config -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "surface-container-high": "#e9e7eb",
+                      "on-primary": "#ffffff",
+                      "on-secondary-container": "#00477f",
+                      "surface-tint": "#455f88",
+                      "primary": "#002045",
+                      "secondary-fixed-dim": "#a2c9ff",
+                      "on-primary-container": "#86a0cd",
+                      "surface-bright": "#faf9fd",
+                      "surface": "#faf9fd",
+                      "secondary-container": "#7db6ff",
+                      "secondary": "#1960a3",
+                      "on-error": "#ffffff",
+                      "status-success": "#38A169",
+                      "outline-variant": "#c4c6cf",
+                      "surface-dim": "#dad9dd",
+                      "on-primary-fixed-variant": "#2d476f",
+                      "outline": "#74777f",
+                      "tertiary-container": "#4f2e00",
+                      "on-tertiary": "#ffffff",
+                      "on-primary-fixed": "#001b3c",
+                      "surface-container-highest": "#e3e2e6",
+                      "border-subtle": "#E2E8F0",
+                      "on-tertiary-fixed": "#2b1700",
+                      "on-secondary-fixed-variant": "#004881",
+                      "tertiary": "#321b00",
+                      "secondary-fixed": "#d3e4ff",
+                      "on-error-container": "#93000a",
+                      "tertiary-fixed-dim": "#f2bc82",
+                      "primary-fixed-dim": "#adc7f7",
+                      "primary-fixed": "#d6e3ff",
+                      "on-background": "#1a1c1e",
+                      "primary-container": "#1a365d",
+                      "status-warning": "#D69E2E",
+                      "on-tertiary-container": "#c6955e",
+                      "status-critical": "#E53E3E",
+                      "inverse-on-surface": "#f1f0f4",
+                      "on-secondary-fixed": "#001c38",
+                      "on-secondary": "#ffffff",
+                      "on-tertiary-fixed-variant": "#633f0f",
+                      "inverse-primary": "#adc7f7",
+                      "error-container": "#ffdad6",
+                      "status-ai": "#805AD5",
+                      "surface-variant": "#e3e2e6",
+                      "inverse-surface": "#2f3033",
+                      "bg-app": "#F7FAFC",
+                      "surface-container": "#efedf1",
+                      "surface-container-low": "#f4f3f7",
+                      "background": "#faf9fd",
+                      "tertiary-fixed": "#ffddba",
+                      "surface-container-lowest": "#ffffff",
+                      "error": "#ba1a1a",
+                      "on-surface-variant": "#43474e",
+                      "on-surface": "#1a1c1e"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.125rem",
+                      "lg": "0.25rem",
+                      "xl": "0.5rem",
+                      "full": "0.75rem"
+              },
+              "spacing": {
+                      "header-height": "64px",
+                      "margin-mobile": "16px",
+                      "gutter": "24px",
+                      "sidebar-width": "240px",
+                      "margin-desktop": "32px"
+              },
+              "fontFamily": {
+                      "headline-md": ["Inter"],
+                      "headline-lg": ["Inter"],
+                      "label-sm": ["Inter"],
+                      "label-md": ["Inter"],
+                      "body-md": ["Inter"]
+              },
+              "fontSize": {
+                      "headline-md": ["20px", { "lineHeight": "28px", "fontWeight": "700" }],
+                      "headline-lg": ["24px", { "lineHeight": "32px", "fontWeight": "700" }],
+                      "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+                      "label-md": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+                      "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }]
+              }
+            }
+          }
+        }
+    </script>
+</head>
+<body class="bg-bg-app text-on-surface antialiased min-h-screen">
+<!-- Shared Component: SideNavBar -->
+<nav class="fixed left-0 top-0 h-full w-[240px] bg-primary dark:bg-primary-container flex flex-col h-full py-6 z-20">
+<!-- Brand / Header -->
+<div class="px-6 mb-8">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded bg-secondary-fixed flex items-center justify-center">
+<span class="material-symbols-outlined text-primary" style="font-variation-settings: 'FILL' 1;">shield</span>
+</div>
+<div>
+<h1 class="font-headline-md text-headline-md font-bold text-on-primary">Compliance Watch</h1>
+<p class="font-label-sm text-label-sm text-on-primary/70 uppercase tracking-wider mt-1">Enterprise Platform</p>
+</div>
+</div>
+</div>
+<!-- Navigation Links -->
+<div class="flex-1 overflow-y-auto px-4 space-y-1">
+<!-- Inactive Tab -->
+<a class="flex items-center gap-3 px-3 py-2 rounded text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out group" href="#">
+<span class="material-symbols-outlined text-[20px] group-hover:text-on-primary">dashboard</span>
+<span>Overview</span>
+</a>
+<!-- Inactive Tab -->
+<a class="flex items-center gap-3 px-3 py-2 rounded text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out group" href="#">
+<span class="material-symbols-outlined text-[20px] group-hover:text-on-primary">library_books</span>
+<span>Source Library</span>
+</a>
+<!-- Inactive Tab -->
+<a class="flex items-center gap-3 px-3 py-2 rounded text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out group" href="#">
+<span class="material-symbols-outlined text-[20px] group-hover:text-on-primary">difference</span>
+<span>Change Intelligence</span>
+</a>
+<!-- Inactive Tab -->
+<a class="flex items-center gap-3 px-3 py-2 rounded text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out group" href="#">
+<span class="material-symbols-outlined text-[20px] group-hover:text-on-primary">gavel</span>
+<span>Standard Clauses</span>
+</a>
+<!-- Inactive Tab -->
+<a class="flex items-center gap-3 px-3 py-2 rounded text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out group" href="#">
+<span class="material-symbols-outlined text-[20px] group-hover:text-on-primary">menu_book</span>
+<span>Knowledge Center</span>
+</a>
+<!-- Active Tab (System Admin logically fits a Handoff Directory) -->
+<a class="flex items-center gap-3 px-3 py-2 rounded text-on-primary bg-primary-fixed-dim/20 font-bold border-l-4 border-secondary-container transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">settings_suggest</span>
+<span>System Admin</span>
+</a>
+</div>
+<!-- User Profile Minimal -->
+<div class="mt-auto px-6 pt-4 border-t border-white/10">
+<div class="flex items-center gap-3 cursor-pointer hover:bg-primary-fixed-dim/10 p-2 -mx-2 rounded transition-colors duration-150 ease-in-out">
+<div class="w-8 h-8 rounded-full bg-surface-variant overflow-hidden flex-shrink-0">
+<img alt="User Avatar" class="w-full h-full object-cover" data-alt="A professional headshot of a corporate system administrator in a well-lit modern office environment. The lighting is soft and neutral, conveying competence and reliability. The color palette features cool tones, deep blues, and crisp whites, aligning with a high-end enterprise software aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBdkwW2URogS1zEK9lmSNo-7To-dHRyCjD5GKYA4f7JIt7xzdRXzj8VF3-OUSw6YgrVa05pA3BufjXCFqAOBhBvphd8Mg8-4QutR9BpLDPItgNmgxig-Sq-dpUX-vatq2sC6oopQm-q4fiqXZgUxfNWMAYAR3WgpKi_HPxnWj_Hzf9nIBBa6wD65DOCzRTw2lNb4JdxjvNmpvHHkelqPSQzQsZKe2kuGGN-imnUuX2PZo0Fxh58LPcebrUEKoWXy618OF93TsOZag"/>
+</div>
+<div class="flex-1 min-w-0">
+<p class="font-label-md text-label-md text-on-primary truncate font-semibold">Admin User</p>
+<p class="font-label-sm text-label-sm text-on-primary/60 truncate">View Profile</p>
+</div>
+</div>
+</div>
+</nav>
+<!-- Main Content Wrapper -->
+<div class="ml-[240px] flex flex-col min-h-screen">
+<!-- Shared Component: TopNavBar -->
+<header class="fixed top-0 right-0 left-[240px] h-header-height bg-surface dark:bg-surface-container-lowest border-b border-border-subtle dark:border-outline-variant flex justify-between items-center px-margin-desktop z-10">
+<!-- Left: Search & Breadcrumbs -->
+<div class="flex items-center gap-6 flex-1">
+<div class="relative w-64 group">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]">search</span>
+<input class="w-full pl-10 pr-4 py-1.5 bg-surface-container-low border border-border-subtle rounded-DEFAULT font-body-md text-body-md text-primary focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary transition-all" placeholder="Search resources..." type="text"/>
+</div>
+<nav class="hidden md:flex items-center gap-2 text-on-surface-variant">
+<a class="font-body-md text-body-md hover:text-primary dark:hover:text-on-primary-container transition-all" href="#">System Admin</a>
+<span class="material-symbols-outlined text-[16px]">chevron_right</span>
+<span class="font-body-md text-body-md text-primary font-bold border-b-2 border-primary pb-1">Frontend Handoff Directory</span>
+</nav>
+</div>
+<!-- Right: Actions -->
+<div class="flex items-center gap-4">
+<button class="p-2 text-on-surface-variant hover:text-primary hover:bg-surface-container rounded transition-all cursor-pointer">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+<button class="p-2 text-on-surface-variant hover:text-primary hover:bg-surface-container rounded transition-all cursor-pointer">
+<span class="material-symbols-outlined">help_outline</span>
+</button>
+</div>
+</header>
+<!-- Page Content Canvas -->
+<main class="mt-[64px] p-margin-desktop flex-1">
+<!-- Page Header -->
+<div class="mb-8 flex justify-between items-end">
+<div>
+<h2 class="font-headline-lg text-headline-lg text-primary mb-2">Frontend Handoff Directory</h2>
+<p class="font-body-md text-body-md text-on-surface-variant max-w-2xl">
+                        Authoritative reference for application routing, shared components, and design system implementation. Utilize this directory to ensure methodical alignment between design intent and frontend execution.
+                    </p>
+</div>
+<div class="flex gap-3">
+<button class="flex items-center gap-2 px-4 py-2 border border-border-subtle rounded text-primary font-label-md text-label-md font-semibold hover:bg-surface-container transition-colors">
+<span class="material-symbols-outlined text-[18px]">design_services</span>
+                        Figma Tokens
+                    </button>
+<button class="flex items-center gap-2 px-4 py-2 bg-secondary text-white rounded font-label-md text-label-md font-semibold hover:bg-secondary/90 transition-colors shadow-sm">
+<span class="material-symbols-outlined text-[18px]">code_blocks</span>
+                        Storybook Library
+                    </button>
+</div>
+</div>
+<!-- Bento Grid Layout -->
+<div class="grid grid-cols-12 gap-gutter">
+<!-- Card 1: Application Routes (Main Data Table) -->
+<div class="col-span-12 lg:col-span-8 bg-surface border border-border-subtle rounded-lg shadow-sm flex flex-col h-[500px]">
+<div class="px-6 py-4 border-b border-border-subtle flex justify-between items-center bg-surface-container-low/50">
+<h3 class="font-headline-md text-headline-md text-primary flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary">route</span>
+                            Application Routes
+                        </h3>
+<div class="flex gap-2">
+<button class="p-1 text-on-surface-variant hover:text-primary transition-colors"><span class="material-symbols-outlined text-[20px]">filter_list</span></button>
+<button class="p-1 text-on-surface-variant hover:text-primary transition-colors"><span class="material-symbols-outlined text-[20px]">more_vert</span></button>
+</div>
+</div>
+<div class="flex-1 overflow-auto">
+<table class="w-full text-left border-collapse">
+<thead class="sticky top-0 bg-surface z-10 border-b border-border-subtle">
+<tr>
+<th class="px-6 py-3 font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider font-semibold">Route Path</th>
+<th class="px-6 py-3 font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider font-semibold">Component Entry</th>
+<th class="px-6 py-3 font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider font-semibold">Layout Wrapper</th>
+<th class="px-6 py-3 font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider font-semibold text-right">Status</th>
+</tr>
+</thead>
+<tbody class="font-body-md text-body-md divide-y divide-border-subtle">
+<tr class="hover:bg-surface-container-lowest transition-colors group cursor-pointer">
+<td class="px-6 py-3 font-mono text-sm text-secondary">/dashboard</td>
+<td class="px-6 py-3 text-on-surface">OverviewDashboard.vue</td>
+<td class="px-6 py-3 text-on-surface-variant">MainLayout.vue</td>
+<td class="px-6 py-3 text-right"><span class="inline-flex items-center gap-1 px-2 py-1 rounded bg-status-success/10 text-status-success font-label-sm text-label-sm"><span class="w-1.5 h-1.5 rounded-full bg-status-success"></span> Production</span></td>
+</tr>
+<tr class="hover:bg-surface-container-lowest transition-colors group cursor-pointer">
+<td class="px-6 py-3 font-mono text-sm text-secondary">/library/source/:id</td>
+<td class="px-6 py-3 text-on-surface">SourceDocumentDetail.vue</td>
+<td class="px-6 py-3 text-on-surface-variant">SplitPaneLayout.vue</td>
+<td class="px-6 py-3 text-right"><span class="inline-flex items-center gap-1 px-2 py-1 rounded bg-status-success/10 text-status-success font-label-sm text-label-sm"><span class="w-1.5 h-1.5 rounded-full bg-status-success"></span> Production</span></td>
+</tr>
+<tr class="hover:bg-surface-container-lowest transition-colors group cursor-pointer">
+<td class="px-6 py-3 font-mono text-sm text-secondary">/intelligence/diff</td>
+<td class="px-6 py-3 text-on-surface">DiffViewerCore.vue</td>
+<td class="px-6 py-3 text-on-surface-variant">FullscreenLayout.vue</td>
+<td class="px-6 py-3 text-right"><span class="inline-flex items-center gap-1 px-2 py-1 rounded bg-status-warning/10 text-status-warning font-label-sm text-label-sm"><span class="w-1.5 h-1.5 rounded-full bg-status-warning"></span> Review</span></td>
+</tr>
+<tr class="hover:bg-surface-container-lowest transition-colors group cursor-pointer">
+<td class="px-6 py-3 font-mono text-sm text-secondary">/clauses/standard</td>
+<td class="px-6 py-3 text-on-surface">StandardClausesList.vue</td>
+<td class="px-6 py-3 text-on-surface-variant">MainLayout.vue</td>
+<td class="px-6 py-3 text-right"><span class="inline-flex items-center gap-1 px-2 py-1 rounded bg-status-success/10 text-status-success font-label-sm text-label-sm"><span class="w-1.5 h-1.5 rounded-full bg-status-success"></span> Production</span></td>
+</tr>
+<tr class="hover:bg-surface-container-lowest transition-colors group cursor-pointer">
+<td class="px-6 py-3 font-mono text-sm text-secondary">/admin/directory</td>
+<td class="px-6 py-3 text-on-surface font-semibold">FrontendHandoff.vue</td>
+<td class="px-6 py-3 text-on-surface-variant">MainLayout.vue</td>
+<td class="px-6 py-3 text-right"><span class="inline-flex items-center gap-1 px-2 py-1 rounded bg-secondary/10 text-secondary font-label-sm text-label-sm"><span class="w-1.5 h-1.5 rounded-full bg-secondary"></span> Active</span></td>
+</tr>
+<tr class="hover:bg-surface-container-lowest transition-colors group cursor-pointer">
+<td class="px-6 py-3 font-mono text-sm text-secondary">/settings/profile</td>
+<td class="px-6 py-3 text-on-surface">UserProfile.vue</td>
+<td class="px-6 py-3 text-on-surface-variant">SettingsLayout.vue</td>
+<td class="px-6 py-3 text-right"><span class="inline-flex items-center gap-1 px-2 py-1 rounded bg-status-success/10 text-status-success font-label-sm text-label-sm"><span class="w-1.5 h-1.5 rounded-full bg-status-success"></span> Production</span></td>
+</tr>
+<tr class="hover:bg-surface-container-lowest transition-colors group cursor-pointer">
+<td class="px-6 py-3 font-mono text-sm text-secondary">/auth/login</td>
+<td class="px-6 py-3 text-on-surface">LoginScreen.vue</td>
+<td class="px-6 py-3 text-on-surface-variant">AuthLayout.vue</td>
+<td class="px-6 py-3 text-right"><span class="inline-flex items-center gap-1 px-2 py-1 rounded bg-status-success/10 text-status-success font-label-sm text-label-sm"><span class="w-1.5 h-1.5 rounded-full bg-status-success"></span> Production</span></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- Card 2: Shared Components List -->
+<div class="col-span-12 lg:col-span-4 bg-surface border border-border-subtle rounded-lg shadow-sm flex flex-col h-[500px]">
+<div class="px-6 py-4 border-b border-border-subtle bg-surface-container-low/50">
+<h3 class="font-headline-md text-headline-md text-primary flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary">widgets</span>
+                            Shared Components
+                        </h3>
+</div>
+<div class="flex-1 overflow-auto p-4 space-y-3">
+<!-- Component Item -->
+<div class="p-3 border border-border-subtle rounded hover:border-secondary transition-colors cursor-pointer group bg-surface-container-lowest">
+<div class="flex justify-between items-start mb-1">
+<span class="font-label-md text-label-md font-semibold text-primary">DataTableCore</span>
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant group-hover:text-secondary">open_in_new</span>
+</div>
+<p class="font-label-sm text-label-sm text-on-surface-variant">High-density table with virtual scrolling and sort logic.</p>
+</div>
+<!-- Component Item -->
+<div class="p-3 border border-border-subtle rounded hover:border-secondary transition-colors cursor-pointer group bg-surface-container-lowest">
+<div class="flex justify-between items-start mb-1">
+<span class="font-label-md text-label-md font-semibold text-primary">MetadataDrawer</span>
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant group-hover:text-secondary">open_in_new</span>
+</div>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Sliding panel for audit trails and AI summaries.</p>
+</div>
+<!-- Component Item -->
+<div class="p-3 border border-border-subtle rounded hover:border-secondary transition-colors cursor-pointer group bg-surface-container-lowest">
+<div class="flex justify-between items-start mb-1">
+<span class="font-label-md text-label-md font-semibold text-primary">DiffViewerSplit</span>
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant group-hover:text-secondary">open_in_new</span>
+</div>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Side-by-side comparison with green/red syntax highlights.</p>
+</div>
+<!-- Component Item -->
+<div class="p-3 border border-border-subtle rounded hover:border-secondary transition-colors cursor-pointer group bg-surface-container-lowest">
+<div class="flex justify-between items-start mb-1">
+<span class="font-label-md text-label-md font-semibold text-primary">SideNavBar</span>
+<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-primary text-white font-label-sm text-[10px] uppercase">JSON Core</span>
+</div>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Global navigation shell (fixed left, 240px).</p>
+</div>
+<!-- Component Item -->
+<div class="p-3 border border-border-subtle rounded hover:border-secondary transition-colors cursor-pointer group bg-surface-container-lowest">
+<div class="flex justify-between items-start mb-1">
+<span class="font-label-md text-label-md font-semibold text-primary">TopNavBar</span>
+<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-primary text-white font-label-sm text-[10px] uppercase">JSON Core</span>
+</div>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Global header shell (fixed top, 64px).</p>
+</div>
+</div>
+</div>
+</div>
+</main>
+</div>
+</body></html>

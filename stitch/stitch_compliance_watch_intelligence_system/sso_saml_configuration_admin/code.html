@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+
+<html class="h-full" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>SSO &amp; SAML 2.0 Configuration</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "on-background": "#1a1c1e",
+                        "tertiary-fixed-dim": "#f2bc82",
+                        "surface-dim": "#dad9dd",
+                        "primary-fixed-dim": "#adc7f7",
+                        "inverse-on-surface": "#f1f0f4",
+                        "surface-container-low": "#f4f3f7",
+                        "outline-variant": "#c4c6cf",
+                        "on-secondary": "#ffffff",
+                        "surface-container-highest": "#e3e2e6",
+                        "on-primary-container": "#86a0cd",
+                        "status-critical": "#E53E3E",
+                        "surface-bright": "#faf9fd",
+                        "on-tertiary": "#ffffff",
+                        "on-error": "#ffffff",
+                        "secondary-container": "#7db6ff",
+                        "border-subtle": "#E2E8F0",
+                        "error": "#ba1a1a",
+                        "inverse-surface": "#2f3033",
+                        "tertiary-container": "#4f2e00",
+                        "background": "#faf9fd",
+                        "surface": "#faf9fd",
+                        "on-tertiary-container": "#c6955e",
+                        "on-surface": "#1a1c1e",
+                        "on-secondary-fixed": "#001c38",
+                        "surface-variant": "#e3e2e6",
+                        "primary-fixed": "#d6e3ff",
+                        "on-surface-variant": "#43474e",
+                        "on-primary": "#ffffff",
+                        "on-tertiary-fixed": "#2b1700",
+                        "tertiary": "#321b00",
+                        "on-secondary-fixed-variant": "#004881",
+                        "primary-container": "#1a365d",
+                        "tertiary-fixed": "#ffddba",
+                        "secondary-fixed": "#d3e4ff",
+                        "on-primary-fixed": "#001b3c",
+                        "surface-container": "#efedf1",
+                        "on-error-container": "#93000a",
+                        "surface-tint": "#455f88",
+                        "error-container": "#ffdad6",
+                        "on-secondary-container": "#00477f",
+                        "primary": "#002045",
+                        "bg-app": "#F7FAFC",
+                        "status-warning": "#D69E2E",
+                        "surface-container-high": "#e9e7eb",
+                        "on-tertiary-fixed-variant": "#633f0f",
+                        "inverse-primary": "#adc7f7",
+                        "outline": "#74777f",
+                        "surface-container-lowest": "#ffffff",
+                        "status-ai": "#805AD5",
+                        "on-primary-fixed-variant": "#2d476f",
+                        "secondary": "#1960a3",
+                        "status-success": "#38A169",
+                        "secondary-fixed-dim": "#a2c9ff"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                    "spacing": {
+                        "header-height": "64px",
+                        "gutter": "24px",
+                        "sidebar-width": "240px",
+                        "margin-mobile": "16px",
+                        "margin-desktop": "32px"
+                    },
+                    "fontFamily": {
+                        "label-md": ["Inter"],
+                        "headline-lg": ["Inter"],
+                        "label-sm": ["Inter"],
+                        "headline-md": ["Inter"],
+                        "body-md": ["Inter"]
+                    },
+                    "fontSize": {
+                        "label-md": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+                        "headline-lg": ["24px", { "lineHeight": "32px", "fontWeight": "700" }],
+                        "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+                        "headline-md": ["20px", { "lineHeight": "28px", "fontWeight": "700" }],
+                        "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+    </style>
+</head>
+<body class="bg-bg-app text-on-background h-full overflow-hidden flex font-body-md text-body-md antialiased">
+<!-- SideNavBar -->
+<nav class="fixed left-0 top-0 h-full w-[240px] bg-primary flex flex-col h-full py-6 z-20">
+<div class="px-6 mb-8">
+<h1 class="font-headline-md text-headline-md font-bold text-on-primary">Compliance Watch</h1>
+<p class="font-label-md text-label-md text-on-primary/70 mt-1">Enterprise Platform</p>
+</div>
+<ul class="flex flex-col gap-1 w-full flex-grow">
+<li>
+<a class="flex items-center gap-3 px-6 py-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined text-[20px]">dashboard</span>
+<span>Overview</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-6 py-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined text-[20px]">library_books</span>
+<span>Source Library</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-6 py-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined text-[20px]">difference</span>
+<span>Change Intelligence</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-6 py-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined text-[20px]">gavel</span>
+<span>Standard Clauses</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-6 py-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined text-[20px]">menu_book</span>
+<span>Knowledge Center</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-6 py-3 text-on-primary bg-primary-fixed-dim/20 font-bold border-l-4 border-secondary-container transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">settings_suggest</span>
+<span>System Admin</span>
+</a>
+</li>
+</ul>
+</nav>
+<!-- TopNavBar -->
+<header class="fixed top-0 right-0 left-[240px] h-header-height bg-surface border-b border-border-subtle flex justify-between items-center px-margin-desktop h-full w-full z-10">
+<div class="flex items-center gap-4">
+<nav aria-label="Breadcrumb" class="font-body-md text-body-md">
+<ol class="flex items-center space-x-2 text-on-surface-variant">
+<li><a class="hover:text-primary transition-all cursor-pointer" href="#">System Admin</a></li>
+<li><span class="material-symbols-outlined text-[16px]">chevron_right</span></li>
+<li><a class="hover:text-primary transition-all cursor-pointer" href="#">Authentication</a></li>
+<li><span class="material-symbols-outlined text-[16px]">chevron_right</span></li>
+<li><span aria-current="page" class="text-primary font-bold border-b-2 border-primary pb-1">SSO &amp; SAML 2.0</span></li>
+</ol>
+</nav>
+</div>
+<div class="flex items-center gap-4 text-on-surface-variant">
+<button class="hover:text-primary transition-all cursor-pointer p-2 rounded-full hover:bg-surface-variant">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+<button class="hover:text-primary transition-all cursor-pointer p-2 rounded-full hover:bg-surface-variant">
+<span class="material-symbols-outlined">help_outline</span>
+</button>
+<div class="w-8 h-8 rounded-full bg-secondary-container overflow-hidden border border-border-subtle cursor-pointer ml-2">
+<img alt="User Avatar" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAU6PFnuAHzmyWp_TBxM4QAYfHywhkl7e6vD-7n3s-khxfSoq8dNrZA9u2fL5e790bmFtdji8VZ4ohVbjtpGmxPpNIAsSsDnRS-5Zs84Qs8mLo37FiB5v32yFhgDvzUaiKeRUDuIpIrxjkD0gI8k9WUOFpDZrGOL38l10DHJsFDhh8SON_wSWYD8lcZ9V_oIptoOSpOaMC8GwmwBHjOAzLeVX1UfyYGODTB-NIq9UyHKwsGoVnk9KAKsU2sNsQZhEyjPR4Qhnhozg"/>
+</div>
+</div>
+</header>
+<!-- Main Content -->
+<main class="ml-[240px] mt-header-height flex-1 h-[calc(100vh-64px)] overflow-y-auto bg-bg-app p-gutter">
+<div class="max-w-6xl mx-auto space-y-6">
+<!-- Header Section -->
+<div class="flex justify-between items-start">
+<div>
+<h2 class="font-headline-lg text-headline-lg text-on-surface">Single Sign-On (SSO) Configuration</h2>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">Configure SAML 2.0 integration for enterprise identity management.</p>
+</div>
+<div class="flex gap-3">
+<button class="px-4 py-2 border border-border-subtle text-primary bg-surface rounded hover:bg-surface-variant transition-colors font-label-md text-label-md font-bold">Cancel</button>
+<button class="px-4 py-2 bg-secondary text-on-secondary rounded hover:bg-primary transition-colors font-label-md text-label-md font-bold flex items-center gap-2 shadow-sm">
+<span class="material-symbols-outlined text-[18px]">save</span>
+                        Save Configuration
+                    </button>
+</div>
+</div>
+<!-- Bento Grid Layout -->
+<div class="grid grid-cols-12 gap-6">
+<!-- Left Column: Primary Config -->
+<div class="col-span-12 lg:col-span-8 space-y-6">
+<!-- Identity Provider Settings -->
+<div class="bg-surface border border-border-subtle rounded-lg p-6">
+<h3 class="font-headline-md text-headline-md text-on-surface mb-6 border-b border-border-subtle pb-3">Identity Provider (IdP) Settings</h3>
+<div class="space-y-5">
+<div>
+<label class="block font-label-sm text-label-sm uppercase text-on-surface-variant mb-1">IdP Metadata URL</label>
+<div class="flex gap-2">
+<input class="flex-1 border border-border-subtle rounded px-3 py-2 text-on-surface font-body-md focus:border-secondary focus:ring-1 focus:ring-secondary outline-none transition-shadow bg-surface-container-lowest" type="text" value="https://login.microsoftonline.com/common/FederationMetadata/2007-06/FederationMetadata.xml"/>
+<button class="px-4 py-2 border border-border-subtle text-primary bg-surface rounded hover:bg-surface-variant transition-colors font-label-md text-label-md">Fetch</button>
+</div>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+<div>
+<label class="block font-label-sm text-label-sm uppercase text-on-surface-variant mb-1">Entity ID / Issuer URL</label>
+<input class="w-full border border-border-subtle rounded px-3 py-2 text-on-surface font-body-md focus:border-secondary focus:ring-1 focus:ring-secondary outline-none bg-surface-container-lowest" type="text" value="https://sts.windows.net/00000000-0000-0000-0000-000000000000/"/>
+</div>
+<div>
+<label class="block font-label-sm text-label-sm uppercase text-on-surface-variant mb-1">Single Sign-On Service URL</label>
+<input class="w-full border border-border-subtle rounded px-3 py-2 text-on-surface font-body-md focus:border-secondary focus:ring-1 focus:ring-secondary outline-none bg-surface-container-lowest" type="text" value="https://login.microsoftonline.com/00000000-0000-0000-0000-000000000000/saml2"/>
+</div>
+</div>
+</div>
+</div>
+<!-- Attribute Mapping -->
+<div class="bg-surface border border-border-subtle rounded-lg overflow-hidden">
+<div class="p-6 border-b border-border-subtle flex justify-between items-center">
+<h3 class="font-headline-md text-headline-md text-on-surface">Attribute Mapping</h3>
+<button class="text-secondary hover:text-primary font-label-md text-label-md flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px]">add</span> Add Mapping
+                            </button>
+</div>
+<div class="w-full overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead class="bg-surface-container-low border-b border-border-subtle">
+<tr>
+<th class="py-3 px-6 font-label-sm text-label-sm uppercase text-on-surface-variant">Platform Attribute</th>
+<th class="py-3 px-6 font-label-sm text-label-sm uppercase text-on-surface-variant">IdP Assertion Claim</th>
+<th class="py-3 px-6 font-label-sm text-label-sm uppercase text-on-surface-variant w-16"></th>
+</tr>
+</thead>
+<tbody class="divide-y divide-border-subtle">
+<tr class="hover:bg-surface-container-lowest transition-colors">
+<td class="py-3 px-6 font-body-md text-on-surface">Email Address <span class="text-status-critical">*</span></td>
+<td class="py-3 px-6">
+<input class="w-full border border-border-subtle rounded px-2 py-1 text-on-surface font-body-md focus:border-secondary outline-none text-[13px] bg-transparent" type="text" value="http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress"/>
+</td>
+<td class="py-3 px-6 text-center">
+<span class="material-symbols-outlined text-outline-variant text-[18px] cursor-not-allowed">lock</span>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-lowest transition-colors">
+<td class="py-3 px-6 font-body-md text-on-surface">First Name</td>
+<td class="py-3 px-6">
+<input class="w-full border border-border-subtle rounded px-2 py-1 text-on-surface font-body-md focus:border-secondary outline-none text-[13px] bg-transparent" type="text" value="http://schemas.xmlsoap.org/ws/2005/05/identity/claims/givenname"/>
+</td>
+<td class="py-3 px-6 text-center">
+<button class="text-outline-variant hover:text-status-critical transition-colors"><span class="material-symbols-outlined text-[18px]">delete</span></button>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-lowest transition-colors bg-surface-container-lowest">
+<td class="py-3 px-6 font-body-md text-on-surface">Last Name</td>
+<td class="py-3 px-6">
+<input class="w-full border border-border-subtle rounded px-2 py-1 text-on-surface font-body-md focus:border-secondary outline-none text-[13px] bg-transparent" type="text" value="http://schemas.xmlsoap.org/ws/2005/05/identity/claims/surname"/>
+</td>
+<td class="py-3 px-6 text-center">
+<button class="text-outline-variant hover:text-status-critical transition-colors"><span class="material-symbols-outlined text-[18px]">delete</span></button>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-lowest transition-colors">
+<td class="py-3 px-6 font-body-md text-on-surface">Groups/Roles</td>
+<td class="py-3 px-6">
+<input class="w-full border border-border-subtle rounded px-2 py-1 text-on-surface font-body-md focus:border-secondary outline-none text-[13px] bg-transparent" type="text" value="http://schemas.microsoft.com/ws/2008/06/identity/claims/groups"/>
+</td>
+<td class="py-3 px-6 text-center">
+<button class="text-outline-variant hover:text-status-critical transition-colors"><span class="material-symbols-outlined text-[18px]">delete</span></button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+<!-- Right Column: Secondary Config & Status -->
+<div class="col-span-12 lg:col-span-4 space-y-6">
+<!-- Certificate Section -->
+<div class="bg-surface border border-border-subtle rounded-lg p-6 relative overflow-hidden">
+<div class="absolute top-0 left-0 w-1 h-full bg-status-ai"></div>
+<h3 class="font-headline-md text-headline-md text-on-surface mb-4">X.509 Certificate</h3>
+<div class="p-4 border border-border-subtle rounded bg-surface-container-lowest mb-4 flex flex-col gap-2">
+<div class="flex justify-between items-start">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-status-success text-[20px]">verified</span>
+<span class="font-label-md text-label-md font-bold text-on-surface">Active Certificate</span>
+</div>
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded bg-surface-container text-on-surface-variant border border-border-subtle">RSA 2048</span>
+</div>
+<div class="font-body-md text-body-md text-on-surface-variant break-all font-mono text-[11px] leading-relaxed line-clamp-3 opacity-70">
+                                MIIF8zCCBNugAwIBAgIQD2Rz...w9k=
+                            </div>
+<div class="flex justify-between items-end mt-2 pt-2 border-t border-border-subtle">
+<div class="font-label-sm text-label-sm text-on-surface-variant flex flex-col">
+<span>Expires: <strong class="text-on-surface">Oct 24, 2025</strong></span>
+<span class="text-status-success">Valid for 342 days</span>
+</div>
+</div>
+</div>
+<button class="w-full py-2 border border-border-subtle border-dashed text-primary bg-surface rounded hover:bg-surface-variant hover:border-primary transition-all font-label-md text-label-md flex items-center justify-center gap-2">
+<span class="material-symbols-outlined text-[18px]">upload_file</span>
+                            Upload New Certificate
+                        </button>
+</div>
+<!-- Connection Test & Diagnostics -->
+<div class="bg-surface border border-border-subtle rounded-lg flex flex-col h-[320px]">
+<div class="p-4 border-b border-border-subtle flex justify-between items-center bg-surface-container-low rounded-t-lg">
+<h3 class="font-label-md text-label-md font-bold text-on-surface flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px]">terminal</span>
+                                Diagnostics Log
+                            </h3>
+<button class="px-3 py-1 bg-primary-fixed text-on-primary-fixed rounded text-[11px] font-bold hover:bg-primary-fixed-dim transition-colors">Run Test</button>
+</div>
+<div class="flex-1 bg-[#1e1e1e] p-4 overflow-y-auto font-mono text-[12px] leading-relaxed text-[#d4d4d4] rounded-b-lg">
+<div class="text-[#569cd6]">[14:32:01] INFO: Initializing SAML Auth Request...</div>
+<div class="text-[#569cd6]">[14:32:01] INFO: Generating RelayState token.</div>
+<div class="text-[#4ec9b0]">[14:32:02] SUCCESS: Request signed with SP certificate.</div>
+<div class="text-[#ce9178]">[14:32:02] OUTGOING: Redirecting to https://login.microsoftonline.com/...</div>
+<div class="text-outline-variant italic my-1">... waiting for IdP response ...</div>
+<div class="text-[#ce9178]">[14:32:08] INCOMING: Received SAMLResponse via HTTP-POST.</div>
+<div class="text-[#569cd6]">[14:32:08] INFO: Validating signature against IdP X.509 cert.</div>
+<div class="text-[#4ec9b0]">[14:32:08] SUCCESS: Signature verified.</div>
+<div class="text-[#569cd6]">[14:32:08] INFO: Extracting assertions.</div>
+<div class="text-[#dcdcaa]">[14:32:08] WARN: Claim 'groups' not found in response.</div>
+<div class="text-[#4ec9b0]">[14:32:09] SUCCESS: Session established for user admin@enterprise.com.</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+</body></html>

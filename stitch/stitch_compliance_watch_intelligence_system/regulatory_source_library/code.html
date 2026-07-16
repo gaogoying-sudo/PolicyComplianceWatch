@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Compliance Watch - Regulatory Source List</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "tertiary-fixed": "#ffddba",
+                      "on-tertiary-fixed-variant": "#633f0f",
+                      "inverse-primary": "#adc7f7",
+                      "on-error": "#ffffff",
+                      "secondary-fixed-dim": "#a2c9ff",
+                      "surface-variant": "#e3e2e6",
+                      "surface-container": "#efedf1",
+                      "on-primary": "#ffffff",
+                      "inverse-surface": "#2f3033",
+                      "on-primary-fixed-variant": "#2d476f",
+                      "surface": "#faf9fd",
+                      "primary": "#002045",
+                      "on-secondary-fixed": "#001c38",
+                      "on-tertiary-container": "#c6955e",
+                      "bg-app": "#F7FAFC",
+                      "status-critical": "#E53E3E",
+                      "primary-container": "#1a365d",
+                      "on-background": "#1a1c1e",
+                      "on-primary-fixed": "#001b3c",
+                      "status-success": "#38A169",
+                      "status-warning": "#D69E2E",
+                      "on-secondary-fixed-variant": "#004881",
+                      "background": "#faf9fd",
+                      "secondary-container": "#7db6ff",
+                      "surface-tint": "#455f88",
+                      "surface-bright": "#faf9fd",
+                      "tertiary": "#321b00",
+                      "on-tertiary-fixed": "#2b1700",
+                      "on-surface": "#1a1c1e",
+                      "inverse-on-surface": "#f1f0f4",
+                      "surface-container-low": "#f4f3f7",
+                      "surface-dim": "#dad9dd",
+                      "surface-container-high": "#e9e7eb",
+                      "surface-container-lowest": "#ffffff",
+                      "outline-variant": "#c4c6cf",
+                      "outline": "#74777f",
+                      "error-container": "#ffdad6",
+                      "primary-fixed-dim": "#adc7f7",
+                      "primary-fixed": "#d6e3ff",
+                      "secondary-fixed": "#d3e4ff",
+                      "secondary": "#1960a3",
+                      "on-error-container": "#93000a",
+                      "on-secondary-container": "#00477f",
+                      "error": "#ba1a1a",
+                      "on-tertiary": "#ffffff",
+                      "tertiary-fixed-dim": "#f2bc82",
+                      "surface-container-highest": "#e3e2e6",
+                      "status-ai": "#805AD5",
+                      "on-primary-container": "#86a0cd",
+                      "border-subtle": "#E2E8F0",
+                      "on-surface-variant": "#43474e",
+                      "on-secondary": "#ffffff",
+                      "tertiary-container": "#4f2e00"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.125rem",
+                      "lg": "0.25rem",
+                      "xl": "0.5rem",
+                      "full": "0.75rem"
+              },
+              "spacing": {
+                      "header-height": "64px",
+                      "margin-mobile": "16px",
+                      "gutter": "24px",
+                      "margin-desktop": "32px",
+                      "sidebar-width": "240px"
+              },
+              "fontFamily": {
+                      "headline-md": [
+                              "Inter"
+                      ],
+                      "label-sm": [
+                              "Inter"
+                      ],
+                      "headline-lg": [
+                              "Inter"
+                      ],
+                      "label-md": [
+                              "Inter"
+                      ],
+                      "body-md": [
+                              "Inter"
+                      ]
+              },
+              "fontSize": {
+                      "headline-md": [
+                              "20px",
+                              {
+                                      "lineHeight": "28px",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "label-sm": [
+                              "11px",
+                              {
+                                      "lineHeight": "14px",
+                                      "letterSpacing": "0.02em",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "headline-lg": [
+                              "24px",
+                              {
+                                      "lineHeight": "32px",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "label-md": [
+                              "12px",
+                              {
+                                      "lineHeight": "16px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "body-md": [
+                              "14px",
+                              {
+                                      "lineHeight": "20px",
+                                      "fontWeight": "400"
+                              }
+                      ]
+              }
+      },
+          },
+        }
+    </script>
+<style>
+        body { background-color: theme('colors.bg-app'); }
+        .data-table-row:hover { background-color: theme('colors.surface-container-low'); }
+        .data-table-header { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: theme('colors.on-surface-variant'); padding: 12px 16px; border-bottom: 1px solid theme('colors.border-subtle'); text-align: left; }
+        .data-table-cell { font-size: 14px; color: theme('colors.on-surface'); padding: 12px 16px; border-bottom: 1px solid theme('colors.border-subtle'); }
+    </style>
+</head>
+<body class="font-body-md text-body-md text-on-background bg-bg-app antialiased h-screen flex overflow-hidden">
+<!-- SideNavBar -->
+<nav class="fixed left-0 top-0 h-full w-[240px] bg-primary dark:bg-primary-container flex flex-col h-full py-6 z-20">
+<div class="px-6 mb-8 flex items-center gap-3">
+<div class="w-8 h-8 rounded bg-secondary flex items-center justify-center text-on-secondary font-bold">CW</div>
+<div class="flex flex-col">
+<span class="font-headline-md text-headline-md font-bold text-on-primary">Compliance Watch</span>
+<span class="font-label-sm text-label-sm text-on-primary/70">Enterprise Platform</span>
+</div>
+</div>
+<div class="flex flex-col flex-1 px-4 gap-1">
+<a class="flex items-center gap-3 px-4 py-3 rounded text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">dashboard</span>
+<span>Overview</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 rounded text-on-primary bg-primary-fixed-dim/20 font-bold border-l-4 border-secondary-container transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">library_books</span>
+<span>Source Library</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 rounded text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">difference</span>
+<span>Change Intelligence</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 rounded text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">gavel</span>
+<span>Standard Clauses</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 rounded text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">menu_book</span>
+<span>Knowledge Center</span>
+</a>
+</div>
+<div class="px-4 mt-auto">
+<a class="flex items-center gap-3 px-4 py-3 rounded text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">settings_suggest</span>
+<span>System Admin</span>
+</a>
+</div>
+</nav>
+<!-- TopNavBar -->
+<header class="fixed top-0 right-0 left-[240px] h-header-height bg-surface dark:bg-surface-container-lowest border-b border-border-subtle dark:border-outline-variant flex justify-between items-center px-margin-desktop h-full w-full z-10" style="width: calc(100% - 240px);">
+<div class="flex items-center gap-4">
+<div class="flex items-center text-primary dark:text-on-primary-fixed-variant">
+<a class="font-body-md text-body-md text-on-surface-variant hover:text-primary transition-all" href="#">Library</a>
+<span class="material-symbols-outlined text-outline mx-2" style="font-size: 16px;">chevron_right</span>
+<span class="font-body-md text-body-md font-bold text-primary pb-1">Regulatory Sources</span>
+</div>
+</div>
+<div class="flex items-center gap-4">
+<div class="relative">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline">search</span>
+<input class="pl-10 pr-4 py-2 border border-border-subtle rounded-DEFAULT text-body-md focus:border-secondary focus:ring-1 focus:ring-secondary transition-all w-64 bg-surface-bright" placeholder="Search sources..." type="text"/>
+</div>
+<button class="text-on-surface-variant hover:text-primary dark:hover:text-on-primary-container transition-all cursor-pointer">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+<button class="text-on-surface-variant hover:text-primary dark:hover:text-on-primary-container transition-all cursor-pointer">
+<span class="material-symbols-outlined">help_outline</span>
+</button>
+<div class="w-8 h-8 rounded-full bg-primary-container text-on-primary flex items-center justify-center font-bold ml-2">
+                JD
+            </div>
+</div>
+</header>
+<!-- Main Content -->
+<main class="ml-[240px] mt-[64px] p-margin-desktop flex-1 overflow-auto bg-bg-app" style="width: calc(100% - 240px);">
+<div class="flex justify-between items-center mb-6">
+<div>
+<h1 class="font-headline-lg text-headline-lg text-primary mb-1">Monitored Sources</h1>
+<p class="font-body-md text-body-md text-on-surface-variant">Manage and monitor regulatory intelligence origins.</p>
+</div>
+<button class="bg-[#2B6CB0] text-white px-4 py-2 rounded-DEFAULT font-label-md font-bold flex items-center gap-2 hover:bg-secondary-container transition-colors">
+<span class="material-symbols-outlined" style="font-size: 18px;">add</span>
+                Add Source
+            </button>
+</div>
+<!-- Data Table Container -->
+<div class="bg-surface rounded-lg border border-border-subtle overflow-hidden">
+<div class="overflow-x-auto">
+<table class="w-full border-collapse min-w-[1000px]">
+<thead>
+<tr>
+<th class="data-table-header w-1/4">Source Name</th>
+<th class="data-table-header">Type</th>
+<th class="data-table-header">Region</th>
+<th class="data-table-header">Sector</th>
+<th class="data-table-header text-right">Targets</th>
+<th class="data-table-header">Last Fetch</th>
+<th class="data-table-header">Status</th>
+<th class="data-table-header text-right">Actions</th>
+</tr>
+</thead>
+<tbody>
+<tr class="data-table-row transition-colors cursor-pointer group">
+<td class="data-table-cell font-bold flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary" style="font-variation-settings: 'FILL' 1; font-size: 16px;">verified</span>
+                                Federal Register (US)
+                            </td>
+<td class="data-table-cell text-on-surface-variant">Government Gazette</td>
+<td class="data-table-cell">North America</td>
+<td class="data-table-cell">Multi-Sector</td>
+<td class="data-table-cell text-right font-mono">1,245</td>
+<td class="data-table-cell text-on-surface-variant">10 mins ago</td>
+<td class="data-table-cell">
+<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-status-success/10 text-status-success font-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-status-success"></span>Active
+                                </span>
+</td>
+<td class="data-table-cell text-right">
+<div class="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+<button class="p-1 text-on-surface-variant hover:text-primary transition-colors"><span class="material-symbols-outlined" style="font-size: 18px;">edit</span></button>
+<button class="p-1 text-on-surface-variant hover:text-status-warning transition-colors"><span class="material-symbols-outlined" style="font-size: 18px;">pause</span></button>
+<button class="p-1 text-on-surface-variant hover:text-primary transition-colors"><span class="material-symbols-outlined" style="font-size: 18px;">history</span></button>
+</div>
+</td>
+</tr>
+<tr class="data-table-row transition-colors cursor-pointer group">
+<td class="data-table-cell font-bold flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary" style="font-variation-settings: 'FILL' 1; font-size: 16px;">verified</span>
+                                Official Journal of the EU
+                            </td>
+<td class="data-table-cell text-on-surface-variant">Government Gazette</td>
+<td class="data-table-cell">Europe</td>
+<td class="data-table-cell">Multi-Sector</td>
+<td class="data-table-cell text-right font-mono">892</td>
+<td class="data-table-cell text-on-surface-variant">1 hour ago</td>
+<td class="data-table-cell">
+<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-status-success/10 text-status-success font-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-status-success"></span>Active
+                                </span>
+</td>
+<td class="data-table-cell text-right">
+<div class="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+<button class="p-1 text-on-surface-variant hover:text-primary transition-colors"><span class="material-symbols-outlined" style="font-size: 18px;">edit</span></button>
+<button class="p-1 text-on-surface-variant hover:text-status-warning transition-colors"><span class="material-symbols-outlined" style="font-size: 18px;">pause</span></button>
+<button class="p-1 text-on-surface-variant hover:text-primary transition-colors"><span class="material-symbols-outlined" style="font-size: 18px;">history</span></button>
+</div>
+</td>
+</tr>
+<tr class="data-table-row transition-colors cursor-pointer group bg-error-container/20">
+<td class="data-table-cell font-bold flex items-center gap-2">
+<span class="material-symbols-outlined text-outline" style="font-size: 16px;">language</span>
+                                UK FCA Handbook
+                            </td>
+<td class="data-table-cell text-on-surface-variant">Agency Portal</td>
+<td class="data-table-cell">Europe</td>
+<td class="data-table-cell">Financial Services</td>
+<td class="data-table-cell text-right font-mono">340</td>
+<td class="data-table-cell text-status-critical">4 hours ago (Failed)</td>
+<td class="data-table-cell">
+<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-status-critical/10 text-status-critical font-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-status-critical"></span>Abnormal
+                                </span>
+</td>
+<td class="data-table-cell text-right">
+<div class="flex items-center justify-end gap-2 opacity-100 transition-opacity">
+<button class="p-1 text-on-surface-variant hover:text-primary transition-colors"><span class="material-symbols-outlined" style="font-size: 18px;">edit</span></button>
+<button class="p-1 text-on-surface-variant hover:text-status-warning transition-colors"><span class="material-symbols-outlined" style="font-size: 18px;">pause</span></button>
+<button class="p-1 text-on-surface-variant hover:text-primary transition-colors"><span class="material-symbols-outlined" style="font-size: 18px;">history</span></button>
+</div>
+</td>
+</tr>
+<tr class="data-table-row transition-colors cursor-pointer group">
+<td class="data-table-cell font-bold flex items-center gap-2">
+<span class="material-symbols-outlined text-outline" style="font-size: 16px;">language</span>
+                                EPA Regulations Page
+                            </td>
+<td class="data-table-cell text-on-surface-variant">Agency Portal</td>
+<td class="data-table-cell">North America</td>
+<td class="data-table-cell">Environmental</td>
+<td class="data-table-cell text-right font-mono">156</td>
+<td class="data-table-cell text-on-surface-variant">30 mins ago</td>
+<td class="data-table-cell">
+<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-status-success/10 text-status-success font-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-status-success"></span>Active
+                                </span>
+</td>
+<td class="data-table-cell text-right">
+<div class="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+<button class="p-1 text-on-surface-variant hover:text-primary transition-colors"><span class="material-symbols-outlined" style="font-size: 18px;">edit</span></button>
+<button class="p-1 text-on-surface-variant hover:text-status-warning transition-colors"><span class="material-symbols-outlined" style="font-size: 18px;">pause</span></button>
+<button class="p-1 text-on-surface-variant hover:text-primary transition-colors"><span class="material-symbols-outlined" style="font-size: 18px;">history</span></button>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="px-4 py-3 border-t border-border-subtle flex items-center justify-between bg-surface-bright">
+<span class="font-label-md text-on-surface-variant">Showing 1 to 4 of 48 sources</span>
+<div class="flex items-center gap-2">
+<button class="p-1 rounded border border-border-subtle text-on-surface-variant opacity-50 cursor-not-allowed"><span class="material-symbols-outlined" style="font-size: 18px;">chevron_left</span></button>
+<button class="p-1 rounded border border-border-subtle text-on-surface hover:bg-surface-container-low transition-colors"><span class="material-symbols-outlined" style="font-size: 18px;">chevron_right</span></button>
+</div>
+</div>
+</div>
+</main>
+</body></html>

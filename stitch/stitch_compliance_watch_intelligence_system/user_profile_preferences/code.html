@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+
+<html class="h-full bg-app" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>User Profile & Preferences - Compliance Watch</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "surface-container-high": "#e9e7eb",
+                        "on-primary": "#ffffff",
+                        "on-secondary-container": "#00477f",
+                        "surface-tint": "#455f88",
+                        "primary": "#002045",
+                        "secondary-fixed-dim": "#a2c9ff",
+                        "on-primary-container": "#86a0cd",
+                        "surface-bright": "#faf9fd",
+                        "surface": "#faf9fd",
+                        "secondary-container": "#7db6ff",
+                        "secondary": "#1960a3",
+                        "on-error": "#ffffff",
+                        "status-success": "#38A169",
+                        "outline-variant": "#c4c6cf",
+                        "surface-dim": "#dad9dd",
+                        "on-primary-fixed-variant": "#2d476f",
+                        "outline": "#74777f",
+                        "tertiary-container": "#4f2e00",
+                        "on-tertiary": "#ffffff",
+                        "on-primary-fixed": "#001b3c",
+                        "surface-container-highest": "#e3e2e6",
+                        "border-subtle": "#E2E8F0",
+                        "on-tertiary-fixed": "#2b1700",
+                        "on-secondary-fixed-variant": "#004881",
+                        "tertiary": "#321b00",
+                        "secondary-fixed": "#d3e4ff",
+                        "on-error-container": "#93000a",
+                        "tertiary-fixed-dim": "#f2bc82",
+                        "primary-fixed-dim": "#adc7f7",
+                        "primary-fixed": "#d6e3ff",
+                        "on-background": "#1a1c1e",
+                        "primary-container": "#1a365d",
+                        "status-warning": "#D69E2E",
+                        "on-tertiary-container": "#c6955e",
+                        "status-critical": "#E53E3E",
+                        "inverse-on-surface": "#f1f0f4",
+                        "on-secondary-fixed": "#001c38",
+                        "on-secondary": "#ffffff",
+                        "on-tertiary-fixed-variant": "#633f0f",
+                        "inverse-primary": "#adc7f7",
+                        "error-container": "#ffdad6",
+                        "status-ai": "#805AD5",
+                        "surface-variant": "#e3e2e6",
+                        "inverse-surface": "#2f3033",
+                        "bg-app": "#F7FAFC",
+                        "surface-container": "#efedf1",
+                        "surface-container-low": "#f4f3f7",
+                        "background": "#faf9fd",
+                        "tertiary-fixed": "#ffddba",
+                        "surface-container-lowest": "#ffffff",
+                        "error": "#ba1a1a",
+                        "on-surface-variant": "#43474e",
+                        "on-surface": "#1a1c1e"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                    "spacing": {
+                        "header-height": "64px",
+                        "margin-mobile": "16px",
+                        "gutter": "24px",
+                        "sidebar-width": "240px",
+                        "margin-desktop": "32px"
+                    },
+                    "fontFamily": {
+                        "headline-md": ["Inter"],
+                        "headline-lg": ["Inter"],
+                        "label-sm": ["Inter"],
+                        "label-md": ["Inter"],
+                        "body-md": ["Inter"]
+                    },
+                    "fontSize": {
+                        "headline-md": ["20px", { "lineHeight": "28px", "fontWeight": "700" }],
+                        "headline-lg": ["24px", { "lineHeight": "32px", "fontWeight": "700" }],
+                        "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+                        "label-md": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+                        "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+    </style>
+</head>
+<body class="bg-app text-on-surface h-full overflow-hidden flex font-body-md text-body-md">
+<!-- Top Navigation Area - Context: Settings/Profile -->
+<header class="fixed top-0 right-0 left-0 md:left-[240px] h-header-height bg-surface dark:bg-surface-container-lowest border-b border-border-subtle dark:border-outline-variant flex justify-between items-center px-margin-desktop w-full z-20">
+<div class="flex items-center gap-2">
+<span class="font-body-md text-body-md text-on-surface-variant">Home</span>
+<span class="material-symbols-outlined text-[16px] text-outline">chevron_right</span>
+<span class="font-body-md text-body-md text-primary font-bold border-b-2 border-primary pb-1">Profile & Preferences</span>
+</div>
+<div class="flex items-center gap-4">
+<button aria-label="Notifications" class="p-2 hover:text-primary dark:hover:text-on-primary-container cursor-pointer transition-all text-primary dark:text-on-primary-fixed-variant">
+<span class="material-symbols-outlined" data-icon="notifications">notifications</span>
+</button>
+<button aria-label="Help" class="p-2 hover:text-primary dark:hover:text-on-primary-container cursor-pointer transition-all text-primary dark:text-on-primary-fixed-variant">
+<span class="material-symbols-outlined" data-icon="help_outline">help_outline</span>
+</button>
+<div class="w-8 h-8 rounded-full bg-surface-container-high border border-border-subtle overflow-hidden ml-2 cursor-pointer transition-all">
+<img alt="User Avatar" class="w-full h-full object-cover" data-alt="A professional headshot of a corporate compliance officer in a modern office setting. Sharp focus, high key lighting, light mode aesthetic. The subject is wearing business attire, conveying authority and methodical reliability." src="https://lh3.googleusercontent.com/aida-public/AB6AXuC06praRTJBW7844hxbNeYUcM3C9TWvLhMB121lveE_alM5E9dl5kes3sxigM3noZP-plp3jLjh0CtjvlCFIiksGEpbJt_L8PVpR8z7VcgmVN6qRz-LPyYn1cZAEC8pm8nZd5OHriki0rOU-5FPQQcXTw9dZtx5jKVce0d8Lb3yUhgYl9yEJi3ATKhQQ3XJ2_Do9FFPIK27s_IfrbN5dw_zsr-lexsUacC-LUSjj2vzzBa9xEZDtZhDTtcMrzvEuuUDjmohR8hG_Q"/>
+</div>
+</div>
+</header>
+<!-- Side Navigation -->
+<nav class="hidden md:flex fixed left-0 top-0 h-full w-[240px] bg-primary dark:bg-primary-container text-on-primary dark:text-on-primary-container flex-col py-6 z-30">
+<div class="px-6 mb-8">
+<div class="font-headline-md text-headline-md font-bold text-on-primary mb-1">Compliance Watch</div>
+<div class="font-label-md text-label-md text-on-primary/70">Enterprise Platform</div>
+</div>
+<div class="flex-1 overflow-y-auto w-full">
+<ul class="flex flex-col w-full gap-1">
+<li>
+<a class="flex items-center gap-3 px-6 py-3 w-full hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out text-on-primary/70 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined" data-icon="dashboard">dashboard</span>
+<span>Overview</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-6 py-3 w-full hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out text-on-primary/70 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined" data-icon="library_books">library_books</span>
+<span>Source Library</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-6 py-3 w-full hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out text-on-primary/70 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined" data-icon="difference">difference</span>
+<span>Change Intelligence</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-6 py-3 w-full hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out text-on-primary/70 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined" data-icon="gavel">gavel</span>
+<span>Standard Clauses</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-6 py-3 w-full hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out text-on-primary/70 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined" data-icon="menu_book">menu_book</span>
+<span>Knowledge Center</span>
+</a>
+</li>
+<!-- Assuming System Admin maps closest to Settings/Profile for this application domain if no exact match -->
+<li>
+<a class="flex items-center gap-3 px-6 py-3 w-full transition-colors duration-150 ease-in-out text-on-primary bg-primary-fixed-dim/20 font-bold border-l-4 border-secondary-container font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined" data-icon="settings_suggest">settings_suggest</span>
+<span>System Admin</span>
+</a>
+</li>
+</ul>
+</div>
+</nav>
+<!-- Main Content Area -->
+<main class="flex-1 h-full pt-[64px] md:pl-[240px] overflow-y-auto">
+<div class="p-margin-desktop md:p-margin-desktop p-margin-mobile w-full max-w-5xl mx-auto flex flex-col gap-gutter">
+<div class="mb-2">
+<h1 class="font-headline-lg text-headline-lg text-on-surface mb-2">Profile & Preferences</h1>
+<p class="text-on-surface-variant font-body-md text-body-md">Manage your regulatory monitoring settings, notifications, and application preferences.</p>
+</div>
+<!-- Grid Layout for Bento-style sections -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-gutter">
+<!-- Left Column (Profile & Roles) -->
+<div class="flex flex-col gap-gutter lg:col-span-1">
+<!-- Profile Card -->
+<div class="bg-surface border border-border-subtle rounded flex flex-col p-6 items-center text-center">
+<div class="w-24 h-24 rounded-full bg-surface-container-high border-2 border-border-subtle overflow-hidden mb-4 relative">
+<img alt="User Avatar Large" class="w-full h-full object-cover" data-alt="A professional headshot of a corporate compliance officer in a modern office setting. Sharp focus, high key lighting, light mode aesthetic. The subject is wearing business attire, conveying authority and methodical reliability." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDjYQbeyrGS4T9tI2U3-nfr0-z86yFdDqwFAEItlwwG_4mlI_30LB1f5ZPrc6DkKgmtsaDHgH8uSQvoZCowEn50QEyAc1VW9pTHrTWVcCAka2GstI7hZPrl3Uqo9lxPw_Jd1Ntm2zWhAkA42CsfL9aGWPK1uxqdvaTRxfDYmRXBW777LatlLloJbqALKXQd952eDPDQiJEOe8mzjBT57uWoXHTOuHtOKYihMTi3W8CH3qHHroGj8psX6hcxdet3kFSKbVAiuEJifw"/>
+<button aria-label="Edit photo" class="absolute bottom-0 right-0 bg-secondary text-on-primary p-1 rounded-full border border-surface">
+<span class="material-symbols-outlined text-[16px]">edit</span>
+</button>
+</div>
+<h2 class="font-headline-md text-headline-md text-on-surface">Dr. Sarah Jenkins</h2>
+<p class="text-on-surface-variant text-label-md font-label-md mt-1">Senior Compliance Officer</p>
+<p class="text-outline text-label-sm font-label-sm mt-1">sarah.jenkins@compliancewatch.ent</p>
+</div>
+<!-- Assigned Roles Card -->
+<div class="bg-surface border border-border-subtle rounded p-6">
+<div class="flex items-center gap-2 mb-4">
+<span class="material-symbols-outlined text-primary">badge</span>
+<h3 class="font-body-md text-body-md font-bold text-on-surface">Assigned Roles</h3>
+</div>
+<div class="flex flex-col gap-3">
+<div class="flex items-start gap-3 p-3 bg-surface-container-low border border-border-subtle rounded">
+<span class="material-symbols-outlined text-secondary text-[20px] mt-0.5" style="font-variation-settings: 'FILL' 1;">admin_panel_settings</span>
+<div>
+<div class="font-label-md text-label-md font-bold text-on-surface">Global Administrator</div>
+<div class="text-label-sm font-label-sm text-on-surface-variant">Full access to system configurations and user management.</div>
+</div>
+</div>
+<div class="flex items-start gap-3 p-3 bg-surface-container-low border border-border-subtle rounded">
+<span class="material-symbols-outlined text-secondary text-[20px] mt-0.5" style="font-variation-settings: 'FILL' 1;">policy</span>
+<div>
+<div class="font-label-md text-label-md font-bold text-on-surface">EU Regulatory Specialist</div>
+<div class="text-label-sm font-label-sm text-on-surface-variant">Approve changes in EU jurisdictional clauses.</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Right Column (Preferences) -->
+<div class="flex flex-col gap-gutter lg:col-span-2">
+<!-- Notification Frequency -->
+<div class="bg-surface border border-border-subtle rounded p-6">
+<div class="flex items-center justify-between mb-6 border-b border-border-subtle pb-4">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary">campaign</span>
+<h3 class="font-body-md text-body-md font-bold text-on-surface">Notification Frequency</h3>
+</div>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+<!-- Real-time -->
+<label class="flex flex-col border border-border-subtle rounded p-4 cursor-pointer hover:border-secondary transition-colors relative group">
+<input class="absolute opacity-0" name="notification_freq" type="radio" value="realtime"/>
+<div class="flex items-center justify-between mb-2">
+<span class="material-symbols-outlined text-status-warning" style="font-variation-settings: 'FILL' 1;">bolt</span>
+<div class="w-4 h-4 rounded-full border border-outline flex items-center justify-center group-focus-within:border-secondary">
+<div class="w-2 h-2 rounded-full bg-secondary hidden group-focus-within:block"></div>
+</div>
+</div>
+<span class="font-label-md text-label-md font-bold text-on-surface">Immediate</span>
+<span class="text-label-sm font-label-sm text-on-surface-variant mt-1">Alerts for every detected change. High volume.</span>
+</label>
+<!-- Daily -->
+<label class="flex flex-col border border-secondary bg-primary-fixed-dim/10 rounded p-4 cursor-pointer relative group">
+<input checked="" class="absolute opacity-0" name="notification_freq" type="radio" value="daily"/>
+<div class="flex items-center justify-between mb-2">
+<span class="material-symbols-outlined text-secondary" style="font-variation-settings: 'FILL' 1;">calendar_today</span>
+<div class="w-4 h-4 rounded-full border border-secondary flex items-center justify-center">
+<div class="w-2 h-2 rounded-full bg-secondary"></div>
+</div>
+</div>
+<span class="font-label-md text-label-md font-bold text-on-surface">Daily Digest</span>
+<span class="text-label-sm font-label-sm text-on-surface-variant mt-1">A consolidated summary sent at 08:00 UTC.</span>
+</label>
+<!-- Weekly -->
+<label class="flex flex-col border border-border-subtle rounded p-4 cursor-pointer hover:border-secondary transition-colors relative group">
+<input class="absolute opacity-0" name="notification_freq" type="radio" value="weekly"/>
+<div class="flex items-center justify-between mb-2">
+<span class="material-symbols-outlined text-outline">view_week</span>
+<div class="w-4 h-4 rounded-full border border-outline flex items-center justify-center group-focus-within:border-secondary">
+<div class="w-2 h-2 rounded-full bg-secondary hidden group-focus-within:block"></div>
+</div>
+</div>
+<span class="font-label-md text-label-md font-bold text-on-surface">Weekly Summary</span>
+<span class="text-label-sm font-label-sm text-on-surface-variant mt-1">Executive overview sent every Monday.</span>
+</label>
+</div>
+</div>
+<!-- Preferred Jurisdictions -->
+<div class="bg-surface border border-border-subtle rounded p-6">
+<div class="flex items-center justify-between mb-6 border-b border-border-subtle pb-4">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary">public</span>
+<h3 class="font-body-md text-body-md font-bold text-on-surface">Preferred Jurisdictions</h3>
+</div>
+<button class="text-label-md font-label-md text-secondary hover:underline">Manage List</button>
+</div>
+<div class="flex flex-wrap gap-2">
+<div class="flex items-center gap-2 px-3 py-1.5 bg-surface-container-high border border-border-subtle rounded text-label-md font-label-md text-on-surface">
+<span>European Union (EU)</span>
+<button class="hover:text-status-critical"><span class="material-symbols-outlined text-[16px]">close</span></button>
+</div>
+<div class="flex items-center gap-2 px-3 py-1.5 bg-surface-container-high border border-border-subtle rounded text-label-md font-label-md text-on-surface">
+<span>United Kingdom (UK)</span>
+<button class="hover:text-status-critical"><span class="material-symbols-outlined text-[16px]">close</span></button>
+</div>
+<div class="flex items-center gap-2 px-3 py-1.5 bg-surface-container-high border border-border-subtle rounded text-label-md font-label-md text-on-surface">
+<span>United States (Federal)</span>
+<button class="hover:text-status-critical"><span class="material-symbols-outlined text-[16px]">close</span></button>
+</div>
+<button class="flex items-center gap-1 px-3 py-1.5 border border-dashed border-outline text-outline hover:border-secondary hover:text-secondary rounded text-label-md font-label-md transition-colors">
+<span class="material-symbols-outlined text-[16px]">add</span>
+                                Add Jurisdiction
+                            </button>
+</div>
+</div>
+<!-- UI Theme Preference -->
+<div class="bg-surface border border-border-subtle rounded p-6">
+<div class="flex items-center justify-between mb-6 border-b border-border-subtle pb-4">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary">palette</span>
+<h3 class="font-body-md text-body-md font-bold text-on-surface">Interface Theme</h3>
+</div>
+</div>
+<div class="flex gap-4">
+<label class="flex flex-col items-center gap-3 cursor-pointer group">
+<input checked="" class="absolute opacity-0" name="ui_theme" type="radio" value="light"/>
+<div class="w-32 h-24 border-2 border-secondary rounded overflow-hidden relative bg-[#F7FAFC] shadow-sm">
+<div class="absolute top-0 left-0 right-0 h-4 bg-white border-b border-[#E2E8F0]"></div>
+<div class="absolute top-4 left-0 bottom-0 w-8 bg-[#002045]"></div>
+</div>
+<span class="font-label-md text-label-md font-bold text-on-surface group-focus-within:text-secondary">Light Mode</span>
+</label>
+<label class="flex flex-col items-center gap-3 cursor-pointer group opacity-50 cursor-not-allowed" title="Dark mode currently disabled globally">
+<input class="absolute opacity-0" disabled="" name="ui_theme" type="radio" value="dark"/>
+<div class="w-32 h-24 border border-border-subtle rounded overflow-hidden relative bg-[#1a1c1e] shadow-sm">
+<div class="absolute top-0 left-0 right-0 h-4 bg-[#ffffff] border-b border-[#43474e]"></div>
+<div class="absolute top-4 left-0 bottom-0 w-8 bg-[#1a365d]"></div>
+</div>
+<span class="font-label-md text-label-md text-on-surface-variant">Dark Mode</span>
+</label>
+</div>
+</div>
+<!-- Actions -->
+<div class="flex justify-end gap-3 mt-4">
+<button class="px-4 py-2 border border-border-subtle text-primary font-label-md text-label-md font-bold rounded hover:bg-surface-container-high transition-colors">Cancel</button>
+<button class="px-4 py-2 bg-secondary text-on-primary font-label-md text-label-md font-bold rounded hover:bg-primary transition-colors">Save Changes</button>
+</div>
+</div>
+</div>
+</div>
+</main>
+</body></html>

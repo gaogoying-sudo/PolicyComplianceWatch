@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+
+<html class="h-full bg-app" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>AI Configuration - Compliance Watch</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "on-background": "#1a1c1e",
+                      "tertiary-fixed-dim": "#f2bc82",
+                      "surface-dim": "#dad9dd",
+                      "primary-fixed-dim": "#adc7f7",
+                      "inverse-on-surface": "#f1f0f4",
+                      "surface-container-low": "#f4f3f7",
+                      "outline-variant": "#c4c6cf",
+                      "on-secondary": "#ffffff",
+                      "surface-container-highest": "#e3e2e6",
+                      "on-primary-container": "#86a0cd",
+                      "status-critical": "#E53E3E",
+                      "surface-bright": "#faf9fd",
+                      "on-tertiary": "#ffffff",
+                      "on-error": "#ffffff",
+                      "secondary-container": "#7db6ff",
+                      "border-subtle": "#E2E8F0",
+                      "error": "#ba1a1a",
+                      "inverse-surface": "#2f3033",
+                      "tertiary-container": "#4f2e00",
+                      "background": "#faf9fd",
+                      "surface": "#faf9fd",
+                      "on-tertiary-container": "#c6955e",
+                      "on-surface": "#1a1c1e",
+                      "on-secondary-fixed": "#001c38",
+                      "surface-variant": "#e3e2e6",
+                      "primary-fixed": "#d6e3ff",
+                      "on-surface-variant": "#43474e",
+                      "on-primary": "#ffffff",
+                      "on-tertiary-fixed": "#2b1700",
+                      "tertiary": "#321b00",
+                      "on-secondary-fixed-variant": "#004881",
+                      "primary-container": "#1a365d",
+                      "tertiary-fixed": "#ffddba",
+                      "secondary-fixed": "#d3e4ff",
+                      "on-primary-fixed": "#001b3c",
+                      "surface-container": "#efedf1",
+                      "on-error-container": "#93000a",
+                      "surface-tint": "#455f88",
+                      "error-container": "#ffdad6",
+                      "on-secondary-container": "#00477f",
+                      "primary": "#002045",
+                      "bg-app": "#F7FAFC",
+                      "status-warning": "#D69E2E",
+                      "surface-container-high": "#e9e7eb",
+                      "on-tertiary-fixed-variant": "#633f0f",
+                      "inverse-primary": "#adc7f7",
+                      "outline": "#74777f",
+                      "surface-container-lowest": "#ffffff",
+                      "status-ai": "#805AD5",
+                      "on-primary-fixed-variant": "#2d476f",
+                      "secondary": "#1960a3",
+                      "status-success": "#38A169",
+                      "secondary-fixed-dim": "#a2c9ff"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.125rem",
+                      "lg": "0.25rem",
+                      "xl": "0.5rem",
+                      "full": "0.75rem"
+              },
+              "spacing": {
+                      "header-height": "64px",
+                      "gutter": "24px",
+                      "sidebar-width": "240px",
+                      "margin-mobile": "16px",
+                      "margin-desktop": "32px"
+              },
+              "fontFamily": {
+                      "label-md": [
+                              "Inter"
+                      ],
+                      "headline-lg": [
+                              "Inter"
+                      ],
+                      "label-sm": [
+                              "Inter"
+                      ],
+                      "headline-md": [
+                              "Inter"
+                      ],
+                      "body-md": [
+                              "Inter"
+                      ]
+              },
+              "fontSize": {
+                      "label-md": [
+                              "12px",
+                              {
+                                      "lineHeight": "16px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "headline-lg": [
+                              "24px",
+                              {
+                                      "lineHeight": "32px",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "label-sm": [
+                              "11px",
+                              {
+                                      "lineHeight": "14px",
+                                      "letterSpacing": "0.02em",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "headline-md": [
+                              "20px",
+                              {
+                                      "lineHeight": "28px",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "body-md": [
+                              "14px",
+                              {
+                                      "lineHeight": "20px",
+                                      "fontWeight": "400"
+                              }
+                      ]
+              }
+      },
+          },
+        }
+    </script>
+<style type="text/tailwindcss">
+        @layer utilities {
+            .scrollbar-hide::-webkit-scrollbar {
+                display: none;
+            }
+            .scrollbar-hide {
+                -ms-overflow-style: none;
+                scrollbar-width: none;
+            }
+        }
+    </style>
+</head>
+<body class="bg-app text-on-background h-full font-body-md text-body-md overflow-hidden antialiased">
+<!-- SideNavBar -->
+<nav class="hidden md:flex flex-col fixed left-0 top-0 h-full w-[240px] bg-primary dark:bg-primary-container text-on-primary dark:text-on-primary-container py-6 z-40 flat no shadows">
+<div class="px-6 mb-8 flex items-center gap-3">
+<div class="w-8 h-8 rounded bg-secondary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-on-primary text-[20px]" data-icon="policy">policy</span>
+</div>
+<div>
+<h1 class="font-headline-md text-headline-md font-bold text-on-primary truncate">Compliance Watch</h1>
+<p class="font-label-sm text-label-sm text-on-primary/70">Enterprise Platform</p>
+</div>
+</div>
+<ul class="flex flex-col space-y-1 w-full">
+<li>
+<a class="flex items-center gap-3 px-6 py-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out w-full" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="dashboard">dashboard</span>
+<span>Overview</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-6 py-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out w-full" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="library_books">library_books</span>
+<span>Source Library</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-6 py-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out w-full" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="difference">difference</span>
+<span>Change Intelligence</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-6 py-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out w-full" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="gavel">gavel</span>
+<span>Standard Clauses</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-6 py-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out w-full" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="menu_book">menu_book</span>
+<span>Knowledge Center</span>
+</a>
+</li>
+<li>
+<!-- Active Navigation -->
+<a class="flex items-center gap-3 px-6 py-3 text-on-primary bg-primary-fixed-dim/20 font-bold border-l-4 border-secondary-container hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out w-full" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="settings_suggest">settings_suggest</span>
+<span>System Admin</span>
+</a>
+</li>
+</ul>
+<div class="mt-auto px-6">
+<div class="flex items-center gap-3 py-4 border-t border-primary-fixed-dim/20 text-on-primary/70 font-label-md">
+<img alt="Compliance Watch Logo" class="w-8 h-8 rounded-full object-cover shrink-0" data-alt="A professional headshot of a corporate system administrator in a brightly lit modern office setting. They are wearing business casual attire. The lighting is soft and neutral, conveying trust and reliability." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDX7_QF31ENaonSSFdRgetuSa3RfGnBSxW6iT67PC2z-4zh8Tx8JwsgZ_EcP0PkhXY6DChLC-Py7CfcIL9JWkHBjDRwbZsAw6zjSutmZ7ItKAfGe7cpBgAyDkm1KBKGfm0aeWKw0k5VWvdgKg1OT6oUxOmxtYpBpg5Y7znwaHUfgukgCb834jvz4LjhiqTFRI6Zno22pof-rrNGb_Kj4QsZk7g27qyBantFRiX233zNTLZapHkzUTSxaamYi2s1r5HMzTRKDJaiow"/>
+<div class="truncate">
+<p class="font-bold text-on-primary truncate">A. Admin</p>
+<p class="truncate opacity-75">IT Ops</p>
+</div>
+</div>
+</div>
+</nav>
+<!-- TopNavBar -->
+<header class="hidden md:flex fixed top-0 right-0 left-[240px] h-header-height bg-surface dark:bg-surface-container-lowest border-b border-border-subtle dark:border-outline-variant flat no shadows justify-between items-center px-margin-desktop z-30">
+<div class="flex items-center gap-4">
+<nav aria-label="Breadcrumb" class="flex text-on-surface-variant font-label-md">
+<ol class="inline-flex items-center space-x-1 md:space-x-2 rtl:space-x-reverse">
+<li class="inline-flex items-center cursor-pointer transition-all hover:text-primary dark:hover:text-on-primary-container">
+<a class="inline-flex items-center font-body-md text-body-md text-primary dark:text-on-primary-fixed-variant" href="#">System Admin</a>
+</li>
+<li>
+<div class="flex items-center">
+<span class="material-symbols-outlined text-[16px] mx-1" data-icon="chevron_right">chevron_right</span>
+<a class="ms-1 font-body-md text-body-md text-primary font-bold border-b-2 border-primary pb-1 hover:text-primary dark:hover:text-on-primary-container" href="#">AI Configuration</a>
+</div>
+</li>
+</ol>
+</nav>
+</div>
+<div class="flex items-center gap-6">
+<!-- Search -->
+<div class="relative hidden lg:block">
+<div class="absolute inset-y-0 start-0 flex items-center ps-3 pointer-events-none">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant" data-icon="search">search</span>
+</div>
+<input class="block w-64 p-2 ps-10 text-body-md border border-border-subtle rounded-DEFAULT bg-surface focus:ring-secondary focus:border-secondary transition-all" placeholder="Search settings..." type="text"/>
+</div>
+<!-- Actions -->
+<div class="flex items-center gap-3 text-on-surface-variant">
+<button class="hover:bg-surface-container-highest p-1.5 rounded-full transition-colors relative cursor-pointer transition-all hover:text-primary dark:hover:text-on-primary-container">
+<span class="material-symbols-outlined text-[20px]" data-icon="notifications">notifications</span>
+<span class="absolute top-1.5 right-1.5 w-2 h-2 bg-status-critical rounded-full"></span>
+</button>
+<button class="hover:bg-surface-container-highest p-1.5 rounded-full transition-colors cursor-pointer transition-all hover:text-primary dark:hover:text-on-primary-container">
+<span class="material-symbols-outlined text-[20px]" data-icon="help_outline">help_outline</span>
+</button>
+<div class="h-6 w-px bg-border-subtle mx-2"></div>
+<img alt="User Avatar" class="w-8 h-8 rounded-full border border-border-subtle cursor-pointer object-cover" data-alt="A small circular user avatar placeholder. Simple abstract geometric pattern in shades of corporate blue and gray." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCRtAd5jjWVnnNG_rX2Onv_lKC9wKewKQGT1dnEbK9afZQoDoTl_nBmyf8ikuOn1pJwpIYuFwwZCwULO3ZwwWI2YmAl_pqpnTwhOCffdsblIYCtqHu9LlNrOriwN-ixcXEg28E0S95X45W6stKgZf7sm-HO1yGzXvAUMfRnDgUM6-ksMOSL0cZAZPi1QwZGrYCA7QcOXOGiycJCwg9JBM9_ynJ6Rwze7zEo-sKwBhA5mL4bBF0yaamVfX3ztHLMS_AZpt1kdp0tvQ"/>
+</div>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="pt-header-height md:pl-sidebar-width h-full overflow-y-auto bg-app">
+<div class="p-margin-mobile md:p-margin-desktop max-w-[1400px] mx-auto space-y-6">
+<!-- Page Header -->
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+<div>
+<h2 class="font-headline-lg text-headline-lg text-primary tracking-tight">AI Interpretation Engine</h2>
+<p class="text-on-surface-variant mt-1">Configure global thresholds, model routing, and review workflows.</p>
+</div>
+<div class="flex gap-3">
+<button class="px-4 py-2 border border-border-subtle text-primary rounded-DEFAULT font-label-md hover:bg-surface-container-highest transition-colors flex items-center gap-2 bg-surface">
+<span class="material-symbols-outlined text-[18px]" data-icon="history">history</span>
+                        Audit Log
+                    </button>
+<button class="px-4 py-2 bg-[#2B6CB0] text-white rounded-DEFAULT font-label-md hover:bg-primary transition-colors flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px]" data-icon="save">save</span>
+                        Save Configuration
+                    </button>
+</div>
+</div>
+<!-- Bento Grid Layout -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+<!-- Primary Column: Model Routing & Thresholds -->
+<div class="lg:col-span-8 space-y-6">
+<!-- Jurisdiction Model Routing -->
+<div class="bg-surface rounded-lg border border-border-subtle overflow-hidden">
+<div class="px-6 py-4 border-b border-border-subtle bg-surface-container-lowest flex justify-between items-center">
+<h3 class="font-headline-md text-headline-md text-primary flex items-center gap-2">
+<span class="material-symbols-outlined text-status-ai" data-icon="hub">hub</span>
+                                Base LLM Routing
+                            </h3>
+<button class="text-secondary font-label-md hover:underline flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px]" data-icon="add">add</span> Add Rule
+                            </button>
+</div>
+<div class="p-0">
+<table class="w-full text-left">
+<thead class="bg-surface-container-low border-b border-border-subtle font-label-sm text-label-sm text-on-surface-variant uppercase">
+<tr>
+<th class="px-6 py-3 font-semibold">Jurisdiction / Scope</th>
+<th class="px-6 py-3 font-semibold">Primary Model</th>
+<th class="px-6 py-3 font-semibold">Fallback Model</th>
+<th class="px-6 py-3 font-semibold text-right">Actions</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-border-subtle font-body-md text-body-md text-on-surface">
+<tr class="hover:bg-surface-container-lowest transition-colors">
+<td class="px-6 py-4 flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-status-success"></span>
+                                            Global (Default)
+                                        </td>
+<td class="px-6 py-4">
+<select class="w-full border-border-subtle rounded text-sm py-1.5 focus:ring-secondary focus:border-secondary bg-surface">
+<option selected="">GPT-4 (Enterprise)</option>
+<option>Claude 3.5 Sonnet</option>
+<option>Llama 3 (Self-Hosted)</option>
+</select>
+</td>
+<td class="px-6 py-4">
+<select class="w-full border-border-subtle rounded text-sm py-1.5 focus:ring-secondary focus:border-secondary bg-surface text-on-surface-variant">
+<option>GPT-3.5-Turbo</option>
+<option selected="">Claude 3 Haiku</option>
+<option>None</option>
+</select>
+</td>
+<td class="px-6 py-4 text-right">
+<button class="text-on-surface-variant hover:text-primary transition-colors"><span class="material-symbols-outlined text-[18px]" data-icon="edit">edit</span></button>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-lowest transition-colors">
+<td class="px-6 py-4 flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-status-ai"></span>
+                                            EU (GDPR Strict)
+                                        </td>
+<td class="px-6 py-4">
+<select class="w-full border-border-subtle rounded text-sm py-1.5 focus:ring-secondary focus:border-secondary bg-surface">
+<option>GPT-4 (Enterprise)</option>
+<option>Claude 3.5 Sonnet</option>
+<option selected="">Llama 3 (Self-Hosted EU)</option>
+</select>
+</td>
+<td class="px-6 py-4">
+<select class="w-full border-border-subtle rounded text-sm py-1.5 focus:ring-secondary focus:border-secondary bg-surface text-on-surface-variant">
+<option>GPT-3.5-Turbo</option>
+<option>Claude 3 Haiku</option>
+<option selected="">Mistral Large (EU)</option>
+</select>
+</td>
+<td class="px-6 py-4 text-right">
+<button class="text-on-surface-variant hover:text-primary transition-colors"><span class="material-symbols-outlined text-[18px]" data-icon="edit">edit</span></button>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-lowest transition-colors opacity-75">
+<td class="px-6 py-4 flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-status-warning"></span>
+                                            APAC Region
+                                        </td>
+<td class="px-6 py-4">
+<select class="w-full border-border-subtle rounded text-sm py-1.5 focus:ring-secondary focus:border-secondary bg-surface">
+<option selected="">Claude 3.5 Sonnet</option>
+<option>GPT-4 (Enterprise)</option>
+</select>
+</td>
+<td class="px-6 py-4">
+<select class="w-full border-border-subtle rounded text-sm py-1.5 focus:ring-secondary focus:border-secondary bg-surface text-on-surface-variant">
+<option selected="">Claude 3 Haiku</option>
+<option>None</option>
+</select>
+</td>
+<td class="px-6 py-4 text-right">
+<button class="text-on-surface-variant hover:text-primary transition-colors"><span class="material-symbols-outlined text-[18px]" data-icon="edit">edit</span></button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- Human-in-the-Loop Triggers -->
+<div class="bg-surface rounded-lg border border-border-subtle overflow-hidden">
+<div class="px-6 py-4 border-b border-border-subtle bg-surface-container-lowest">
+<h3 class="font-headline-md text-headline-md text-primary flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary" data-icon="rule">rule</span>
+                                Human-in-the-Loop (HITL) Triggers
+                            </h3>
+<p class="text-label-md text-on-surface-variant mt-1">Define semantic conditions that force manual review regardless of confidence score.</p>
+</div>
+<div class="p-6 space-y-4">
+<div class="flex items-start gap-4 p-4 border border-border-subtle rounded-lg bg-surface-container-low/50">
+<div class="mt-1">
+<input checked="" class="rounded border-border-subtle text-secondary focus:ring-secondary" type="checkbox"/>
+</div>
+<div class="flex-1">
+<div class="flex justify-between">
+<h4 class="font-bold text-primary text-body-md">Financial Penalty Clauses</h4>
+<span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-status-critical/10 text-status-critical">Critical</span>
+</div>
+<p class="text-label-md text-on-surface-variant mt-1">Triggers review if AI detects terms related to fines, liquidated damages, or uncapped liability.</p>
+<div class="mt-2 text-label-sm font-mono text-secondary bg-surface px-2 py-1 rounded border border-border-subtle inline-block">
+                                        REGEX: /(fine|penalty|liquidated damages|uncapped)/i
+                                    </div>
+</div>
+</div>
+<div class="flex items-start gap-4 p-4 border border-border-subtle rounded-lg bg-surface-container-low/50">
+<div class="mt-1">
+<input checked="" class="rounded border-border-subtle text-secondary focus:ring-secondary" type="checkbox"/>
+</div>
+<div class="flex-1">
+<div class="flex justify-between">
+<h4 class="font-bold text-primary text-body-md">Novel Regulatory Frameworks</h4>
+<span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-status-warning/10 text-status-warning">High</span>
+</div>
+<p class="text-label-md text-on-surface-variant mt-1">Triggers if context mapping indicates reliance on legislation enacted within the last 12 months.</p>
+</div>
+</div>
+<div class="flex items-start gap-4 p-4 border border-border-subtle rounded-lg border-dashed opacity-60 hover:opacity-100 transition-opacity cursor-pointer">
+<div class="w-full flex items-center justify-center gap-2 text-secondary font-label-md py-2">
+<span class="material-symbols-outlined text-[18px]" data-icon="add_circle">add_circle</span>
+                                    Create New HITL Trigger
+                                </div>
+</div>
+</div>
+</div>
+</div>
+<!-- Secondary Column: Thresholds & System Status -->
+<div class="lg:col-span-4 space-y-6">
+<!-- Confidence Thresholds Card (Glass/Modern) -->
+<div class="bg-surface rounded-lg border border-border-subtle overflow-hidden relative shadow-sm">
+<!-- Decorative top accent -->
+<div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-status-ai to-secondary"></div>
+<div class="px-6 py-5 border-b border-border-subtle">
+<h3 class="font-headline-md text-headline-md text-primary flex items-center gap-2">
+<span class="material-symbols-outlined text-status-ai" data-icon="tune">tune</span>
+                                Confidence Thresholds
+                            </h3>
+<p class="text-label-sm text-on-surface-variant mt-1">Engine certainty levels for auto-acceptance vs review.</p>
+</div>
+<div class="p-6 space-y-6">
+<!-- Auto-Accept -->
+<div>
+<div class="flex justify-between items-end mb-2">
+<label class="font-bold text-body-md text-primary">Auto-Accept Threshold</label>
+<span class="text-status-success font-bold font-mono">92%</span>
+</div>
+<input class="w-full h-2 bg-surface-container-high rounded-lg appearance-none cursor-pointer accent-status-success" max="99" min="80" type="range" value="92"/>
+<p class="text-label-sm text-on-surface-variant mt-2 leading-tight">Interpretations scoring above this level bypass human review unless a HITL trigger is met.</p>
+</div>
+<hr class="border-border-subtle"/>
+<!-- Flag for Review -->
+<div>
+<div class="flex justify-between items-end mb-2">
+<label class="font-bold text-body-md text-primary">Flag for Review (Min)</label>
+<span class="text-status-warning font-bold font-mono">65%</span>
+</div>
+<input class="w-full h-2 bg-surface-container-high rounded-lg appearance-none cursor-pointer accent-status-warning" max="80" min="40" type="range" value="65"/>
+<p class="text-label-sm text-on-surface-variant mt-2 leading-tight">Scores between 65% and 92% are queued. Below 65% are marked 'Unintelligible/Requires Rewrite'.</p>
+</div>
+</div>
+</div>
+<!-- Engine Telemetry / Health -->
+<div class="bg-surface rounded-lg border border-border-subtle overflow-hidden">
+<div class="px-6 py-4 border-b border-border-subtle bg-surface-container-lowest">
+<h3 class="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider font-semibold">Engine Telemetry (24h)</h3>
+</div>
+<div class="p-0 divide-y divide-border-subtle">
+<div class="flex justify-between items-center p-4">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-status-success" data-icon="check_circle">check_circle</span>
+<span class="text-body-md text-on-surface">Auto-Accept Rate</span>
+</div>
+<span class="font-bold text-primary">74.2%</span>
+</div>
+<div class="flex justify-between items-center p-4">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-status-warning" data-icon="person_search">person_search</span>
+<span class="text-body-md text-on-surface">HITL Rate</span>
+</div>
+<span class="font-bold text-primary">22.8%</span>
+</div>
+<div class="flex justify-between items-center p-4">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-status-critical" data-icon="warning">warning</span>
+<span class="text-body-md text-on-surface">Rejection Rate</span>
+</div>
+<span class="font-bold text-primary">3.0%</span>
+</div>
+<div class="flex justify-between items-center p-4 bg-surface-container-low/50">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-status-ai" data-icon="speed">speed</span>
+<span class="text-body-md text-on-surface">Avg Latency</span>
+</div>
+<span class="font-bold text-primary font-mono">1.24s</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+</body></html>

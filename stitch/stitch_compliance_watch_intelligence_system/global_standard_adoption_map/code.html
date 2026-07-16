@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Global Standard Adoption Map - Compliance Watch</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "secondary-fixed": "#d3e4ff",
+                      "surface-variant": "#e3e2e6",
+                      "on-primary-fixed-variant": "#2d476f",
+                      "tertiary-fixed-dim": "#f2bc82",
+                      "on-primary-container": "#86a0cd",
+                      "on-primary-fixed": "#001b3c",
+                      "background": "#faf9fd",
+                      "error-container": "#ffdad6",
+                      "surface-container": "#efedf1",
+                      "secondary-fixed-dim": "#a2c9ff",
+                      "status-ai": "#805AD5",
+                      "on-tertiary": "#ffffff",
+                      "outline-variant": "#c4c6cf",
+                      "status-warning": "#D69E2E",
+                      "surface-dim": "#dad9dd",
+                      "on-secondary-fixed-variant": "#004881",
+                      "primary-fixed": "#d6e3ff",
+                      "primary-container": "#1a365d",
+                      "outline": "#74777f",
+                      "primary": "#002045",
+                      "on-tertiary-container": "#c6955e",
+                      "on-surface": "#1a1c1e",
+                      "on-surface-variant": "#43474e",
+                      "surface-tint": "#455f88",
+                      "on-error-container": "#93000a",
+                      "surface-container-highest": "#e3e2e6",
+                      "surface-container-low": "#f4f3f7",
+                      "primary-fixed-dim": "#adc7f7",
+                      "on-secondary-container": "#00477f",
+                      "status-critical": "#E53E3E",
+                      "on-error": "#ffffff",
+                      "tertiary": "#321b00",
+                      "inverse-surface": "#2f3033",
+                      "border-subtle": "#E2E8F0",
+                      "on-tertiary-fixed-variant": "#633f0f",
+                      "tertiary-container": "#4f2e00",
+                      "on-secondary-fixed": "#001c38",
+                      "secondary-container": "#7db6ff",
+                      "on-background": "#1a1c1e",
+                      "inverse-primary": "#adc7f7",
+                      "bg-app": "#F7FAFC",
+                      "on-tertiary-fixed": "#2b1700",
+                      "secondary": "#1960a3",
+                      "surface": "#faf9fd",
+                      "error": "#ba1a1a",
+                      "surface-container-high": "#e9e7eb",
+                      "on-primary": "#ffffff",
+                      "inverse-on-surface": "#f1f0f4",
+                      "on-secondary": "#ffffff",
+                      "tertiary-fixed": "#ffddba",
+                      "status-success": "#38A169",
+                      "surface-container-lowest": "#ffffff",
+                      "surface-bright": "#faf9fd"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.125rem",
+                      "lg": "0.25rem",
+                      "xl": "0.5rem",
+                      "full": "0.75rem"
+              },
+              "spacing": {
+                      "margin-desktop": "32px",
+                      "margin-mobile": "16px",
+                      "gutter": "24px",
+                      "sidebar-width": "240px",
+                      "header-height": "64px"
+              },
+              "fontFamily": {
+                      "label-sm": ["Inter"],
+                      "label-md": ["Inter"],
+                      "headline-md": ["Inter"],
+                      "body-md": ["Inter"],
+                      "headline-lg": ["Inter"]
+              },
+              "fontSize": {
+                      "label-sm": ["11px", {"lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600"}],
+                      "label-md": ["12px", {"lineHeight": "16px", "fontWeight": "400"}],
+                      "headline-md": ["20px", {"lineHeight": "28px", "fontWeight": "700"}],
+                      "body-md": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                      "headline-lg": ["24px", {"lineHeight": "32px", "fontWeight": "700"}]
+              }
+            }
+          }
+        }
+    </script>
+<style>
+        .map-region:hover {
+            opacity: 0.8;
+            cursor: pointer;
+        }
+        .map-tooltip {
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+        .map-region:hover + .map-tooltip,
+        .map-tooltip:hover {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body class="bg-bg-app text-on-surface min-h-screen flex flex-col md:flex-row overflow-hidden font-body-md">
+<!-- SideNavBar -->
+<nav class="hidden md:flex flex-col h-full py-6 fixed left-0 top-0 w-sidebar-width bg-primary dark:bg-primary-container z-20">
+<div class="px-6 mb-8 flex items-center gap-3">
+<div class="w-8 h-8 rounded bg-primary-fixed-dim flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-primary font-bold">visibility</span>
+</div>
+<div>
+<div class="font-headline-md text-headline-md font-bold text-on-primary">Compliance Watch</div>
+<div class="font-label-sm text-label-sm text-on-primary/70 uppercase">Enterprise Platform</div>
+</div>
+</div>
+<div class="flex-1 overflow-y-auto">
+<ul class="space-y-1">
+<li>
+<a class="flex items-center gap-3 px-6 py-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined">dashboard</span>
+                        Overview
+                    </a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-6 py-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined">library_books</span>
+                        Source Library
+                    </a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-6 py-3 text-on-primary bg-primary-fixed-dim/20 font-bold border-l-4 border-secondary-container transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">difference</span>
+                        Change Intelligence
+                    </a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-6 py-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined">gavel</span>
+                        Standard Clauses
+                    </a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-6 py-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined">menu_book</span>
+                        Knowledge Center
+                    </a>
+</li>
+</ul>
+</div>
+<div class="mt-auto px-6">
+<a class="flex items-center gap-3 py-3 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined">settings_suggest</span>
+                System Admin
+            </a>
+</div>
+</nav>
+<!-- TopNavBar -->
+<header class="hidden md:flex justify-between items-center px-margin-desktop h-header-height w-full fixed top-0 right-0 left-sidebar-width bg-surface border-b border-border-subtle z-10" style="left: 240px; width: calc(100% - 240px);">
+<div class="flex items-center flex-1">
+<div class="flex items-center text-on-surface-variant font-label-md">
+<a class="hover:text-primary transition-all" href="#">Change Intelligence</a>
+<span class="material-symbols-outlined mx-2 text-sm">chevron_right</span>
+<span class="text-primary font-bold border-b-2 border-primary pb-1">Global Standard Adoption Map</span>
+</div>
+</div>
+<!-- Global Search -->
+<div class="flex-1 max-w-md mx-8">
+<div class="relative">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-lg">search</span>
+<input class="w-full pl-10 pr-4 py-2 bg-surface-container-low border border-border-subtle rounded text-body-md focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary transition-all" placeholder="Search standards, countries..." type="text"/>
+</div>
+</div>
+<div class="flex items-center gap-4 shrink-0">
+<button class="text-on-surface-variant hover:text-primary transition-all p-2 rounded-full hover:bg-surface-container-high">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+<button class="text-on-surface-variant hover:text-primary transition-all p-2 rounded-full hover:bg-surface-container-high">
+<span class="material-symbols-outlined">help_outline</span>
+</button>
+<div class="w-8 h-8 rounded-full overflow-hidden border border-border-subtle shrink-0">
+<img alt="User Avatar" class="w-full h-full object-cover" data-alt="A professional headshot of a corporate compliance officer in a modern office setting. The lighting is bright and clean, reflecting a professional and trustworthy persona. The background is slightly blurred showing subtle office elements in neutral tones." src="https://lh3.googleusercontent.com/aida-public/AB6AXuD9F2JkHH98E6G8HwyvqVK6x5fHVA4dUrKT-9DfJiKTXL9d6fEHTlnoXszUYxbDGabnrjpvYiTnOmR3-cG1cJMe2C_WeXnuAUbF8qv8aql9AcLhqppUgkUPW_Vlt0PHLgy9O-q5HwTRnOwYgxggZbY2hJFH0WM9WKsRy-fP-RVrxw19dlElcLJwYTd8_wWoVvyWFuexRJ7YdJiDaWyzxkABgG4owAtb9OKuQpMhXscKWHUhUfqniFkArx7JkNiARy5MqSVImQhMjQ"/>
+</div>
+</div>
+</header>
+<!-- Mobile Nav Header -->
+<header class="md:hidden flex items-center justify-between px-margin-mobile h-header-height bg-primary text-on-primary border-b border-primary-container z-20">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined">visibility</span>
+<span class="font-headline-md text-headline-md font-bold">Compliance Watch</span>
+</div>
+<button>
+<span class="material-symbols-outlined">menu</span>
+</button>
+</header>
+<!-- Main Content Canvas -->
+<main class="flex-1 md:ml-[240px] md:mt-[64px] p-margin-mobile md:p-margin-desktop overflow-y-auto bg-bg-app flex flex-col gap-gutter h-[calc(100vh-64px)]">
+<!-- Page Header -->
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+<div>
+<h1 class="font-headline-lg text-headline-lg text-primary">IEC 62368-1 Adoption Map</h1>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">Audio/video, information and communication technology equipment - Part 1: Safety requirements</p>
+</div>
+<div class="flex items-center gap-3">
+<select class="bg-surface border border-border-subtle rounded px-4 py-2 font-label-md text-label-md text-on-surface focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary min-w-[200px]">
+<option>Edition 3.0 (2018)</option>
+<option>Edition 2.0 (2014)</option>
+<option>Edition 1.0 (2010)</option>
+</select>
+<button class="bg-secondary text-on-secondary px-4 py-2 rounded font-label-md text-label-md font-bold hover:bg-on-secondary-fixed-variant transition-colors flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px]">download</span>
+                    Export Report
+                </button>
+</div>
+</div>
+<!-- Main Workspace: Map & Detail Panel -->
+<div class="flex flex-col xl:flex-row gap-gutter flex-1 h-full min-h-[600px]">
+<!-- Map Container (Glassmorphism card) -->
+<div class="flex-1 bg-surface border border-border-subtle rounded-xl shadow-sm overflow-hidden flex flex-col relative h-full">
+<!-- Map Tools/Legend -->
+<div class="absolute top-4 left-4 bg-surface/90 backdrop-blur border border-border-subtle rounded p-3 z-10 flex flex-col gap-2">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider mb-1">Adoption Status</span>
+<div class="flex items-center gap-2">
+<div class="w-4 h-4 rounded-sm bg-primary"></div>
+<span class="font-label-md text-label-md text-on-surface">Identical Adoption (IDT)</span>
+</div>
+<div class="flex items-center gap-2">
+<div class="w-4 h-4 rounded-sm bg-secondary"></div>
+<span class="font-label-md text-label-md text-on-surface">Modified Adoption (MOD)</span>
+</div>
+<div class="flex items-center gap-2">
+<div class="w-4 h-4 rounded-sm bg-secondary-fixed-dim"></div>
+<span class="font-label-md text-label-md text-on-surface">Not Equivalent (NEQ)</span>
+</div>
+<div class="flex items-center gap-2">
+<div class="w-4 h-4 rounded-sm bg-surface-variant border border-outline-variant"></div>
+<span class="font-label-md text-label-md text-on-surface-variant">No Data / Prior Edition</span>
+</div>
+</div>
+<!-- Map Visualization Area -->
+<div class="flex-1 bg-surface-container-low relative w-full h-full flex items-center justify-center p-8 overflow-hidden">
+<!-- Abstract representation of a map using flex and shapes for illustration purposes -->
+<div class="relative w-full max-w-4xl aspect-[2/1] bg-surface-container-low border border-border-subtle rounded shadow-inner">
+<img alt="World Map Visualization" class="w-full h-full object-cover opacity-80" data-alt="A highly stylized, minimalist vector-style map of the world in light blue and grey tones on a pristine white background. The map should look like a professional data visualization tool, with distinct country borders outlined subtly. Some countries should be shaded in deep navy blue, others in mid-blue, and some in light grey to represent data intensity. Clean, clinical, corporate aesthetic." data-location="World" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDsq7s9XxiXewKK2MiU5G0UFwQbMNKrUDv3CgyxOs_XZT3JFUuGR3OjicvBMEHvJnd9XaCO1xYSjRa2lQoHWQgYFOFnbG24Wi0JNh6rnypkYaj02qQmlgK1PWZ-_5cMSjSNjhGFrni2mlOFaJViccNEGmbIuuNsvMELVmjyCkWQXDTpBDkMdhsmaaCx4HbLPcWOhl0NT5y2FIku9wddgUiA0D-oRMIBtG0Q2Kx30ZSCZcUxaN8xoewTaCt1r6DgxHd5LLJrN7BLaw"/>
+<!-- Simulated Interactive Regions (North America) -->
+<div class="absolute top-[20%] left-[15%] w-[30%] h-[40%] group">
+<div class="w-full h-full border-2 border-transparent group-hover:border-primary bg-primary/20 transition-colors map-region absolute inset-0 cursor-pointer rounded-lg"></div>
+<!-- Tooltip for NA -->
+<div class="map-tooltip absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-inverse-surface text-inverse-on-surface p-4 rounded shadow-lg z-20 min-w-[280px]">
+<div class="flex justify-between items-start mb-2 border-b border-outline/30 pb-2">
+<h4 class="font-headline-md text-[16px] font-bold">United States</h4>
+<span class="bg-secondary/20 text-secondary-fixed px-2 py-0.5 rounded text-[10px] font-bold uppercase">MOD</span>
+</div>
+<div class="space-y-2">
+<div class="flex justify-between">
+<span class="font-label-md text-label-md opacity-80">Local Standard:</span>
+<span class="font-label-md text-label-md font-bold">UL 62368-1</span>
+</div>
+<div class="flex justify-between">
+<span class="font-label-md text-label-md opacity-80">Deviations:</span>
+<span class="font-label-md text-label-md font-bold text-tertiary-fixed-dim">12 Major</span>
+</div>
+<p class="font-label-md text-label-md mt-2 pt-2 border-t border-outline/30 opacity-90">National differences relate to specific NEC wiring methods and components.</p>
+</div>
+</div>
+</div>
+<!-- Simulated Interactive Regions (Europe) -->
+<div class="absolute top-[25%] left-[45%] w-[15%] h-[25%] group">
+<div class="w-full h-full border-2 border-transparent group-hover:border-primary bg-primary/40 transition-colors map-region absolute inset-0 cursor-pointer rounded-lg"></div>
+<!-- Tooltip for EU -->
+<div class="map-tooltip absolute top-0 left-full ml-2 bg-inverse-surface text-inverse-on-surface p-4 rounded shadow-lg z-20 min-w-[280px]">
+<div class="flex justify-between items-start mb-2 border-b border-outline/30 pb-2">
+<h4 class="font-headline-md text-[16px] font-bold">European Union</h4>
+<span class="bg-primary-fixed/20 text-primary-fixed px-2 py-0.5 rounded text-[10px] font-bold uppercase">IDT</span>
+</div>
+<div class="space-y-2">
+<div class="flex justify-between">
+<span class="font-label-md text-label-md opacity-80">Local Standard:</span>
+<span class="font-label-md text-label-md font-bold">EN 62368-1:2020</span>
+</div>
+<div class="flex justify-between">
+<span class="font-label-md text-label-md opacity-80">Deviations:</span>
+<span class="font-label-md text-label-md font-bold text-status-success">0 (Common Mods only)</span>
+</div>
+<p class="font-label-md text-label-md mt-2 pt-2 border-t border-outline/30 opacity-90">Harmonized standard under Low Voltage Directive.</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Map Footer / Controls -->
+<div class="bg-surface border-t border-border-subtle p-3 flex justify-between items-center text-label-md text-on-surface-variant">
+<span>Last updated: Oct 24, 2023</span>
+<div class="flex gap-2">
+<button class="p-1 hover:bg-surface-container-high rounded"><span class="material-symbols-outlined text-[20px]">zoom_in</span></button>
+<button class="p-1 hover:bg-surface-container-high rounded"><span class="material-symbols-outlined text-[20px]">zoom_out</span></button>
+<button class="p-1 hover:bg-surface-container-high rounded"><span class="material-symbols-outlined text-[20px]">my_location</span></button>
+</div>
+</div>
+</div>
+<!-- Details Sidebar (Bento style) -->
+<div class="w-full xl:w-[400px] flex flex-col gap-gutter shrink-0 h-full overflow-y-auto pb-4">
+<!-- Quick Stats -->
+<div class="bg-surface border border-border-subtle rounded-xl p-4 shadow-sm flex flex-col gap-4">
+<h3 class="font-headline-md text-[16px] font-bold text-primary">Global Adoption Status</h3>
+<div class="grid grid-cols-2 gap-4">
+<div class="bg-surface-container-low p-3 rounded border border-border-subtle">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase block mb-1">Countries Analyzed</span>
+<span class="font-headline-lg text-headline-lg text-primary">64</span>
+</div>
+<div class="bg-surface-container-low p-3 rounded border border-border-subtle">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase block mb-1">Identical (IDT)</span>
+<span class="font-headline-lg text-headline-lg text-status-success">42</span>
+</div>
+</div>
+<!-- Progress bar -->
+<div class="mt-2">
+<div class="flex justify-between font-label-md text-label-md text-on-surface-variant mb-1">
+<span>Adoption Progress vs Previous Edition</span>
+<span class="font-bold text-primary">78%</span>
+</div>
+<div class="h-2 w-full bg-surface-variant rounded-full overflow-hidden flex">
+<div class="h-full bg-primary" style="width: 42%;"></div> <!-- IDT -->
+<div class="h-full bg-secondary" style="width: 25%;"></div> <!-- MOD -->
+<div class="h-full bg-secondary-fixed-dim" style="width: 11%;"></div> <!-- NEQ -->
+</div>
+</div>
+</div>
+<!-- National Deviations List -->
+<div class="bg-surface border border-border-subtle rounded-xl shadow-sm flex flex-col flex-1 min-h-[300px]">
+<div class="p-4 border-b border-border-subtle flex justify-between items-center bg-surface-container-lowest rounded-t-xl">
+<h3 class="font-headline-md text-[16px] font-bold text-primary">Significant Deviations</h3>
+<button class="text-secondary hover:text-primary transition-colors text-label-md font-bold flex items-center">
+                            Filter
+                            <span class="material-symbols-outlined text-[16px] ml-1">filter_list</span>
+</button>
+</div>
+<div class="flex-1 overflow-y-auto p-2">
+<!-- Deviation Item -->
+<div class="p-3 hover:bg-surface-container-low transition-colors rounded cursor-pointer border border-transparent hover:border-border-subtle mb-1">
+<div class="flex justify-between items-start mb-1">
+<div class="flex items-center gap-2">
+<span class="w-6 h-4 bg-surface-variant rounded flex items-center justify-center text-[10px] font-bold border border-outline-variant">US</span>
+<span class="font-body-md text-body-md font-bold text-on-surface">Clause 4.1.1</span>
+</div>
+<span class="bg-status-warning/10 text-status-warning px-2 py-0.5 rounded font-label-sm text-label-sm border border-status-warning/20">Wiring</span>
+</div>
+<p class="font-label-md text-label-md text-on-surface-variant line-clamp-2">Addition of requirements for components connected to telecom networks per NEC article 800.</p>
+<div class="mt-2 flex items-center gap-1 text-[10px] text-on-surface-variant">
+<span class="material-symbols-outlined text-[14px]">history</span>
+                                Introduced in Ed 2.0, Carried over to Ed 3.0
+                            </div>
+</div>
+<!-- Deviation Item -->
+<div class="p-3 hover:bg-surface-container-low transition-colors rounded cursor-pointer border border-transparent hover:border-border-subtle mb-1">
+<div class="flex justify-between items-start mb-1">
+<div class="flex items-center gap-2">
+<span class="w-6 h-4 bg-surface-variant rounded flex items-center justify-center text-[10px] font-bold border border-outline-variant">CA</span>
+<span class="font-body-md text-body-md font-bold text-on-surface">Annex F</span>
+</div>
+<span class="bg-status-critical/10 text-status-critical px-2 py-0.5 rounded font-label-sm text-label-sm border border-status-critical/20">Marking</span>
+</div>
+<p class="font-label-md text-label-md text-on-surface-variant line-clamp-2">Mandatory bilingual (English/French) safety markings and warnings for specific equipment types.</p>
+</div>
+<!-- Deviation Item -->
+<div class="p-3 hover:bg-surface-container-low transition-colors rounded cursor-pointer border border-transparent hover:border-border-subtle mb-1">
+<div class="flex justify-between items-start mb-1">
+<div class="flex items-center gap-2">
+<span class="w-6 h-4 bg-surface-variant rounded flex items-center justify-center text-[10px] font-bold border border-outline-variant">JP</span>
+<span class="font-body-md text-body-md font-bold text-on-surface">Clause 5.4.2</span>
+</div>
+<span class="bg-status-ai/10 text-status-ai px-2 py-0.5 rounded font-label-sm text-label-sm border border-status-ai/20">Clearance</span>
+</div>
+<p class="font-label-md text-label-md text-on-surface-variant line-clamp-2">Specific creepage and clearance distances modified for AC mains typical of Japanese distribution.</p>
+</div>
+</div>
+<div class="p-3 border-t border-border-subtle bg-surface-container-lowest text-center rounded-b-xl">
+<a class="text-secondary font-label-md text-label-md font-bold hover:underline" href="#">View All 142 Deviations</a>
+</div>
+</div>
+</div>
+</div>
+</main>
+</body></html>

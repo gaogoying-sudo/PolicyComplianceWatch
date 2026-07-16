@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Clause 4.4 Detail - Compliance Watch</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "on-surface-variant": "#43474e",
+                        "on-secondary-container": "#00477f",
+                        "on-secondary-fixed": "#001c38",
+                        "tertiary-container": "#4f2e00",
+                        "secondary-fixed-dim": "#a2c9ff",
+                        "error-container": "#ffdad6",
+                        "primary-fixed": "#d6e3ff",
+                        "surface-bright": "#faf9fd",
+                        "secondary": "#1960a3",
+                        "inverse-on-surface": "#f1f0f4",
+                        "surface-variant": "#e3e2e6",
+                        "tertiary": "#321b00",
+                        "surface-dim": "#dad9dd",
+                        "secondary-fixed": "#d3e4ff",
+                        "status-critical": "#E53E3E",
+                        "on-background": "#1a1c1e",
+                        "error": "#ba1a1a",
+                        "border-subtle": "#E2E8F0",
+                        "surface-container-lowest": "#ffffff",
+                        "status-warning": "#D69E2E",
+                        "surface-container-highest": "#e3e2e6",
+                        "on-secondary": "#ffffff",
+                        "inverse-primary": "#adc7f7",
+                        "primary-fixed-dim": "#adc7f7",
+                        "tertiary-fixed": "#ffddba",
+                        "outline": "#74777f",
+                        "secondary-container": "#7db6ff",
+                        "tertiary-fixed-dim": "#f2bc82",
+                        "on-primary-container": "#86a0cd",
+                        "on-error": "#ffffff",
+                        "on-secondary-fixed-variant": "#004881",
+                        "on-error-container": "#93000a",
+                        "surface-tint": "#455f88",
+                        "on-tertiary-fixed": "#2b1700",
+                        "on-tertiary-container": "#c6955e",
+                        "primary": "#002045",
+                        "on-tertiary-fixed-variant": "#633f0f",
+                        "on-surface": "#1a1c1e",
+                        "on-tertiary": "#ffffff",
+                        "bg-app": "#F7FAFC",
+                        "background": "#faf9fd",
+                        "primary-container": "#1a365d",
+                        "surface": "#faf9fd",
+                        "surface-container": "#efedf1",
+                        "status-ai": "#805AD5",
+                        "outline-variant": "#c4c6cf",
+                        "surface-container-high": "#e9e7eb",
+                        "status-success": "#38A169",
+                        "inverse-surface": "#2f3033",
+                        "surface-container-low": "#f4f3f7",
+                        "on-primary-fixed": "#001b3c",
+                        "on-primary": "#ffffff",
+                        "on-primary-fixed-variant": "#2d476f"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                    "spacing": {
+                        "margin-desktop": "32px",
+                        "header-height": "64px",
+                        "gutter": "24px",
+                        "sidebar-width": "240px",
+                        "margin-mobile": "16px"
+                    },
+                    "fontFamily": {
+                        "label-sm": ["Inter"],
+                        "body-md": ["Inter"],
+                        "headline-md": ["Inter"],
+                        "headline-lg": ["Inter"],
+                        "label-md": ["Inter"]
+                    },
+                    "fontSize": {
+                        "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+                        "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+                        "headline-md": ["20px", { "lineHeight": "28px", "fontWeight": "700" }],
+                        "headline-lg": ["24px", { "lineHeight": "32px", "fontWeight": "700" }],
+                        "label-md": ["12px", { "lineHeight": "16px", "fontWeight": "400" }]
+                    }
+                }
+            }
+        }
+    </script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<style>
+        body { font-family: 'Inter', sans-serif; background-color: #F7FAFC; }
+    </style>
+</head>
+<body class="bg-app text-on-surface antialiased flex h-screen overflow-hidden">
+<!-- SideNavBar -->
+<nav class="bg-primary dark:bg-primary-container fixed left-0 top-0 h-full w-[240px] flex flex-col h-full py-6 z-20">
+<div class="px-6 mb-8 flex items-center gap-3">
+<div class="w-8 h-8 rounded bg-white flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-primary text-xl font-bold" data-icon="shield">shield</span>
+</div>
+<div>
+<h1 class="font-headline-md text-headline-md font-bold text-on-primary leading-tight">Compliance Watch</h1>
+<p class="font-label-md text-label-md text-on-primary/70">Enterprise Platform</p>
+</div>
+</div>
+<ul class="flex flex-col gap-1 px-3">
+<li>
+<a class="flex items-center gap-3 px-3 py-2 rounded text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined" data-icon="dashboard">dashboard</span>
+<span class="font-label-md text-label-md">Overview</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-3 py-2 rounded text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined" data-icon="library_books">library_books</span>
+<span class="font-label-md text-label-md">Source Library</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-3 py-2 rounded text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined" data-icon="difference">difference</span>
+<span class="font-label-md text-label-md">Change Intelligence</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-3 py-2 rounded text-on-primary bg-primary-fixed-dim/20 font-bold border-l-4 border-secondary-container transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined" data-icon="gavel">gavel</span>
+<span class="font-label-md text-label-md font-bold">Standard Clauses</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-3 py-2 rounded text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined" data-icon="menu_book">menu_book</span>
+<span class="font-label-md text-label-md">Knowledge Center</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-3 py-2 rounded text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out mt-auto" href="#">
+<span class="material-symbols-outlined" data-icon="settings_suggest">settings_suggest</span>
+<span class="font-label-md text-label-md">System Admin</span>
+</a>
+</li>
+</ul>
+</nav>
+<!-- Main Content Area -->
+<div class="flex-1 ml-[240px] flex flex-col h-screen">
+<!-- TopNavBar -->
+<header class="bg-surface dark:bg-surface-container-lowest fixed top-0 right-0 left-[240px] h-header-height border-b border-border-subtle dark:border-outline-variant flex justify-between items-center px-margin-desktop h-full w-full z-10" style="height: 64px;">
+<div class="flex items-center gap-4">
+<nav aria-label="Breadcrumb" class="flex items-center space-x-2 text-on-surface-variant font-body-md text-body-md">
+<a class="hover:text-primary dark:hover:text-on-primary-container transition-all" href="#">Standards</a>
+<span class="material-symbols-outlined text-sm" data-icon="chevron_right">chevron_right</span>
+<a class="hover:text-primary dark:hover:text-on-primary-container transition-all" href="#">IEC 62368-1:2018</a>
+<span class="material-symbols-outlined text-sm" data-icon="chevron_right">chevron_right</span>
+<span class="text-primary font-bold">Clause 4.4</span>
+</nav>
+</div>
+<div class="flex items-center gap-4">
+<button class="text-on-surface-variant hover:text-primary transition-colors flex items-center justify-center p-2 rounded-full hover:bg-surface-variant">
+<span class="material-symbols-outlined" data-icon="notifications">notifications</span>
+</button>
+<button class="text-on-surface-variant hover:text-primary transition-colors flex items-center justify-center p-2 rounded-full hover:bg-surface-variant">
+<span class="material-symbols-outlined" data-icon="help_outline">help_outline</span>
+</button>
+<div class="w-8 h-8 rounded-full bg-secondary-container overflow-hidden border border-border-subtle shrink-0">
+<img alt="User Avatar" class="w-full h-full object-cover" data-alt="Professional corporate headshot of a female compliance officer in her 30s. Soft, even lighting, neutral background, modern authoritative styling." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDSTV03Knp7VSJNVx4Rlwr9W3NmeFnT8nfjBB5o7G8X0E8rdSjj-myANByxFUlkJ3nfNMGpSv_zsy85Qrv0O0iTDhkxwr9G6fSWbobRe1E8c3Qx_xmTupeY4nJ6ASO2Fdn0kuPIbLjdD9oz_3F3GyZXM0GAukL_KrzqtI1nzlzb6SyoFa9Qk8qbexZfYBCDYGVl3_ng2_sXtK-oDziO8lor1xOzw0VPQypJq_tR08PdPm_2uG1Z1qvsuI40oLa0YAyU89DIDAnWPw"/>
+</div>
+</div>
+</header>
+<!-- Page Content -->
+<main class="flex-1 overflow-y-auto mt-[64px] p-margin-desktop grid grid-cols-12 gap-gutter">
+<!-- Left Column: Clause Details & Tabs -->
+<div class="col-span-8 flex flex-col gap-6">
+<!-- Clause Header Card -->
+<div class="bg-surface border border-border-subtle rounded-lg p-6 flex flex-col gap-4 shadow-sm">
+<div class="flex justify-between items-start">
+<div>
+<div class="flex items-center gap-2 mb-2">
+<span class="bg-status-success/10 text-status-success px-2 py-1 rounded text-label-sm font-label-sm uppercase tracking-wider border border-status-success/20">Active</span>
+<span class="text-on-surface-variant font-label-md text-label-md">IEC 62368-1:2018</span>
+</div>
+<h2 class="font-headline-lg text-headline-lg text-primary">4.4 Testing in single fault conditions</h2>
+</div>
+<button class="bg-secondary text-on-secondary font-label-md text-label-md px-4 py-2 rounded hover:bg-secondary/90 transition-colors flex items-center gap-2">
+<span class="material-symbols-outlined text-sm" data-icon="edit">edit</span>
+                            Add Note
+                        </button>
+</div>
+<div class="bg-surface-container-low p-4 rounded border border-border-subtle font-body-md text-body-md text-on-surface leading-relaxed">
+<p>When it is specified that equipment shall be tested in a SINGLE FAULT CONDITION, it shall be examined and tested under the conditions of 4.4.1 to 4.4.4. The single fault conditions are applied one at a time. Conformance is checked by the tests of 4.4.1 to 4.4.4.</p>
+</div>
+</div>
+<!-- Tabs Section -->
+<div class="bg-surface border border-border-subtle rounded-lg shadow-sm flex flex-col">
+<!-- Tab Headers -->
+<div class="flex border-b border-border-subtle px-4">
+<button class="py-4 px-6 text-status-ai font-label-md text-label-md font-bold border-b-2 border-status-ai flex items-center gap-2" id="tab-ai">
+<span class="material-symbols-outlined text-sm" data-icon="auto_awesome">auto_awesome</span>
+                            AI Interpretation
+                        </button>
+<button class="py-4 px-6 text-on-surface-variant font-label-md text-label-md hover:text-primary transition-colors flex items-center gap-2" id="tab-internal">
+<span class="material-symbols-outlined text-sm" data-icon="corporate_fare">corporate_fare</span>
+                            Internal Guidelines
+                        </button>
+<button class="py-4 px-6 text-on-surface-variant font-label-md text-label-md hover:text-primary transition-colors flex items-center gap-2" id="tab-evidence">
+<span class="material-symbols-outlined text-sm" data-icon="fact_check">fact_check</span>
+                            Evidence Requirements
+                        </button>
+</div>
+<!-- Tab Content Area -->
+<div class="p-6 h-[400px] overflow-y-auto" id="tab-content">
+<!-- AI Content (Active) -->
+<div class="flex flex-col gap-4">
+<div class="flex items-start gap-3 bg-status-ai/5 p-4 rounded-lg border border-status-ai/20">
+<span class="material-symbols-outlined text-status-ai shrink-0" data-icon="lightbulb">lightbulb</span>
+<div>
+<h4 class="font-headline-md text-body-md font-bold text-status-ai mb-1">Executive Summary</h4>
+<p class="font-body-md text-body-md text-on-surface-variant">This clause mandates that safety testing must simulate individual component failures ("single fault conditions") sequentially, not simultaneously. The primary goal is to ensure that a single failure within the device does not result in a safety hazard (e.g., fire, electric shock) to the user.</p>
+</div>
+</div>
+<h4 class="font-label-sm text-label-sm uppercase text-on-surface-variant mt-4 mb-2 tracking-wider">Key Testing Parameters</h4>
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="border-b border-border-subtle bg-surface-container-low">
+<th class="py-2 px-3 font-label-md text-label-md font-bold text-on-surface">Parameter</th>
+<th class="py-2 px-3 font-label-md text-label-md font-bold text-on-surface">Requirement</th>
+</tr>
+</thead>
+<tbody>
+<tr class="border-b border-border-subtle hover:bg-surface-container-low/50 transition-colors">
+<td class="py-3 px-3 font-body-md text-body-md text-on-surface">Application</td>
+<td class="py-3 px-3 font-body-md text-body-md text-on-surface-variant">One fault applied at a time.</td>
+</tr>
+<tr class="border-b border-border-subtle hover:bg-surface-container-low/50 transition-colors">
+<td class="py-3 px-3 font-body-md text-body-md text-on-surface">Scope</td>
+<td class="py-3 px-3 font-body-md text-body-md text-on-surface-variant">Examines conditions 4.4.1 through 4.4.4.</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</div>
+<!-- Right Column: Sidebar Meta -->
+<div class="col-span-4 flex flex-col gap-6">
+<!-- Related Standards -->
+<div class="bg-surface border border-border-subtle rounded-lg p-5 shadow-sm">
+<h3 class="font-headline-md text-body-md font-bold text-primary mb-4 flex items-center gap-2">
+<span class="material-symbols-outlined text-sm" data-icon="account_tree">account_tree</span>
+                        Hierarchy &amp; Relations
+                    </h3>
+<div class="pl-2 border-l-2 border-border-subtle ml-2 flex flex-col gap-3">
+<div class="relative pl-4">
+<span class="absolute left-[-9px] top-1.5 w-4 h-4 rounded-full bg-surface border-2 border-border-subtle"></span>
+<a class="font-label-md text-label-md text-on-surface-variant hover:text-primary hover:underline" href="#">Section 4: General Requirements</a>
+</div>
+<div class="relative pl-4">
+<span class="absolute left-[-9px] top-1.5 w-4 h-4 rounded-full bg-primary border-2 border-primary"></span>
+<span class="font-label-md text-label-md font-bold text-primary">4.4 Testing in single fault conditions</span>
+</div>
+<div class="relative pl-8">
+<span class="absolute left-[3px] top-1.5 w-3 h-3 rounded-full bg-surface border-2 border-border-subtle"></span>
+<a class="font-label-md text-label-md text-on-surface-variant hover:text-primary hover:underline" href="#">4.4.1 General</a>
+</div>
+<div class="relative pl-8">
+<span class="absolute left-[3px] top-1.5 w-3 h-3 rounded-full bg-surface border-2 border-border-subtle"></span>
+<a class="font-label-md text-label-md text-on-surface-variant hover:text-primary hover:underline" href="#">4.4.2 Simulated faults</a>
+</div>
+</div>
+</div>
+<!-- Impacted Products -->
+<div class="bg-surface border border-border-subtle rounded-lg p-5 shadow-sm">
+<h3 class="font-headline-md text-body-md font-bold text-primary mb-4 flex items-center gap-2">
+<span class="material-symbols-outlined text-sm" data-icon="inventory_2">inventory_2</span>
+                        Impacted Product Lines
+                    </h3>
+<ul class="flex flex-col gap-2">
+<li class="flex items-center justify-between p-2 rounded hover:bg-surface-container-low transition-colors">
+<span class="font-body-md text-body-md text-on-surface">Consumer Audio Devices</span>
+<span class="bg-status-critical/10 text-status-critical px-2 py-0.5 rounded text-label-sm font-label-sm border border-status-critical/20">High Impact</span>
+</li>
+<li class="flex items-center justify-between p-2 rounded hover:bg-surface-container-low transition-colors">
+<span class="font-body-md text-body-md text-on-surface">Industrial Power Supplies</span>
+<span class="bg-status-warning/10 text-status-warning px-2 py-0.5 rounded text-label-sm font-label-sm border border-status-warning/20">Med Impact</span>
+</li>
+</ul>
+</div>
+</div>
+</main>
+</div>
+</body></html>

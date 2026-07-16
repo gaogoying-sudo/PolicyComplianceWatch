@@ -11,6 +11,7 @@ import json
 import os
 import re
 import sqlite3
+import sys
 import tempfile
 from collections import Counter
 from datetime import datetime, timedelta
@@ -161,12 +162,20 @@ def load_credential_redactor():
     return module.redact_credentials
 
 
-redact_credentials = load_credential_redactor()
+_redact_credentials = None
+
+
+def legacy_credential_redactor():
+    """Load the legacy-only dependency when the legacy refresh path needs it."""
+    global _redact_credentials
+    if _redact_credentials is None:
+        _redact_credentials = load_credential_redactor()
+    return _redact_credentials
 
 
 def redact_for_export(value: Any) -> str:
     """Apply the shared redactor plus the stricter export rule for generic token=."""
-    redacted = redact_credentials(value)
+    redacted = legacy_credential_redactor()(value)
     return GENERIC_TOKEN_ASSIGNMENT.sub(
         lambda match: f"{match.group('key')}{match.group('separator')}[redacted]",
         redacted,
@@ -694,6 +703,12 @@ def validate_args(args: argparse.Namespace) -> None:
 
 
 def main() -> int:
+    if len(sys.argv) > 1 and sys.argv[1] == "compliance-watch":
+        if str(ROOT) not in sys.path:
+            sys.path.insert(0, str(ROOT))
+        from src.compliance_watch.cli import main as compliance_watch_main
+
+        return compliance_watch_main(sys.argv[2:])
     args = parse_args()
     validate_args(args)
     snapshot = build_snapshot(

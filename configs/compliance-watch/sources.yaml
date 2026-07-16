@@ -1,0 +1,6 @@
+schema_version: compliance-watch-sources/v1
+config_version: 1
+updated_at: 2026-07-15
+updated_by: codex
+change_reason: "来源由候选审核后进入私有状态库；版本库不硬编码内部来源"
+sources: []

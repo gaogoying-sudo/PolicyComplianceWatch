@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+
+<html class="h-full" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Compliance Watch - Loading</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "surface-container-high": "#e9e7eb",
+                        "on-primary": "#ffffff",
+                        "on-secondary-container": "#00477f",
+                        "surface-tint": "#455f88",
+                        "primary": "#002045",
+                        "secondary-fixed-dim": "#a2c9ff",
+                        "on-primary-container": "#86a0cd",
+                        "surface-bright": "#faf9fd",
+                        "surface": "#faf9fd",
+                        "secondary-container": "#7db6ff",
+                        "secondary": "#1960a3",
+                        "on-error": "#ffffff",
+                        "status-success": "#38A169",
+                        "outline-variant": "#c4c6cf",
+                        "surface-dim": "#dad9dd",
+                        "on-primary-fixed-variant": "#2d476f",
+                        "outline": "#74777f",
+                        "tertiary-container": "#4f2e00",
+                        "on-tertiary": "#ffffff",
+                        "on-primary-fixed": "#001b3c",
+                        "surface-container-highest": "#e3e2e6",
+                        "border-subtle": "#E2E8F0",
+                        "on-tertiary-fixed": "#2b1700",
+                        "on-secondary-fixed-variant": "#004881",
+                        "tertiary": "#321b00",
+                        "secondary-fixed": "#d3e4ff",
+                        "on-error-container": "#93000a",
+                        "tertiary-fixed-dim": "#f2bc82",
+                        "primary-fixed-dim": "#adc7f7",
+                        "primary-fixed": "#d6e3ff",
+                        "on-background": "#1a1c1e",
+                        "primary-container": "#1a365d",
+                        "status-warning": "#D69E2E",
+                        "on-tertiary-container": "#c6955e",
+                        "status-critical": "#E53E3E",
+                        "inverse-on-surface": "#f1f0f4",
+                        "on-secondary-fixed": "#001c38",
+                        "on-secondary": "#ffffff",
+                        "on-tertiary-fixed-variant": "#633f0f",
+                        "inverse-primary": "#adc7f7",
+                        "error-container": "#ffdad6",
+                        "status-ai": "#805AD5",
+                        "surface-variant": "#e3e2e6",
+                        "inverse-surface": "#2f3033",
+                        "bg-app": "#F7FAFC",
+                        "surface-container": "#efedf1",
+                        "surface-container-low": "#f4f3f7",
+                        "background": "#faf9fd",
+                        "tertiary-fixed": "#ffddba",
+                        "surface-container-lowest": "#ffffff",
+                        "error": "#ba1a1a",
+                        "on-surface-variant": "#43474e",
+                        "on-surface": "#1a1c1e"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                    "spacing": {
+                        "header-height": "64px",
+                        "margin-mobile": "16px",
+                        "gutter": "24px",
+                        "sidebar-width": "240px",
+                        "margin-desktop": "32px"
+                    },
+                    "fontFamily": {
+                        "headline-md": ["Inter"],
+                        "headline-lg": ["Inter"],
+                        "label-sm": ["Inter"],
+                        "label-md": ["Inter"],
+                        "body-md": ["Inter"]
+                    },
+                    "fontSize": {
+                        "headline-md": ["20px", { "lineHeight": "28px", "fontWeight": "700" }],
+                        "headline-lg": ["24px", { "lineHeight": "32px", "fontWeight": "700" }],
+                        "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+                        "label-md": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+                        "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }]
+                    }
+                },
+            },
+        }
+    </script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<style>
+        .skeleton {
+            background: linear-gradient(90deg, #e3e2e6 25%, #efedf1 50%, #e3e2e6 75%);
+            background-size: 200% 100%;
+            animation: loading 1.5s infinite;
+        }
+        @keyframes loading {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+    </style>
+</head>
+<body class="bg-bg-app text-on-surface h-full flex font-body-md antialiased overflow-hidden">
+<!-- SideNavBar -->
+<nav class="fixed left-0 top-0 h-full w-[240px] bg-primary dark:bg-primary-container flex flex-col py-6 z-20">
+<div class="px-6 mb-8 flex items-center gap-3">
+<div class="w-8 h-8 rounded skeleton"></div>
+<div>
+<h1 class="font-headline-md text-headline-md font-bold text-on-primary tracking-tight">Compliance Watch</h1>
+<p class="font-label-sm text-label-sm text-on-primary/70 uppercase">Enterprise Platform</p>
+</div>
+</div>
+<ul class="flex flex-col gap-1 px-3">
+<li>
+<a class="flex items-center gap-3 px-3 py-2 text-on-primary bg-primary-fixed-dim/20 font-bold border-l-4 border-secondary-container transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined" data-icon="dashboard">dashboard</span>
+<span class="font-label-md text-label-md">Overview</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-3 py-2 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined" data-icon="library_books">library_books</span>
+<span>Source Library</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-3 py-2 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined" data-icon="difference">difference</span>
+<span>Change Intelligence</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-3 py-2 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined" data-icon="gavel">gavel</span>
+<span>Standard Clauses</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-3 py-2 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined" data-icon="menu_book">menu_book</span>
+<span>Knowledge Center</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-3 py-2 text-on-primary/70 font-label-md hover:bg-primary-fixed-dim/10 hover:text-on-primary transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined" data-icon="settings_suggest">settings_suggest</span>
+<span>System Admin</span>
+</a>
+</li>
+</ul>
+</nav>
+<!-- TopNavBar -->
+<header class="fixed top-0 right-0 left-[240px] h-header-height bg-surface dark:bg-surface-container-lowest border-b border-border-subtle dark:border-outline-variant flex justify-between items-center px-margin-desktop w-auto z-10">
+<div class="flex items-center gap-4">
+<!-- Search Bar Skeleton -->
+<div class="w-64 h-8 rounded skeleton"></div>
+</div>
+<div class="flex items-center gap-4">
+<div class="w-24 h-6 rounded skeleton"></div>
+<div class="w-6 h-6 rounded-full skeleton"></div>
+<div class="w-6 h-6 rounded-full skeleton"></div>
+<div class="w-8 h-8 rounded-full skeleton"></div>
+</div>
+</header>
+<!-- Main Content Canvas (Loading State) -->
+<main class="ml-[240px] mt-header-height flex-1 p-margin-desktop overflow-y-auto w-full">
+<!-- Page Header Skeleton -->
+<div class="mb-8 flex justify-between items-end">
+<div>
+<div class="w-48 h-8 rounded skeleton mb-2"></div>
+<div class="w-64 h-4 rounded skeleton"></div>
+</div>
+<div class="flex gap-3">
+<div class="w-32 h-10 rounded skeleton"></div>
+<div class="w-32 h-10 rounded skeleton"></div>
+</div>
+</div>
+<!-- KPI Grid Skeleton -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-gutter mb-gutter">
+<!-- KPI Card 1 -->
+<div class="bg-surface-container-lowest border border-border-subtle rounded p-4 flex flex-col gap-3">
+<div class="flex justify-between items-center">
+<div class="w-24 h-4 rounded skeleton"></div>
+<div class="w-6 h-6 rounded-full skeleton"></div>
+</div>
+<div class="w-16 h-8 rounded skeleton"></div>
+<div class="w-32 h-3 rounded skeleton"></div>
+</div>
+<!-- KPI Card 2 -->
+<div class="bg-surface-container-lowest border border-border-subtle rounded p-4 flex flex-col gap-3">
+<div class="flex justify-between items-center">
+<div class="w-20 h-4 rounded skeleton"></div>
+<div class="w-6 h-6 rounded-full skeleton"></div>
+</div>
+<div class="w-20 h-8 rounded skeleton"></div>
+<div class="w-28 h-3 rounded skeleton"></div>
+</div>
+<!-- KPI Card 3 -->
+<div class="bg-surface-container-lowest border border-border-subtle rounded p-4 flex flex-col gap-3">
+<div class="flex justify-between items-center">
+<div class="w-28 h-4 rounded skeleton"></div>
+<div class="w-6 h-6 rounded-full skeleton"></div>
+</div>
+<div class="w-12 h-8 rounded skeleton"></div>
+<div class="w-36 h-3 rounded skeleton"></div>
+</div>
+<!-- KPI Card 4 -->
+<div class="bg-surface-container-lowest border border-border-subtle rounded p-4 flex flex-col gap-3">
+<div class="flex justify-between items-center">
+<div class="w-16 h-4 rounded skeleton"></div>
+<div class="w-6 h-6 rounded-full skeleton"></div>
+</div>
+<div class="w-24 h-8 rounded skeleton"></div>
+<div class="w-24 h-3 rounded skeleton"></div>
+</div>
+</div>
+<!-- Main Dashboard Area Grid -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-gutter">
+<!-- Left Column: Chart Skeleton (takes 2 columns on lg) -->
+<div class="lg:col-span-2 bg-surface-container-lowest border border-border-subtle rounded flex flex-col h-[400px]">
+<div class="p-4 border-b border-border-subtle flex justify-between items-center">
+<div class="w-40 h-5 rounded skeleton"></div>
+<div class="w-24 h-6 rounded skeleton"></div>
+</div>
+<div class="p-4 flex-1 flex flex-col justify-end gap-2 relative">
+<!-- Y Axis Labels -->
+<div class="absolute left-4 top-4 bottom-4 flex flex-col justify-between w-8">
+<div class="w-6 h-3 rounded skeleton"></div>
+<div class="w-6 h-3 rounded skeleton"></div>
+<div class="w-6 h-3 rounded skeleton"></div>
+<div class="w-6 h-3 rounded skeleton"></div>
+</div>
+<!-- Chart Bars Skeleton -->
+<div class="ml-10 flex h-full items-end justify-around border-l border-b border-border-subtle pb-1">
+<div class="w-12 h-1/3 rounded-t skeleton"></div>
+<div class="w-12 h-2/3 rounded-t skeleton"></div>
+<div class="w-12 h-1/2 rounded-t skeleton"></div>
+<div class="w-12 h-4/5 rounded-t skeleton"></div>
+<div class="w-12 h-1/4 rounded-t skeleton"></div>
+<div class="w-12 h-3/4 rounded-t skeleton"></div>
+</div>
+</div>
+</div>
+<!-- Right Column: List/Feed Skeleton -->
+<div class="bg-surface-container-lowest border border-border-subtle rounded flex flex-col h-[400px]">
+<div class="p-4 border-b border-border-subtle">
+<div class="w-32 h-5 rounded skeleton"></div>
+</div>
+<div class="p-4 flex-1 overflow-hidden flex flex-col gap-4">
+<!-- List Item Skeleton -->
+<div class="flex gap-3 items-start">
+<div class="w-2 h-2 rounded-full skeleton mt-1.5"></div>
+<div class="flex-1">
+<div class="w-full h-4 rounded skeleton mb-2"></div>
+<div class="w-2/3 h-3 rounded skeleton"></div>
+</div>
+</div>
+<!-- List Item Skeleton -->
+<div class="flex gap-3 items-start">
+<div class="w-2 h-2 rounded-full skeleton mt-1.5"></div>
+<div class="flex-1">
+<div class="w-5/6 h-4 rounded skeleton mb-2"></div>
+<div class="w-1/2 h-3 rounded skeleton"></div>
+</div>
+</div>
+<!-- List Item Skeleton -->
+<div class="flex gap-3 items-start">
+<div class="w-2 h-2 rounded-full skeleton mt-1.5"></div>
+<div class="flex-1">
+<div class="w-full h-4 rounded skeleton mb-2"></div>
+<div class="w-3/4 h-3 rounded skeleton"></div>
+</div>
+</div>
+<!-- List Item Skeleton -->
+<div class="flex gap-3 items-start">
+<div class="w-2 h-2 rounded-full skeleton mt-1.5"></div>
+<div class="flex-1">
+<div class="w-4/5 h-4 rounded skeleton mb-2"></div>
+<div class="w-1/3 h-3 rounded skeleton"></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Data Table Skeleton -->
+<div class="mt-gutter bg-surface-container-lowest border border-border-subtle rounded flex flex-col">
+<div class="p-4 border-b border-border-subtle flex justify-between items-center">
+<div class="w-48 h-5 rounded skeleton"></div>
+<div class="w-64 h-8 rounded skeleton"></div>
+</div>
+<div class="w-full overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="border-b border-border-subtle">
+<th class="p-4 w-12"><div class="w-4 h-4 rounded skeleton"></div></th>
+<th class="p-4"><div class="w-24 h-3 rounded skeleton"></div></th>
+<th class="p-4"><div class="w-32 h-3 rounded skeleton"></div></th>
+<th class="p-4"><div class="w-20 h-3 rounded skeleton"></div></th>
+<th class="p-4"><div class="w-16 h-3 rounded skeleton"></div></th>
+</tr>
+</thead>
+<tbody>
+<tr class="border-b border-border-subtle">
+<td class="p-4"><div class="w-4 h-4 rounded skeleton"></div></td>
+<td class="p-4"><div class="w-32 h-4 rounded skeleton"></div></td>
+<td class="p-4"><div class="w-48 h-4 rounded skeleton"></div></td>
+<td class="p-4"><div class="w-24 h-4 rounded skeleton"></div></td>
+<td class="p-4"><div class="w-16 h-6 rounded-full skeleton"></div></td>
+</tr>
+<tr class="border-b border-border-subtle">
+<td class="p-4"><div class="w-4 h-4 rounded skeleton"></div></td>
+<td class="p-4"><div class="w-28 h-4 rounded skeleton"></div></td>
+<td class="p-4"><div class="w-40 h-4 rounded skeleton"></div></td>
+<td class="p-4"><div class="w-20 h-4 rounded skeleton"></div></td>
+<td class="p-4"><div class="w-16 h-6 rounded-full skeleton"></div></td>
+</tr>
+<tr>
+<td class="p-4"><div class="w-4 h-4 rounded skeleton"></div></td>
+<td class="p-4"><div class="w-36 h-4 rounded skeleton"></div></td>
+<td class="p-4"><div class="w-56 h-4 rounded skeleton"></div></td>
+<td class="p-4"><div class="w-28 h-4 rounded skeleton"></div></td>
+<td class="p-4"><div class="w-16 h-6 rounded-full skeleton"></div></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</main>
+</body></html>

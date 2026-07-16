@@ -7,6 +7,9 @@ import stat
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
+
+import scripts.run_certification_refresh as refresh_module
 
 from scripts.run_certification_refresh import (
     PRIVATE_DATA_ROOT,
@@ -22,6 +25,21 @@ from scripts.run_certification_refresh import (
 
 
 class CertificationRefreshTests(unittest.TestCase):
+    def test_compliance_watch_dispatch_does_not_load_legacy_redactor(self) -> None:
+        with patch.object(
+            refresh_module,
+            "load_credential_redactor",
+            side_effect=AssertionError("legacy dependency must stay lazy"),
+        ), patch.object(
+            refresh_module.sys,
+            "argv",
+            ["run_certification_refresh.py", "compliance-watch", "health"],
+        ), patch(
+            "src.compliance_watch.cli.main", return_value=0
+        ) as compliance_watch_main:
+            self.assertEqual(refresh_module.main(), 0)
+        compliance_watch_main.assert_called_once_with(["health"])
+
     def test_classifies_multiple_certification_domains(self) -> None:
         categories, terms = classify_text("EMC辐射超标，需要补测并做关键件变更评估")
         self.assertIn("emc", categories)
