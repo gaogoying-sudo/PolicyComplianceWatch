@@ -585,9 +585,14 @@ test("Checklist originals can be browsed and filtered without exposing attachmen
   const metadataId = `cwcheckasset_${"0".repeat(20)}`;
   const dvtId = `cwcheckasset_${"1".repeat(20)}`;
   const draftId = `cwcheckdraft_${"4".repeat(20)}`;
+  const draftVersionId = `cwcheckdraftv_${"7".repeat(20)}`;
+  const templateId = `cwchecktpl_${"8".repeat(20)}`;
+  const templateVersionId = `cwchecktplv_${"9".repeat(20)}`;
+  const reviewId = `cwcheckreview_${"a".repeat(20)}`;
   const missingAssetId = `cwcheckasset_${"5".repeat(20)}`;
   const missingDraftId = `cwcheckdraft_${"6".repeat(20)}`;
   const sourceContentFingerprint = "a".repeat(64);
+  const draftContentHash = "b".repeat(64);
   const asset = (
     assetId: string,
     title: string,
@@ -633,7 +638,9 @@ test("Checklist originals can be browsed and filtered without exposing attachmen
   }));
   let detailFailure = false;
   let draftSaveFailure = true;
+  let reviewSaveFailure = true;
   let submittedDraft: Record<string, any> | null = null;
+  let submittedReview: Record<string, any> | null = null;
   let draftDetail: Record<string, any> | null = null;
 
   await page.route("**/api/v1/checklist-assets**", async (route) => {
@@ -660,6 +667,8 @@ test("Checklist originals can be browsed and filtered without exposing attachmen
           status: "draft",
           created_by: submittedDraft.actor,
           current_version: 1,
+          review_status: "unreviewed",
+          published_template_id: null,
           created_at: "2026-07-17T11:00:00+08:00",
           updated_at: "2026-07-17T11:00:00+08:00",
         },
@@ -670,14 +679,23 @@ test("Checklist originals can be browsed and filtered without exposing attachmen
           module: row.module,
           check_item: row.preparation_item,
         })),
+        review_state: {
+          draft_version_id: draftVersionId,
+          draft_version_no: 1,
+          draft_content_hash: draftContentHash,
+        },
+        review: null,
+        publication: null,
         boundary: {
           local_private_draft: true,
           source_original_modified: false,
           historical_owner_copied: false,
           historical_execution_state_copied: false,
           attachment_copied: false,
+          review_recorded: false,
           published: false,
           approved: false,
+          template_version_fixed: false,
           project_copy_created: false,
           execution_enabled: false,
           upstream_write: false,
@@ -807,8 +825,116 @@ test("Checklist originals can be browsed and filtered without exposing attachmen
     }
     await route.fulfill({ json: draftDetail });
   });
+  await page.route(`**/api/v1/checklist-template-drafts/${draftId}/review`, async (route) => {
+    if (!draftDetail) {
+      await route.fulfill({ status: 404, json: { detail: "draft not created" } });
+      return;
+    }
+    if (reviewSaveFailure) {
+      reviewSaveFailure = false;
+      await route.fulfill({ status: 409, json: { detail: "checklist_source_content_changed" } });
+      return;
+    }
+    submittedReview = route.request().postDataJSON() as Record<string, any>;
+    const publication = {
+      template_id: templateId,
+      template_version_id: templateVersionId,
+      version_no: 1,
+      origin_draft_id: draftId,
+      review_id: reviewId,
+      source_asset_id: dvtId,
+      source_asset_title: items[1].title,
+      title: draftDetail.draft.title,
+      purpose: draftDetail.draft.purpose,
+      intended_stage: draftDetail.draft.intended_stage,
+      scope_note: draftDetail.draft.scope_note,
+      maintainer_role: draftDetail.draft.maintainer_role,
+      item_count: draftDetail.draft.item_count,
+      content_hash: draftContentHash,
+      status: "published",
+      published_by: submittedReview.reviewer,
+      publisher_role: submittedReview.reviewer_role,
+      publication_reason: submittedReview.reason,
+      published_at: "2026-07-17T11:30:00+08:00",
+    };
+    const review = {
+      review_id: reviewId,
+      draft_id: draftId,
+      draft_version_id: draftVersionId,
+      draft_version_no: 1,
+      decision: "approved",
+      reviewer: submittedReview.reviewer,
+      reviewer_role: submittedReview.reviewer_role,
+      reason: submittedReview.reason,
+      published_template_id: templateId,
+      created_at: "2026-07-17T11:30:00+08:00",
+    };
+    draftDetail = {
+      ...draftDetail,
+      draft: {
+        ...draftDetail.draft,
+        review_status: "approved",
+        published_template_id: templateId,
+      },
+      review,
+      publication,
+      boundary: {
+        ...draftDetail.boundary,
+        review_recorded: true,
+        published: true,
+        approved: true,
+        template_version_fixed: true,
+      },
+    };
+    await route.fulfill({ json: draftDetail });
+  });
   await page.route(`**/api/v1/checklist-template-drafts/${missingDraftId}`, async (route) => {
     await route.fulfill({ status: 404, json: { detail: "checklist_template_draft_not_found" } });
+  });
+  await page.route(`**/api/v1/checklist-template-versions/${templateVersionId}`, async (route) => {
+    if (!draftDetail?.publication || !draftDetail.review) {
+      await route.fulfill({ status: 404, json: { detail: "checklist_template_version_not_found" } });
+      return;
+    }
+    await route.fulfill({
+      json: {
+        template: draftDetail.publication,
+        items: draftDetail.items,
+        review: draftDetail.review,
+        boundary: {
+          local_private_template: true,
+          published_version_fixed: true,
+          source_original_modified: false,
+          project_copy_created: false,
+          execution_enabled: false,
+          technical_signoff_completed: false,
+          gate_approved: false,
+          upstream_write: false,
+          external_write: false,
+        },
+      },
+    });
+  });
+  await page.route("**/api/v1/checklist-templates**", async (route) => {
+    await route.fulfill({
+      json: {
+        items: draftDetail?.publication ? [draftDetail.publication] : [],
+        total: draftDetail?.publication ? 1 : 0,
+        limit: 50,
+        offset: 0,
+        boundary: {
+          local_private_template: true,
+          published_version_fixed: true,
+          source_original_modified: false,
+          project_copy_created: false,
+          execution_enabled: false,
+          technical_signoff_completed: false,
+          gate_approved: false,
+          upstream_write: false,
+          external_write: false,
+        },
+      },
+    });
   });
 
   await openProductRoute(page, "/compliance-watch/checklists");
@@ -854,7 +980,7 @@ test("Checklist originals can be browsed and filtered without exposing attachmen
   await expect(page).toHaveURL(new RegExp(`/compliance-watch/checklist-templates/${draftId}$`));
   await expect(page.getByRole("heading", { level: 1, name: "DVT 送测准备模板草稿" })).toBeVisible();
   await expect(page.locator(".checklist-template-item-list article")).toHaveCount(2);
-  await expect(page.getByText("这份内容尚未发布", { exact: true })).toBeVisible();
+  await expect(page.getByText("这份草稿尚未审核", { exact: true })).toBeVisible();
   await expect(page.locator("main")).not.toContainText("责任人甲");
   await expect(page.locator("main")).not.toContainText("已完成");
   expect(submittedDraft).toMatchObject({
@@ -867,8 +993,42 @@ test("Checklist originals can be browsed and filtered without exposing attachmen
   expect(JSON.stringify(submittedDraft)).not.toContain("completion_status");
   expect(JSON.stringify(submittedDraft)).not.toContain("attachment_or_link");
 
+  await page.getByLabel("责任角色 *").fill("认证模板责任人");
+  await page.getByLabel("本机审核人标签 *").fill("local_reviewer");
+  await page.getByLabel("审核理由 *").fill("已逐项核对用途、适用范围和两条检查项，可以发布固定 v1。");
+  const publishTemplate = page.getByRole("button", { name: "批准并发布 v1" });
+  await expect(publishTemplate).toBeDisabled();
+  await page.getByLabel("本机审核人标签 *").press("Enter");
+  expect(submittedReview).toBeNull();
+  await page.getByLabel("我已回放并核对全部检查项、用途、适用阶段和范围限制。").check();
+  await page.getByLabel(/我理解该决定不可覆盖/).check();
+  await expect(publishTemplate).toBeEnabled();
+  await publishTemplate.click();
+  await expect(page.getByRole("alert")).toContainText("原件或草稿可能已变化");
+  await expect(page.getByRole("alert")).not.toContainText("checklist_source_content_changed");
+  await publishTemplate.click();
+  await expect(page.getByText("这份草稿已审核并发布固定 v1", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "审核已批准" })).toBeVisible();
+  expect(submittedReview).toMatchObject({
+    draft_version_id: draftVersionId,
+    draft_content_hash: draftContentHash,
+    decision: "approved",
+    reviewer: "local_reviewer",
+    reviewer_role: "认证模板责任人",
+    confirm_content_and_scope_reviewed: true,
+    acknowledge_publication_boundary: true,
+  });
+  expect(JSON.stringify(submittedReview)).not.toContain("检查项 1");
+
+  await page.getByRole("link", { name: "查看已发布 v1" }).click();
+  await expect(page).toHaveURL(new RegExp(`/compliance-watch/checklist-templates/published/${templateVersionId}$`));
+  await expect(page.getByText("这是固定的已发布 v1", { exact: true })).toBeVisible();
+  await expect(page.locator(".checklist-template-item-list article")).toHaveCount(2);
+  await expect(page.getByRole("heading", { level: 2, name: "发布审核记录" })).toBeVisible();
+  await expect(page.locator("main")).not.toContainText("责任人甲");
+
   await page.setViewportSize({ width: 390, height: 844 });
-  await expectNoHorizontalOverflow(page, `/compliance-watch/checklist-templates/${draftId}`);
+  await expectNoHorizontalOverflow(page, `/compliance-watch/checklist-templates/published/${templateVersionId}`);
 
   await openProductRoute(page, `/compliance-watch/checklists/${metadataId}`);
   await expect(page.getByText("这份原件暂时不能逐项浏览", { exact: true })).toBeVisible();
@@ -885,7 +1045,7 @@ test("Checklist originals can be browsed and filtered without exposing attachmen
 
   await openProductRoute(page, `/compliance-watch/checklist-templates/${missingDraftId}`);
   await expect(page.getByText("这份模板草稿不存在", { exact: true })).toBeVisible();
-  await expect(page.getByRole("link", { name: "返回草稿列表" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "返回模板列表" })).toBeVisible();
 });
 
 test("primary work page headers stay human-facing", async ({ page }) => {

@@ -8891,11 +8891,14 @@ class ComplianceWatchService:
         )
         rows = self.database.query(
             """
-            SELECT draft_id,source_asset_id,title,purpose,intended_stage,scope_note,
-                   source_asset_title,maintainer_role,item_count,status,created_by,current_version,
-                   created_at,updated_at
-            FROM checklist_template_drafts
-            ORDER BY updated_at DESC,draft_id
+            SELECT d.draft_id,d.source_asset_id,d.title,d.purpose,d.intended_stage,
+                   d.scope_note,d.source_asset_title,d.maintainer_role,d.item_count,
+                   d.status,d.created_by,d.current_version,d.created_at,d.updated_at,
+                   r.decision AS review_decision,
+                   r.published_template_id
+            FROM checklist_template_drafts d
+            LEFT JOIN checklist_template_review_decisions r ON r.draft_id=d.draft_id
+            ORDER BY d.updated_at DESC,d.draft_id
             LIMIT ? OFFSET ?
             """,
             (limit, offset),
@@ -8905,7 +8908,7 @@ class ComplianceWatchService:
             "total": total,
             "limit": limit,
             "offset": offset,
-            "boundary": self._checklist_template_draft_boundary(),
+            "boundary": self._checklist_template_draft_collection_boundary(),
         }
 
     def checklist_template_draft(self, draft_id: str) -> dict[str, Any]:
@@ -8917,13 +8920,72 @@ class ComplianceWatchService:
         )
         if not row:
             raise KeyError("checklist_template_draft_not_found")
+        version = self.database.one(
+            """
+            SELECT draft_version_id,version_no,content_hash
+            FROM checklist_template_draft_versions
+            WHERE draft_id=? AND version_no=?
+            """,
+            (draft_id, row["current_version"]),
+        )
+        if not version:
+            raise ValueError("模板草稿版本不完整，请先停止审核")
+        review = self.database.one(
+            """
+            SELECT review_id,draft_id,draft_version_id,draft_version_no,
+                   draft_content_hash,source_content_fingerprint,decision,
+                   reviewer,reviewer_role,reason,published_template_id,created_at
+            FROM checklist_template_review_decisions
+            WHERE draft_id=?
+            """,
+            (draft_id,),
+        )
+        publication_row = (
+            self.database.one(
+                """
+                SELECT t.template_id,v.*
+                FROM checklist_template_versions v
+                JOIN checklist_templates t ON t.template_id=v.template_id
+                WHERE v.review_id=?
+                """,
+                (review["review_id"],),
+            )
+            if review and review.get("published_template_id")
+            else None
+        )
+        publication = (
+            self._checklist_template_summary(publication_row)
+            if publication_row
+            else None
+        )
+        if review and publication_row:
+            self._validate_checklist_template_publication_chain(
+                publication_row,
+                review,
+            )
+        if review and review.get("published_template_id") and publication is None:
+            raise ValueError("模板已审核但发布版本不完整，请停止使用")
+        row["review_decision"] = review["decision"] if review else None
+        row["published_template_id"] = (
+            review.get("published_template_id") if review else None
+        )
         items = json_load(row["items_json"], [])
         if not isinstance(items, list):
             items = []
         return {
             "draft": self._checklist_template_draft_summary(row),
             "items": items,
-            "boundary": self._checklist_template_draft_boundary(),
+            "review_state": {
+                "draft_version_id": version["draft_version_id"],
+                "draft_version_no": int(version["version_no"]),
+                "draft_content_hash": version["content_hash"],
+            },
+            "review": self._checklist_template_review_summary(review) if review else None,
+            "publication": publication,
+            "boundary": self._checklist_template_draft_boundary(
+                review=review,
+                publication=publication,
+            ),
         }
 
     def _checklist_template_draft_summary(
@@ -8945,25 +9007,447 @@ class ComplianceWatchService:
             "status": row["status"],
             "created_by": row["created_by"],
             "current_version": int(row["current_version"]),
+            "review_status": str(row.get("review_decision") or "unreviewed"),
+            "published_template_id": row.get("published_template_id"),
             "created_at": row["created_at"],
             "updated_at": row["updated_at"],
         }
 
     @staticmethod
-    def _checklist_template_draft_boundary() -> dict[str, bool]:
+    def _checklist_template_draft_boundary(
+        *,
+        review: Optional[dict[str, Any]] = None,
+        publication: Optional[dict[str, Any]] = None,
+    ) -> dict[str, bool]:
         return {
             "local_private_draft": True,
             "source_original_modified": False,
             "historical_owner_copied": False,
             "historical_execution_state_copied": False,
             "attachment_copied": False,
-            "published": False,
-            "approved": False,
+            "review_recorded": review is not None,
+            "published": publication is not None,
+            "approved": bool(review and review.get("decision") == "approved"),
+            "template_version_fixed": publication is not None,
             "project_copy_created": False,
             "execution_enabled": False,
             "upstream_write": False,
             "external_write": False,
         }
+
+    @staticmethod
+    def _checklist_template_draft_collection_boundary() -> dict[str, bool]:
+        return {
+            "local_private_drafts": True,
+            "source_original_modified": False,
+            "historical_owner_copied": False,
+            "historical_execution_state_copied": False,
+            "attachment_copied": False,
+            "project_copy_created": False,
+            "execution_enabled": False,
+            "upstream_write": False,
+            "external_write": False,
+        }
+
+    @staticmethod
+    def _checklist_template_review_summary(row: dict[str, Any]) -> dict[str, Any]:
+        return {
+            "review_id": row["review_id"],
+            "draft_id": row["draft_id"],
+            "draft_version_id": row["draft_version_id"],
+            "draft_version_no": int(row["draft_version_no"]),
+            "decision": row["decision"],
+            "reviewer": row["reviewer"],
+            "reviewer_role": row["reviewer_role"],
+            "reason": row["reason"],
+            "published_template_id": row.get("published_template_id"),
+            "created_at": row["created_at"],
+        }
+
+    @staticmethod
+    def _checklist_template_summary(row: dict[str, Any]) -> dict[str, Any]:
+        return {
+            "template_id": row["template_id"],
+            "template_version_id": row["template_version_id"],
+            "version_no": int(row["version_no"]),
+            "origin_draft_id": row["origin_draft_id"],
+            "review_id": row["review_id"],
+            "source_asset_id": row["source_asset_id"],
+            "source_asset_title": row["source_asset_title"],
+            "title": row["title"],
+            "purpose": row["purpose"],
+            "intended_stage": row["intended_stage"],
+            "scope_note": row["scope_note"],
+            "maintainer_role": row["maintainer_role"],
+            "item_count": int(row["item_count"]),
+            "content_hash": row["content_hash"],
+            "status": row["status"],
+            "published_by": row["published_by"],
+            "publisher_role": row["publisher_role"],
+            "publication_reason": row["publication_reason"],
+            "published_at": row["published_at"],
+        }
+
+    @staticmethod
+    def _validate_checklist_template_publication_chain(
+        version: dict[str, Any],
+        review: dict[str, Any],
+    ) -> None:
+        expected_pairs = (
+            (review.get("published_template_id"), version.get("template_id")),
+            (review.get("draft_id"), version.get("origin_draft_id")),
+            (review.get("draft_version_id"), version.get("origin_draft_version_id")),
+            (review.get("draft_content_hash"), version.get("content_hash")),
+            (
+                review.get("source_content_fingerprint"),
+                version.get("source_content_fingerprint"),
+            ),
+            (review.get("reviewer"), version.get("published_by")),
+            (review.get("reviewer_role"), version.get("publisher_role")),
+            (review.get("reason"), version.get("publication_reason")),
+            (review.get("created_at"), version.get("published_at")),
+        )
+        if review.get("decision") != "approved" or any(
+            expected != actual for expected, actual in expected_pairs
+        ):
+            raise ValueError("模板发布审核链不完整，请停止使用")
+
+    @staticmethod
+    def _checklist_template_boundary() -> dict[str, bool]:
+        return {
+            "local_private_template": True,
+            "published_version_fixed": True,
+            "source_original_modified": False,
+            "project_copy_created": False,
+            "execution_enabled": False,
+            "technical_signoff_completed": False,
+            "gate_approved": False,
+            "upstream_write": False,
+            "external_write": False,
+        }
+
+    def _checklist_template_current_row(
+        self,
+        template_id: str,
+    ) -> Optional[dict[str, Any]]:
+        return self.database.one(
+            """
+            SELECT t.template_id,v.*
+            FROM checklist_templates t
+            JOIN checklist_template_versions v ON v.template_id=t.template_id
+            WHERE t.template_id=?
+              AND v.version_no=(
+                  SELECT MAX(v2.version_no)
+                  FROM checklist_template_versions v2
+                  WHERE v2.template_id=t.template_id
+              )
+            """,
+            (template_id,),
+        )
+
+    def checklist_templates(
+        self,
+        *,
+        limit: int = 100,
+        offset: int = 0,
+    ) -> dict[str, Any]:
+        total = int(self.database.scalar("SELECT COUNT(*) FROM checklist_templates") or 0)
+        rows = self.database.query(
+            """
+            SELECT t.template_id,v.*
+            FROM checklist_templates t
+            JOIN checklist_template_versions v ON v.template_id=t.template_id
+            WHERE v.version_no=(
+                SELECT MAX(v2.version_no)
+                FROM checklist_template_versions v2
+                WHERE v2.template_id=t.template_id
+            )
+            ORDER BY v.published_at DESC,t.template_id
+            LIMIT ? OFFSET ?
+            """,
+            (limit, offset),
+        )
+        return {
+            "items": [self._checklist_template_summary(row) for row in rows],
+            "total": total,
+            "limit": limit,
+            "offset": offset,
+            "boundary": self._checklist_template_boundary(),
+        }
+
+    def checklist_template_version(self, template_version_id: str) -> dict[str, Any]:
+        row = self.database.one(
+            """
+            SELECT t.template_id,v.*
+            FROM checklist_template_versions v
+            JOIN checklist_templates t ON t.template_id=v.template_id
+            WHERE v.template_version_id=?
+            """,
+            (template_version_id,),
+        )
+        if not row:
+            raise KeyError("checklist_template_version_not_found")
+        items = json_load(row["items_json"], [])
+        if not isinstance(items, list):
+            items = []
+        review = self.database.one(
+            """
+            SELECT review_id,draft_id,draft_version_id,draft_version_no,
+                   draft_content_hash,source_content_fingerprint,decision,
+                   reviewer,reviewer_role,reason,published_template_id,created_at
+            FROM checklist_template_review_decisions
+            WHERE review_id=?
+            """,
+            (row["review_id"],),
+        )
+        if not review:
+            raise ValueError("模板发布审核记录不完整，请停止使用")
+        self._validate_checklist_template_publication_chain(row, review)
+        return {
+            "template": self._checklist_template_summary(row),
+            "items": items,
+            "review": self._checklist_template_review_summary(review),
+            "boundary": self._checklist_template_boundary(),
+        }
+
+    def review_checklist_template_draft(
+        self,
+        draft_id: str,
+        *,
+        draft_version_id: str,
+        draft_content_hash: str,
+        decision: str,
+        reviewer: str,
+        reviewer_role: str,
+        reason: str,
+        confirm_content_and_scope_reviewed: bool,
+        acknowledge_publication_boundary: bool,
+        client: Optional[LarkReadClient] = None,
+    ) -> dict[str, Any]:
+        if not confirm_content_and_scope_reviewed or not acknowledge_publication_boundary:
+            raise ValueError("记录审核决定前必须完成两项人工确认")
+        if not re.fullmatch(r"cwcheckdraftv_[0-9a-f]{20}", draft_version_id):
+            raise ValueError("模板草稿版本引用无效")
+        if not re.fullmatch(r"[0-9a-f]{64}", draft_content_hash):
+            raise ValueError("模板草稿内容校验值无效")
+        if decision not in {"approved", "changes_requested"}:
+            raise ValueError("模板审核决定无效")
+
+        cleaned = {
+            "reviewer": safe_excerpt(reviewer, 120).strip(),
+            "reviewer_role": safe_excerpt(reviewer_role, 160).strip(),
+            "reason": safe_excerpt(reason, 1000).strip(),
+        }
+        minimum_lengths = {"reviewer": 2, "reviewer_role": 2, "reason": 8}
+        missing = [
+            field
+            for field, minimum in minimum_lengths.items()
+            if len(cleaned[field]) < minimum
+        ]
+        if missing:
+            raise ValueError("模板审核信息不完整：" + "、".join(missing))
+
+        request_payload = {
+            "draft_id": draft_id,
+            "draft_version_id": draft_version_id,
+            "draft_content_hash": draft_content_hash,
+            "decision": decision,
+            "reviewer": cleaned["reviewer"],
+            "reviewer_role": cleaned["reviewer_role"],
+            "reason": cleaned["reason"],
+        }
+        request_hash = hashlib.sha256(
+            json_dump(request_payload).encode("utf-8")
+        ).hexdigest()
+        existing_review = self.database.one(
+            """
+            SELECT request_hash FROM checklist_template_review_decisions
+            WHERE draft_id=?
+            """,
+            (draft_id,),
+        )
+        if existing_review:
+            if existing_review["request_hash"] == request_hash:
+                return self.checklist_template_draft(draft_id)
+            raise ValueError("这份模板草稿已留下审核决定，不能覆盖")
+
+        draft = self.database.one(
+            """
+            SELECT d.*,v.draft_version_id,v.version_no AS draft_version_no,
+                   v.content_hash AS draft_version_content_hash
+            FROM checklist_template_drafts d
+            JOIN checklist_template_draft_versions v
+              ON v.draft_id=d.draft_id AND v.version_no=d.current_version
+            WHERE d.draft_id=?
+            """,
+            (draft_id,),
+        )
+        if not draft:
+            raise KeyError("checklist_template_draft_not_found")
+        if (
+            draft["draft_version_id"] != draft_version_id
+            or draft["draft_version_content_hash"] != draft_content_hash
+        ):
+            raise ValueError("模板草稿版本已变化，请刷新并重新核对")
+
+        current = self.checklist_asset_detail(str(draft["source_asset_id"]), client=client)
+        if current["receipt"]["status"] != "success":
+            raise ValueError("当前原件不可逐项读取，不能记录模板审核")
+        if not current["summary"]["item_count_matches_expected"]:
+            raise ValueError("原件检查项数量已变化，请先重新整理草稿")
+        current_fingerprint = current["receipt"]["content_fingerprint"]
+        if current_fingerprint != draft["source_content_fingerprint"]:
+            raise ValueError("原件内容已变化，请刷新并重新整理草稿")
+
+        stored_items = json_load(draft["items_json"], [])
+        if not isinstance(stored_items, list) or not stored_items:
+            raise ValueError("模板草稿检查项不完整，不能记录审核")
+        current_by_id = {row["item_id"]: row for row in current["rows"]}
+        current_selected = []
+        for stored in stored_items:
+            source_item_id = str(stored.get("source_item_id") or "")
+            live = current_by_id.get(source_item_id)
+            if not live:
+                raise ValueError("草稿检查项已不在当前原件中，请重新整理")
+            current_selected.append(
+                {
+                    "source_item_id": live["item_id"],
+                    "source_position": live["position"],
+                    "domain": live["domain"],
+                    "module": live["module"],
+                    "check_item": live["preparation_item"],
+                }
+            )
+        if current_selected != stored_items:
+            raise ValueError("草稿检查项已与当前原件不一致，请重新整理")
+
+        review_id = stable_id("cwcheckreview", draft_id, request_hash)
+        template_id = (
+            stable_id("cwchecktpl", draft_id, draft_content_hash)
+            if decision == "approved"
+            else None
+        )
+        timestamp = now_iso()
+        with self.database.transaction() as connection:
+            concurrent = connection.execute(
+                """
+                SELECT request_hash FROM checklist_template_review_decisions
+                WHERE draft_id=?
+                """,
+                (draft_id,),
+            ).fetchone()
+            if concurrent:
+                if concurrent["request_hash"] != request_hash:
+                    raise ValueError("这份模板草稿已留下审核决定，不能覆盖")
+            else:
+                if template_id:
+                    connection.execute(
+                        """
+                        INSERT INTO checklist_templates(
+                            template_id,origin_draft_id,created_at
+                        ) VALUES(?,?,?)
+                        """,
+                        (template_id, draft_id, timestamp),
+                    )
+                connection.execute(
+                    """
+                    INSERT INTO checklist_template_review_decisions(
+                        review_id,draft_id,draft_version_id,draft_version_no,
+                        draft_content_hash,source_content_fingerprint,decision,
+                        reviewer,reviewer_role,reason,request_hash,
+                        published_template_id,created_at
+                    ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)
+                    """,
+                    (
+                        review_id,
+                        draft_id,
+                        draft_version_id,
+                        int(draft["draft_version_no"]),
+                        draft_content_hash,
+                        current_fingerprint,
+                        decision,
+                        cleaned["reviewer"],
+                        cleaned["reviewer_role"],
+                        cleaned["reason"],
+                        request_hash,
+                        template_id,
+                        timestamp,
+                    ),
+                )
+                if template_id:
+                    template_version_id = stable_id(
+                        "cwchecktplv",
+                        template_id,
+                        1,
+                        draft_content_hash,
+                    )
+                    connection.execute(
+                        """
+                        INSERT INTO checklist_template_versions(
+                            template_version_id,template_id,version_no,review_id,
+                            origin_draft_id,origin_draft_version_id,
+                            source_asset_id,source_asset_title,source_content_fingerprint,
+                            title,purpose,intended_stage,scope_note,maintainer_role,
+                            items_json,item_count,content_hash,status,published_by,
+                            publisher_role,publication_reason,published_at
+                        ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                        """,
+                        (
+                            template_version_id,
+                            template_id,
+                            1,
+                            review_id,
+                            draft_id,
+                            draft_version_id,
+                            draft["source_asset_id"],
+                            draft["source_asset_title"],
+                            current_fingerprint,
+                            draft["title"],
+                            draft["purpose"],
+                            draft["intended_stage"],
+                            draft["scope_note"],
+                            draft["maintainer_role"],
+                            draft["items_json"],
+                            int(draft["item_count"]),
+                            draft_content_hash,
+                            "published",
+                            cleaned["reviewer"],
+                            cleaned["reviewer_role"],
+                            cleaned["reason"],
+                            timestamp,
+                        ),
+                    )
+                self.database.audit(
+                    stable_id("cwaudit", "checklist_template_review_recorded", review_id),
+                    "checklist_template_review_recorded",
+                    cleaned["reviewer"],
+                    "checklist_template_draft",
+                    draft_id,
+                    {"status": "draft", "review_status": "unreviewed"},
+                    {
+                        "status": "draft",
+                        "review_status": decision,
+                        "published_version_no": 1 if template_id else None,
+                        "item_count": int(draft["item_count"]),
+                    },
+                    {
+                        "draft_version_id": draft_version_id,
+                        "draft_content_hash": draft_content_hash,
+                        "source_content_fingerprint": current_fingerprint,
+                        "published_template_id": template_id,
+                        "reason_hash": hashlib.sha256(
+                            cleaned["reason"].encode("utf-8")
+                        ).hexdigest(),
+                        "project_copy_created": False,
+                        "execution_enabled": False,
+                        "technical_signoff_completed": False,
+                        "gate_approved": False,
+                        "upstream_write": False,
+                        "external_write": False,
+                    },
+                    connection=connection,
+                )
+        return self.checklist_template_draft(draft_id)
 
     def create_checklist_template_draft(
         self,

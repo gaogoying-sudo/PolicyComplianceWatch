@@ -3042,6 +3042,19 @@ class ChecklistTemplateDraftCreateAction(BaseModel):
         return values
 
 
+class ChecklistTemplateReviewAction(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    draft_version_id: str = Field(pattern=r"^cwcheckdraftv_[0-9a-f]{20}$")
+    draft_content_hash: str = Field(pattern=r"^[0-9a-f]{64}$")
+    decision: Literal["approved", "changes_requested"]
+    reviewer: str = Field(min_length=2, max_length=120)
+    reviewer_role: str = Field(min_length=2, max_length=160)
+    reason: str = Field(min_length=8, max_length=1000)
+    confirm_content_and_scope_reviewed: Literal[True]
+    acknowledge_publication_boundary: Literal[True]
+
+
 class ChecklistTemplateDraftSummaryResponse(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -3057,6 +3070,11 @@ class ChecklistTemplateDraftSummaryResponse(BaseModel):
     status: Literal["draft"]
     created_by: str = Field(min_length=2, max_length=120)
     current_version: Literal[1]
+    review_status: Literal["unreviewed", "approved", "changes_requested"]
+    published_template_id: Optional[str] = Field(
+        default=None,
+        pattern=r"^cwchecktpl_[0-9a-f]{20}$",
+    )
     created_at: str
     updated_at: str
 
@@ -3079,10 +3097,90 @@ class ChecklistTemplateDraftBoundaryResponse(BaseModel):
     historical_owner_copied: Literal[False]
     historical_execution_state_copied: Literal[False]
     attachment_copied: Literal[False]
-    published: Literal[False]
-    approved: Literal[False]
+    review_recorded: bool
+    published: bool
+    approved: bool
+    template_version_fixed: bool
     project_copy_created: Literal[False]
     execution_enabled: Literal[False]
+    upstream_write: Literal[False]
+    external_write: Literal[False]
+
+
+class ChecklistTemplateDraftCollectionBoundaryResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    local_private_drafts: Literal[True]
+    source_original_modified: Literal[False]
+    historical_owner_copied: Literal[False]
+    historical_execution_state_copied: Literal[False]
+    attachment_copied: Literal[False]
+    project_copy_created: Literal[False]
+    execution_enabled: Literal[False]
+    upstream_write: Literal[False]
+    external_write: Literal[False]
+
+
+class ChecklistTemplateDraftReviewStateResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    draft_version_id: str = Field(pattern=r"^cwcheckdraftv_[0-9a-f]{20}$")
+    draft_version_no: Literal[1]
+    draft_content_hash: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+
+class ChecklistTemplateReviewDecisionResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    review_id: str = Field(pattern=r"^cwcheckreview_[0-9a-f]{20}$")
+    draft_id: str = Field(pattern=r"^cwcheckdraft_[0-9a-f]{20}$")
+    draft_version_id: str = Field(pattern=r"^cwcheckdraftv_[0-9a-f]{20}$")
+    draft_version_no: Literal[1]
+    decision: Literal["approved", "changes_requested"]
+    reviewer: str = Field(min_length=2, max_length=120)
+    reviewer_role: str = Field(min_length=2, max_length=160)
+    reason: str = Field(min_length=8, max_length=1000)
+    published_template_id: Optional[str] = Field(
+        default=None,
+        pattern=r"^cwchecktpl_[0-9a-f]{20}$",
+    )
+    created_at: str
+
+
+class ChecklistTemplateSummaryResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    template_id: str = Field(pattern=r"^cwchecktpl_[0-9a-f]{20}$")
+    template_version_id: str = Field(pattern=r"^cwchecktplv_[0-9a-f]{20}$")
+    version_no: int = Field(ge=1)
+    origin_draft_id: str = Field(pattern=r"^cwcheckdraft_[0-9a-f]{20}$")
+    review_id: str = Field(pattern=r"^cwcheckreview_[0-9a-f]{20}$")
+    source_asset_id: str = Field(pattern=r"^cwcheckasset_[0-9a-f]{20}$")
+    source_asset_title: str = Field(min_length=1, max_length=160)
+    title: str = Field(min_length=4, max_length=160)
+    purpose: str = Field(min_length=8, max_length=1200)
+    intended_stage: str = Field(min_length=2, max_length=80)
+    scope_note: str = Field(min_length=8, max_length=1200)
+    maintainer_role: str = Field(min_length=2, max_length=160)
+    item_count: int = Field(ge=1, le=100)
+    content_hash: str = Field(pattern=r"^[0-9a-f]{64}$")
+    status: Literal["published"]
+    published_by: str = Field(min_length=2, max_length=120)
+    publisher_role: str = Field(min_length=2, max_length=160)
+    publication_reason: str = Field(min_length=8, max_length=1000)
+    published_at: str
+
+
+class ChecklistTemplateBoundaryResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    local_private_template: Literal[True]
+    published_version_fixed: Literal[True]
+    source_original_modified: Literal[False]
+    project_copy_created: Literal[False]
+    execution_enabled: Literal[False]
+    technical_signoff_completed: Literal[False]
+    gate_approved: Literal[False]
     upstream_write: Literal[False]
     external_write: Literal[False]
 
@@ -3095,6 +3193,9 @@ class ChecklistTemplateDraftDetailResponse(BaseModel):
         min_length=1,
         max_length=100,
     )
+    review_state: ChecklistTemplateDraftReviewStateResponse
+    review: Optional[ChecklistTemplateReviewDecisionResponse] = None
+    publication: Optional[ChecklistTemplateSummaryResponse] = None
     boundary: ChecklistTemplateDraftBoundaryResponse
 
 
@@ -3105,7 +3206,29 @@ class ChecklistTemplateDraftListResponse(BaseModel):
     total: int = Field(ge=0)
     limit: int = Field(ge=1, le=100)
     offset: int = Field(ge=0)
-    boundary: ChecklistTemplateDraftBoundaryResponse
+    boundary: ChecklistTemplateDraftCollectionBoundaryResponse
+
+
+class ChecklistTemplateListResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    items: list[ChecklistTemplateSummaryResponse] = Field(max_length=100)
+    total: int = Field(ge=0)
+    limit: int = Field(ge=1, le=100)
+    offset: int = Field(ge=0)
+    boundary: ChecklistTemplateBoundaryResponse
+
+
+class ChecklistTemplateDetailResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    template: ChecklistTemplateSummaryResponse
+    items: list[ChecklistTemplateDraftItemResponse] = Field(
+        min_length=1,
+        max_length=100,
+    )
+    review: ChecklistTemplateReviewDecisionResponse
+    boundary: ChecklistTemplateBoundaryResponse
 
 
 class StructuredSourceResponse(BaseModel):
@@ -4598,6 +4721,52 @@ def create_app(paths: Optional[RuntimePaths] = None, include_frontend: bool = Tr
     ):
         try:
             return service.checklist_template_draft(draft_id)
+        except Exception as error:
+            _raise(error)
+
+    @app.post(
+        "/api/v1/checklist-template-drafts/{draft_id}/review",
+        tags=["checklist-assets"],
+        response_model=ChecklistTemplateDraftDetailResponse,
+    )
+    def review_checklist_template_draft(
+        payload: ChecklistTemplateReviewAction,
+        draft_id: str = ApiPath(pattern=r"^cwcheckdraft_[0-9a-f]{20}$"),
+    ):
+        try:
+            return service.review_checklist_template_draft(
+                draft_id,
+                **payload.model_dump(),
+            )
+        except Exception as error:
+            _raise(error)
+
+    @app.get(
+        "/api/v1/checklist-templates",
+        tags=["checklist-assets"],
+        response_model=ChecklistTemplateListResponse,
+    )
+    def checklist_templates(
+        limit: int = Query(default=100, ge=1, le=100),
+        offset: int = Query(default=0, ge=0, le=100000),
+    ):
+        try:
+            return service.checklist_templates(limit=limit, offset=offset)
+        except Exception as error:
+            _raise(error)
+
+    @app.get(
+        "/api/v1/checklist-template-versions/{template_version_id}",
+        tags=["checklist-assets"],
+        response_model=ChecklistTemplateDetailResponse,
+    )
+    def checklist_template_version(
+        template_version_id: str = ApiPath(
+            pattern=r"^cwchecktplv_[0-9a-f]{20}$"
+        ),
+    ):
+        try:
+            return service.checklist_template_version(template_version_id)
         except Exception as error:
             _raise(error)
 

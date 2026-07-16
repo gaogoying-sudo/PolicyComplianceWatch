@@ -38,7 +38,12 @@ from src.compliance_watch.api import (
     CertificationProjectSignoffDecisionAction,
     CertificationProjectWorkItemCreateAction,
     CertificationProjectWorkItemUpdateAction,
+    ChecklistTemplateDetailResponse,
+    ChecklistTemplateDraftDetailResponse,
+    ChecklistTemplateDraftListResponse,
     ChecklistTemplateDraftCreateAction,
+    ChecklistTemplateListResponse,
+    ChecklistTemplateReviewAction,
     OverviewResponse,
     create_app,
 )
@@ -98,7 +103,7 @@ class ComplianceWatchTests(unittest.TestCase):
     def test_private_database_migrates_owner_only(self) -> None:
         database = Database(self.paths)
         database.initialize()
-        self.assertEqual(database.scalar("SELECT MAX(version) FROM schema_migrations"), 31)
+        self.assertEqual(database.scalar("SELECT MAX(version) FROM schema_migrations"), 33)
         indexes = {
             row["name"] for row in database.query("PRAGMA index_list('fetch_runs')")
         }
@@ -683,6 +688,9 @@ class ComplianceWatchTests(unittest.TestCase):
             "certification_project_test_run_versions",
             "checklist_template_drafts",
             "checklist_template_draft_versions",
+            "checklist_templates",
+            "checklist_template_review_decisions",
+            "checklist_template_versions",
         ):
             self.assertIn(table, backup_manifest["table_counts"])
         self.assertTrue(all(stat.S_IMODE(path.stat().st_mode) == 0o700 for path in (backup_root, *backup_root.rglob("*")) if path.is_dir()))
@@ -1417,6 +1425,7 @@ class ComplianceWatchTests(unittest.TestCase):
 
         class ChecklistClient:
             read_count = 0
+            changed = False
 
             def read_checklist_rows(self, item, *, expected_fields):
                 self.read_count += 1
@@ -1430,7 +1439,11 @@ class ComplianceWatchTests(unittest.TestCase):
                                 "整机",
                                 f"模块 {position:02d}",
                                 "待确认负责人",
-                                f"private-check-item-{position:02d}",
+                                (
+                                    f"private-check-item-{position:02d}-changed"
+                                    if self.changed and position == 1
+                                    else f"private-check-item-{position:02d}"
+                                ),
                                 "",
                                 "已完成" if position <= 23 else "进行中",
                                 "https://example.feishu.cn/private/internalToken",
@@ -1525,6 +1538,9 @@ class ComplianceWatchTests(unittest.TestCase):
         listing = service.checklist_template_drafts()
         self.assertEqual(listing["total"], 1)
         self.assertEqual(listing["items"][0]["draft_id"], draft["draft"]["draft_id"])
+        self.assertTrue(listing["boundary"]["local_private_drafts"])
+        self.assertNotIn("review_recorded", listing["boundary"])
+        ChecklistTemplateDraftListResponse.model_validate(listing)
         self.assertEqual(
             service.checklist_template_draft(draft["draft"]["draft_id"]),
             draft,
@@ -1543,6 +1559,149 @@ class ComplianceWatchTests(unittest.TestCase):
             historical["draft"]["source_asset_title"],
             "3.0 DVT 试产 Checklist",
         )
+
+        review_kwargs = {
+            "draft_version_id": draft["review_state"]["draft_version_id"],
+            "draft_content_hash": draft["review_state"]["draft_content_hash"],
+            "decision": "approved",
+            "reviewer": "local_reviewer",
+            "reviewer_role": "认证模板责任人",
+            "reason": "已逐项核对用途、适用范围与两条检查项，允许发布固定 v1。",
+            "confirm_content_and_scope_reviewed": True,
+            "acknowledge_publication_boundary": True,
+            "client": client,
+        }
+        approved = service.review_checklist_template_draft(
+            draft["draft"]["draft_id"],
+            **review_kwargs,
+        )
+        self.assertEqual(approved["review"]["decision"], "approved")
+        self.assertEqual(approved["draft"]["review_status"], "approved")
+        self.assertEqual(approved["publication"]["status"], "published")
+        self.assertEqual(approved["publication"]["version_no"], 1)
+        self.assertEqual(approved["publication"]["item_count"], 2)
+        self.assertTrue(approved["boundary"]["review_recorded"])
+        self.assertTrue(approved["boundary"]["approved"])
+        self.assertTrue(approved["boundary"]["published"])
+        self.assertTrue(approved["boundary"]["template_version_fixed"])
+        self.assertFalse(approved["boundary"]["project_copy_created"])
+        self.assertFalse(approved["boundary"]["execution_enabled"])
+        self.assertFalse(approved["boundary"]["upstream_write"])
+        self.assertFalse(approved["boundary"]["external_write"])
+        ChecklistTemplateDraftDetailResponse.model_validate(approved)
+        self.assertEqual(client.read_count, 3)
+
+        replayed_review = service.review_checklist_template_draft(
+            draft["draft"]["draft_id"],
+            **review_kwargs,
+        )
+        self.assertEqual(replayed_review, approved)
+        self.assertEqual(client.read_count, 3)
+        with self.assertRaisesRegex(ValueError, "已留下审核决定"):
+            service.review_checklist_template_draft(
+                draft["draft"]["draft_id"],
+                **{
+                    **review_kwargs,
+                    "decision": "changes_requested",
+                    "reason": "范围仍需要补充，不能覆盖已留下的批准决定。",
+                },
+            )
+        self.assertEqual(client.read_count, 3)
+
+        templates = service.checklist_templates()
+        self.assertEqual(templates["total"], 1)
+        template_id = approved["publication"]["template_id"]
+        self.assertEqual(templates["items"][0]["template_id"], template_id)
+        ChecklistTemplateListResponse.model_validate(templates)
+        template_version_id = approved["publication"]["template_version_id"]
+        published = service.checklist_template_version(template_version_id)
+        self.assertEqual(published["template"], approved["publication"])
+        self.assertEqual(published["items"], draft["items"])
+        self.assertEqual(published["review"]["review_id"], approved["review"]["review_id"])
+        self.assertTrue(published["boundary"]["published_version_fixed"])
+        self.assertFalse(published["boundary"]["technical_signoff_completed"])
+        self.assertFalse(published["boundary"]["gate_approved"])
+        ChecklistTemplateDetailResponse.model_validate(published)
+        with self.assertRaisesRegex(KeyError, "checklist_template_version_not_found"):
+            service.checklist_template_version("cwchecktplv_" + "f" * 20)
+
+        bad_hash = (
+            "0" * 64
+            if approved["publication"]["content_hash"] != "0" * 64
+            else "1" * 64
+        )
+        with self.assertRaisesRegex(
+            sqlite3.IntegrityError,
+            "checklist_template_publication_chain_invalid",
+        ):
+            with service.database.transaction() as connection:
+                connection.execute(
+                    """
+                    INSERT INTO checklist_template_versions
+                    SELECT ?,template_id,2,review_id,origin_draft_id,
+                           origin_draft_version_id,source_asset_id,source_asset_title,
+                           source_content_fingerprint,title,purpose,intended_stage,
+                           scope_note,maintainer_role,items_json,item_count,?,status,
+                           published_by,publisher_role,publication_reason,published_at
+                    FROM checklist_template_versions
+                    WHERE template_version_id=?
+                    """,
+                    (
+                        "cwchecktplv_" + "f" * 20,
+                        bad_hash,
+                        template_version_id,
+                    ),
+                )
+
+        changes_draft = service.create_checklist_template_draft(
+            dvt["asset_id"],
+            **{
+                **create_kwargs,
+                "selected_item_ids": [detail["rows"][2]["item_id"]],
+                "title": "DVT 资料归档模板草稿",
+                "purpose": "用于人工核对 DVT 阶段的资料归档范围。",
+                "reason": "另行整理一条已核对的历史原件内容",
+            },
+        )
+        changes_review_kwargs = {
+            "draft_version_id": changes_draft["review_state"]["draft_version_id"],
+            "draft_content_hash": changes_draft["review_state"]["draft_content_hash"],
+            "decision": "changes_requested",
+            "reviewer": "local_reviewer",
+            "reviewer_role": "认证模板责任人",
+            "reason": "当前适用范围过宽，需回到最新原件重新整理草稿。",
+            "confirm_content_and_scope_reviewed": True,
+            "acknowledge_publication_boundary": True,
+            "client": client,
+        }
+        client.changed = True
+        with self.assertRaisesRegex(ValueError, "原件内容已变化"):
+            service.review_checklist_template_draft(
+                changes_draft["draft"]["draft_id"],
+                **changes_review_kwargs,
+            )
+        client.changed = False
+        changes_requested = service.review_checklist_template_draft(
+            changes_draft["draft"]["draft_id"],
+            **changes_review_kwargs,
+        )
+        self.assertEqual(changes_requested["review"]["decision"], "changes_requested")
+        self.assertEqual(changes_requested["draft"]["review_status"], "changes_requested")
+        self.assertIsNone(changes_requested["publication"])
+        self.assertTrue(changes_requested["boundary"]["review_recorded"])
+        self.assertFalse(changes_requested["boundary"]["approved"])
+        self.assertFalse(changes_requested["boundary"]["published"])
+        self.assertEqual(service.checklist_templates()["total"], 1)
+
+        with self.assertRaises(ValueError):
+            ChecklistTemplateReviewAction(
+                **{
+                    key: value
+                    for key, value in review_kwargs.items()
+                    if key not in {"client", "draft_version_id"}
+                },
+                draft_version_id="not-a-draft-version",
+            )
 
         with self.assertRaises(ValueError):
             ChecklistTemplateDraftCreateAction(
@@ -1591,6 +1750,14 @@ class ComplianceWatchTests(unittest.TestCase):
                     "DELETE FROM checklist_template_drafts WHERE draft_id=?",
                     (draft["draft"]["draft_id"],),
                 )
+        for table in (
+            "checklist_template_review_decisions",
+            "checklist_templates",
+            "checklist_template_versions",
+        ):
+            with self.assertRaisesRegex(sqlite3.IntegrityError, "immutable"):
+                with service.database.transaction() as connection:
+                    connection.execute(f"UPDATE {table} SET rowid=rowid")
 
     def test_lark_checklist_reader_rechecks_header_hides_links_and_rejects_overflow(self) -> None:
         reader = object.__new__(LarkReadClient)
@@ -8648,6 +8815,9 @@ class ComplianceWatchTests(unittest.TestCase):
             "/api/v1/checklist-assets/{asset_id}/template-drafts",
             "/api/v1/checklist-template-drafts",
             "/api/v1/checklist-template-drafts/{draft_id}",
+            "/api/v1/checklist-template-drafts/{draft_id}/review",
+            "/api/v1/checklist-templates",
+            "/api/v1/checklist-template-versions/{template_version_id}",
             "/api/v1/knowledge/search",
             "/api/v1/source-candidates",
             "/api/v1/source-candidates/{candidate_id}/accept",

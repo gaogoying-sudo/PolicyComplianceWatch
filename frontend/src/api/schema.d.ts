@@ -736,6 +736,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/checklist-template-drafts/{draft_id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Review Checklist Template Draft */
+        post: operations["review_checklist_template_draft_api_v1_checklist_template_drafts__draft_id__review_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/checklist-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Checklist Templates */
+        get: operations["checklist_templates_api_v1_checklist_templates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/checklist-template-versions/{template_version_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Checklist Template Version */
+        get: operations["checklist_template_version_api_v1_checklist_template_versions__template_version_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/structured-sources": {
         parameters: {
             query?: never;
@@ -5556,6 +5607,62 @@ export interface components {
             /** Attachment Or Link */
             attachment_or_link: string;
         };
+        /** ChecklistTemplateBoundaryResponse */
+        ChecklistTemplateBoundaryResponse: {
+            /**
+             * Local Private Template
+             * @constant
+             */
+            local_private_template: true;
+            /**
+             * Published Version Fixed
+             * @constant
+             */
+            published_version_fixed: true;
+            /**
+             * Source Original Modified
+             * @constant
+             */
+            source_original_modified: false;
+            /**
+             * Project Copy Created
+             * @constant
+             */
+            project_copy_created: false;
+            /**
+             * Execution Enabled
+             * @constant
+             */
+            execution_enabled: false;
+            /**
+             * Technical Signoff Completed
+             * @constant
+             */
+            technical_signoff_completed: false;
+            /**
+             * Gate Approved
+             * @constant
+             */
+            gate_approved: false;
+            /**
+             * Upstream Write
+             * @constant
+             */
+            upstream_write: false;
+            /**
+             * External Write
+             * @constant
+             */
+            external_write: false;
+        };
+        /** ChecklistTemplateDetailResponse */
+        ChecklistTemplateDetailResponse: {
+            template: components["schemas"]["ChecklistTemplateSummaryResponse"];
+            /** Items */
+            items: components["schemas"]["ChecklistTemplateDraftItemResponse"][];
+            review: components["schemas"]["ChecklistTemplateReviewDecisionResponse"];
+            boundary: components["schemas"]["ChecklistTemplateBoundaryResponse"];
+        };
         /** ChecklistTemplateDraftBoundaryResponse */
         ChecklistTemplateDraftBoundaryResponse: {
             /**
@@ -5583,16 +5690,62 @@ export interface components {
              * @constant
              */
             attachment_copied: false;
+            /** Review Recorded */
+            review_recorded: boolean;
+            /** Published */
+            published: boolean;
+            /** Approved */
+            approved: boolean;
+            /** Template Version Fixed */
+            template_version_fixed: boolean;
             /**
-             * Published
+             * Project Copy Created
              * @constant
              */
-            published: false;
+            project_copy_created: false;
             /**
-             * Approved
+             * Execution Enabled
              * @constant
              */
-            approved: false;
+            execution_enabled: false;
+            /**
+             * Upstream Write
+             * @constant
+             */
+            upstream_write: false;
+            /**
+             * External Write
+             * @constant
+             */
+            external_write: false;
+        };
+        /** ChecklistTemplateDraftCollectionBoundaryResponse */
+        ChecklistTemplateDraftCollectionBoundaryResponse: {
+            /**
+             * Local Private Drafts
+             * @constant
+             */
+            local_private_drafts: true;
+            /**
+             * Source Original Modified
+             * @constant
+             */
+            source_original_modified: false;
+            /**
+             * Historical Owner Copied
+             * @constant
+             */
+            historical_owner_copied: false;
+            /**
+             * Historical Execution State Copied
+             * @constant
+             */
+            historical_execution_state_copied: false;
+            /**
+             * Attachment Copied
+             * @constant
+             */
+            attachment_copied: false;
             /**
              * Project Copy Created
              * @constant
@@ -5650,6 +5803,9 @@ export interface components {
             draft: components["schemas"]["ChecklistTemplateDraftSummaryResponse"];
             /** Items */
             items: components["schemas"]["ChecklistTemplateDraftItemResponse"][];
+            review_state: components["schemas"]["ChecklistTemplateDraftReviewStateResponse"];
+            review?: components["schemas"]["ChecklistTemplateReviewDecisionResponse"] | null;
+            publication?: components["schemas"]["ChecklistTemplateSummaryResponse"] | null;
             boundary: components["schemas"]["ChecklistTemplateDraftBoundaryResponse"];
         };
         /** ChecklistTemplateDraftItemResponse */
@@ -5675,7 +5831,19 @@ export interface components {
             limit: number;
             /** Offset */
             offset: number;
-            boundary: components["schemas"]["ChecklistTemplateDraftBoundaryResponse"];
+            boundary: components["schemas"]["ChecklistTemplateDraftCollectionBoundaryResponse"];
+        };
+        /** ChecklistTemplateDraftReviewStateResponse */
+        ChecklistTemplateDraftReviewStateResponse: {
+            /** Draft Version Id */
+            draft_version_id: string;
+            /**
+             * Draft Version No
+             * @constant
+             */
+            draft_version_no: 1;
+            /** Draft Content Hash */
+            draft_content_hash: string;
         };
         /** ChecklistTemplateDraftSummaryResponse */
         ChecklistTemplateDraftSummaryResponse: {
@@ -5709,10 +5877,130 @@ export interface components {
              * @constant
              */
             current_version: 1;
+            /**
+             * Review Status
+             * @enum {string}
+             */
+            review_status: "unreviewed" | "approved" | "changes_requested";
+            /** Published Template Id */
+            published_template_id?: string | null;
             /** Created At */
             created_at: string;
             /** Updated At */
             updated_at: string;
+        };
+        /** ChecklistTemplateListResponse */
+        ChecklistTemplateListResponse: {
+            /** Items */
+            items: components["schemas"]["ChecklistTemplateSummaryResponse"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            boundary: components["schemas"]["ChecklistTemplateBoundaryResponse"];
+        };
+        /** ChecklistTemplateReviewAction */
+        ChecklistTemplateReviewAction: {
+            /** Draft Version Id */
+            draft_version_id: string;
+            /** Draft Content Hash */
+            draft_content_hash: string;
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "approved" | "changes_requested";
+            /** Reviewer */
+            reviewer: string;
+            /** Reviewer Role */
+            reviewer_role: string;
+            /** Reason */
+            reason: string;
+            /**
+             * Confirm Content And Scope Reviewed
+             * @constant
+             */
+            confirm_content_and_scope_reviewed: true;
+            /**
+             * Acknowledge Publication Boundary
+             * @constant
+             */
+            acknowledge_publication_boundary: true;
+        };
+        /** ChecklistTemplateReviewDecisionResponse */
+        ChecklistTemplateReviewDecisionResponse: {
+            /** Review Id */
+            review_id: string;
+            /** Draft Id */
+            draft_id: string;
+            /** Draft Version Id */
+            draft_version_id: string;
+            /**
+             * Draft Version No
+             * @constant
+             */
+            draft_version_no: 1;
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "approved" | "changes_requested";
+            /** Reviewer */
+            reviewer: string;
+            /** Reviewer Role */
+            reviewer_role: string;
+            /** Reason */
+            reason: string;
+            /** Published Template Id */
+            published_template_id?: string | null;
+            /** Created At */
+            created_at: string;
+        };
+        /** ChecklistTemplateSummaryResponse */
+        ChecklistTemplateSummaryResponse: {
+            /** Template Id */
+            template_id: string;
+            /** Template Version Id */
+            template_version_id: string;
+            /** Version No */
+            version_no: number;
+            /** Origin Draft Id */
+            origin_draft_id: string;
+            /** Review Id */
+            review_id: string;
+            /** Source Asset Id */
+            source_asset_id: string;
+            /** Source Asset Title */
+            source_asset_title: string;
+            /** Title */
+            title: string;
+            /** Purpose */
+            purpose: string;
+            /** Intended Stage */
+            intended_stage: string;
+            /** Scope Note */
+            scope_note: string;
+            /** Maintainer Role */
+            maintainer_role: string;
+            /** Item Count */
+            item_count: number;
+            /** Content Hash */
+            content_hash: string;
+            /**
+             * Status
+             * @constant
+             */
+            status: "published";
+            /** Published By */
+            published_by: string;
+            /** Publisher Role */
+            publisher_role: string;
+            /** Publication Reason */
+            publication_reason: string;
+            /** Published At */
+            published_at: string;
         };
         /** ClauseInterpretationResponse */
         ClauseInterpretationResponse: {
@@ -9221,6 +9509,104 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ChecklistTemplateDraftDetailResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    review_checklist_template_draft_api_v1_checklist_template_drafts__draft_id__review_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChecklistTemplateReviewAction"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecklistTemplateDraftDetailResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    checklist_templates_api_v1_checklist_templates_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecklistTemplateListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    checklist_template_version_api_v1_checklist_template_versions__template_version_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_version_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecklistTemplateDetailResponse"];
                 };
             };
             /** @description Validation Error */

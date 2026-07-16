@@ -54,6 +54,10 @@ export type ChecklistTemplateDraftListResponse =
   paths["/api/v1/checklist-template-drafts"]["get"]["responses"]["200"]["content"]["application/json"];
 export type ChecklistTemplateDraftDetailResponse =
   paths["/api/v1/checklist-template-drafts/{draft_id}"]["get"]["responses"]["200"]["content"]["application/json"];
+export type ChecklistTemplateListResponse =
+  paths["/api/v1/checklist-templates"]["get"]["responses"]["200"]["content"]["application/json"];
+export type ChecklistTemplateDetailResponse =
+  paths["/api/v1/checklist-template-versions/{template_version_id}"]["get"]["responses"]["200"]["content"]["application/json"];
 export type NormativeDocumentListResponse =
   paths["/api/v1/normative-documents"]["get"]["responses"]["200"]["content"]["application/json"];
 export type NormativeDocumentDetailResponse =
@@ -114,6 +118,7 @@ export type StructuredSourceRecordEvidenceChainResponse = components["schemas"][
 export type BackupRetentionPolicyBody = components["schemas"]["BackupRetentionPolicyUpsert"];
 export type WeeklyDigestPreviewBody = components["schemas"]["WeeklyDigestPreviewAction"];
 export type ChecklistTemplateDraftCreateBody = components["schemas"]["ChecklistTemplateDraftCreateAction"];
+export type ChecklistTemplateReviewBody = components["schemas"]["ChecklistTemplateReviewAction"];
 
 const ErrorShape = z.object({ detail: z.unknown().optional() }).passthrough();
 
@@ -414,6 +419,22 @@ export const api = {
     request<ChecklistTemplateDraftDetailResponse>(
       `/api/v1/checklist-assets/${encodeURIComponent(assetId)}/template-drafts`,
       { method: "POST", body: JSON.stringify(body) },
+    ),
+  reviewChecklistTemplateDraft: (
+    draftId: string,
+    body: ChecklistTemplateReviewBody,
+  ) =>
+    request<ChecklistTemplateDraftDetailResponse>(
+      `/api/v1/checklist-template-drafts/${encodeURIComponent(draftId)}/review`,
+      { method: "POST", body: JSON.stringify(body) },
+    ),
+  checklistTemplates: (limit = 50, offset = 0) =>
+    request<ChecklistTemplateListResponse>(
+      `/api/v1/checklist-templates?limit=${limit}&offset=${offset}`,
+    ),
+  checklistTemplateVersion: (id: string) =>
+    request<ChecklistTemplateDetailResponse>(
+      `/api/v1/checklist-template-versions/${encodeURIComponent(id)}`,
     ),
   candidates: (search = "") => request<CandidateListResponse>(`/api/v1/source-candidates${search}`),
   candidate: (id: string) => request<CandidateResponse>(`/api/v1/source-candidates/${encodeURIComponent(id)}`),

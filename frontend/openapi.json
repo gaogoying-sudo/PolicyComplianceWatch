@@ -2606,6 +2606,159 @@
         }
       }
     },
+    "/api/v1/checklist-template-drafts/{draft_id}/review": {
+      "post": {
+        "tags": [
+          "checklist-assets"
+        ],
+        "summary": "Review Checklist Template Draft",
+        "operationId": "review_checklist_template_draft_api_v1_checklist_template_drafts__draft_id__review_post",
+        "parameters": [
+          {
+            "name": "draft_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^cwcheckdraft_[0-9a-f]{20}$",
+              "title": "Draft Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChecklistTemplateReviewAction"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChecklistTemplateDraftDetailResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/checklist-templates": {
+      "get": {
+        "tags": [
+          "checklist-assets"
+        ],
+        "summary": "Checklist Templates",
+        "operationId": "checklist_templates_api_v1_checklist_templates_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100000,
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChecklistTemplateListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/checklist-template-versions/{template_version_id}": {
+      "get": {
+        "tags": [
+          "checklist-assets"
+        ],
+        "summary": "Checklist Template Version",
+        "operationId": "checklist_template_version_api_v1_checklist_template_versions__template_version_id__get",
+        "parameters": [
+          {
+            "name": "template_version_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^cwchecktplv_[0-9a-f]{20}$",
+              "title": "Template Version Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChecklistTemplateDetailResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/structured-sources": {
       "get": {
         "tags": [
@@ -15911,6 +16064,100 @@
         ],
         "title": "ChecklistAssetRowResponse"
       },
+      "ChecklistTemplateBoundaryResponse": {
+        "properties": {
+          "local_private_template": {
+            "type": "boolean",
+            "const": true,
+            "title": "Local Private Template"
+          },
+          "published_version_fixed": {
+            "type": "boolean",
+            "const": true,
+            "title": "Published Version Fixed"
+          },
+          "source_original_modified": {
+            "type": "boolean",
+            "const": false,
+            "title": "Source Original Modified"
+          },
+          "project_copy_created": {
+            "type": "boolean",
+            "const": false,
+            "title": "Project Copy Created"
+          },
+          "execution_enabled": {
+            "type": "boolean",
+            "const": false,
+            "title": "Execution Enabled"
+          },
+          "technical_signoff_completed": {
+            "type": "boolean",
+            "const": false,
+            "title": "Technical Signoff Completed"
+          },
+          "gate_approved": {
+            "type": "boolean",
+            "const": false,
+            "title": "Gate Approved"
+          },
+          "upstream_write": {
+            "type": "boolean",
+            "const": false,
+            "title": "Upstream Write"
+          },
+          "external_write": {
+            "type": "boolean",
+            "const": false,
+            "title": "External Write"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "local_private_template",
+          "published_version_fixed",
+          "source_original_modified",
+          "project_copy_created",
+          "execution_enabled",
+          "technical_signoff_completed",
+          "gate_approved",
+          "upstream_write",
+          "external_write"
+        ],
+        "title": "ChecklistTemplateBoundaryResponse"
+      },
+      "ChecklistTemplateDetailResponse": {
+        "properties": {
+          "template": {
+            "$ref": "#/components/schemas/ChecklistTemplateSummaryResponse"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ChecklistTemplateDraftItemResponse"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Items"
+          },
+          "review": {
+            "$ref": "#/components/schemas/ChecklistTemplateReviewDecisionResponse"
+          },
+          "boundary": {
+            "$ref": "#/components/schemas/ChecklistTemplateBoundaryResponse"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "template",
+          "items",
+          "review",
+          "boundary"
+        ],
+        "title": "ChecklistTemplateDetailResponse"
+      },
       "ChecklistTemplateDraftBoundaryResponse": {
         "properties": {
           "local_private_draft": {
@@ -15938,15 +16185,21 @@
             "const": false,
             "title": "Attachment Copied"
           },
+          "review_recorded": {
+            "type": "boolean",
+            "title": "Review Recorded"
+          },
           "published": {
             "type": "boolean",
-            "const": false,
             "title": "Published"
           },
           "approved": {
             "type": "boolean",
-            "const": false,
             "title": "Approved"
+          },
+          "template_version_fixed": {
+            "type": "boolean",
+            "title": "Template Version Fixed"
           },
           "project_copy_created": {
             "type": "boolean",
@@ -15977,14 +16230,79 @@
           "historical_owner_copied",
           "historical_execution_state_copied",
           "attachment_copied",
+          "review_recorded",
           "published",
           "approved",
+          "template_version_fixed",
           "project_copy_created",
           "execution_enabled",
           "upstream_write",
           "external_write"
         ],
         "title": "ChecklistTemplateDraftBoundaryResponse"
+      },
+      "ChecklistTemplateDraftCollectionBoundaryResponse": {
+        "properties": {
+          "local_private_drafts": {
+            "type": "boolean",
+            "const": true,
+            "title": "Local Private Drafts"
+          },
+          "source_original_modified": {
+            "type": "boolean",
+            "const": false,
+            "title": "Source Original Modified"
+          },
+          "historical_owner_copied": {
+            "type": "boolean",
+            "const": false,
+            "title": "Historical Owner Copied"
+          },
+          "historical_execution_state_copied": {
+            "type": "boolean",
+            "const": false,
+            "title": "Historical Execution State Copied"
+          },
+          "attachment_copied": {
+            "type": "boolean",
+            "const": false,
+            "title": "Attachment Copied"
+          },
+          "project_copy_created": {
+            "type": "boolean",
+            "const": false,
+            "title": "Project Copy Created"
+          },
+          "execution_enabled": {
+            "type": "boolean",
+            "const": false,
+            "title": "Execution Enabled"
+          },
+          "upstream_write": {
+            "type": "boolean",
+            "const": false,
+            "title": "Upstream Write"
+          },
+          "external_write": {
+            "type": "boolean",
+            "const": false,
+            "title": "External Write"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "local_private_drafts",
+          "source_original_modified",
+          "historical_owner_copied",
+          "historical_execution_state_copied",
+          "attachment_copied",
+          "project_copy_created",
+          "execution_enabled",
+          "upstream_write",
+          "external_write"
+        ],
+        "title": "ChecklistTemplateDraftCollectionBoundaryResponse"
       },
       "ChecklistTemplateDraftCreateAction": {
         "properties": {
@@ -16087,6 +16405,29 @@
             "minItems": 1,
             "title": "Items"
           },
+          "review_state": {
+            "$ref": "#/components/schemas/ChecklistTemplateDraftReviewStateResponse"
+          },
+          "review": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ChecklistTemplateReviewDecisionResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "publication": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ChecklistTemplateSummaryResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "boundary": {
             "$ref": "#/components/schemas/ChecklistTemplateDraftBoundaryResponse"
           }
@@ -16096,6 +16437,7 @@
         "required": [
           "draft",
           "items",
+          "review_state",
           "boundary"
         ],
         "title": "ChecklistTemplateDraftDetailResponse"
@@ -16167,7 +16509,7 @@
             "title": "Offset"
           },
           "boundary": {
-            "$ref": "#/components/schemas/ChecklistTemplateDraftBoundaryResponse"
+            "$ref": "#/components/schemas/ChecklistTemplateDraftCollectionBoundaryResponse"
           }
         },
         "additionalProperties": false,
@@ -16180,6 +16522,33 @@
           "boundary"
         ],
         "title": "ChecklistTemplateDraftListResponse"
+      },
+      "ChecklistTemplateDraftReviewStateResponse": {
+        "properties": {
+          "draft_version_id": {
+            "type": "string",
+            "pattern": "^cwcheckdraftv_[0-9a-f]{20}$",
+            "title": "Draft Version Id"
+          },
+          "draft_version_no": {
+            "type": "integer",
+            "const": 1,
+            "title": "Draft Version No"
+          },
+          "draft_content_hash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Draft Content Hash"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "draft_version_id",
+          "draft_version_no",
+          "draft_content_hash"
+        ],
+        "title": "ChecklistTemplateDraftReviewStateResponse"
       },
       "ChecklistTemplateDraftSummaryResponse": {
         "properties": {
@@ -16251,6 +16620,27 @@
             "const": 1,
             "title": "Current Version"
           },
+          "review_status": {
+            "type": "string",
+            "enum": [
+              "unreviewed",
+              "approved",
+              "changes_requested"
+            ],
+            "title": "Review Status"
+          },
+          "published_template_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^cwchecktpl_[0-9a-f]{20}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published Template Id"
+          },
           "created_at": {
             "type": "string",
             "title": "Created At"
@@ -16275,10 +16665,327 @@
           "status",
           "created_by",
           "current_version",
+          "review_status",
           "created_at",
           "updated_at"
         ],
         "title": "ChecklistTemplateDraftSummaryResponse"
+      },
+      "ChecklistTemplateListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ChecklistTemplateSummaryResponse"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Offset"
+          },
+          "boundary": {
+            "$ref": "#/components/schemas/ChecklistTemplateBoundaryResponse"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset",
+          "boundary"
+        ],
+        "title": "ChecklistTemplateListResponse"
+      },
+      "ChecklistTemplateReviewAction": {
+        "properties": {
+          "draft_version_id": {
+            "type": "string",
+            "pattern": "^cwcheckdraftv_[0-9a-f]{20}$",
+            "title": "Draft Version Id"
+          },
+          "draft_content_hash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Draft Content Hash"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "changes_requested"
+            ],
+            "title": "Decision"
+          },
+          "reviewer": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Reviewer"
+          },
+          "reviewer_role": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 2,
+            "title": "Reviewer Role"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 8,
+            "title": "Reason"
+          },
+          "confirm_content_and_scope_reviewed": {
+            "type": "boolean",
+            "const": true,
+            "title": "Confirm Content And Scope Reviewed"
+          },
+          "acknowledge_publication_boundary": {
+            "type": "boolean",
+            "const": true,
+            "title": "Acknowledge Publication Boundary"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "draft_version_id",
+          "draft_content_hash",
+          "decision",
+          "reviewer",
+          "reviewer_role",
+          "reason",
+          "confirm_content_and_scope_reviewed",
+          "acknowledge_publication_boundary"
+        ],
+        "title": "ChecklistTemplateReviewAction"
+      },
+      "ChecklistTemplateReviewDecisionResponse": {
+        "properties": {
+          "review_id": {
+            "type": "string",
+            "pattern": "^cwcheckreview_[0-9a-f]{20}$",
+            "title": "Review Id"
+          },
+          "draft_id": {
+            "type": "string",
+            "pattern": "^cwcheckdraft_[0-9a-f]{20}$",
+            "title": "Draft Id"
+          },
+          "draft_version_id": {
+            "type": "string",
+            "pattern": "^cwcheckdraftv_[0-9a-f]{20}$",
+            "title": "Draft Version Id"
+          },
+          "draft_version_no": {
+            "type": "integer",
+            "const": 1,
+            "title": "Draft Version No"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "changes_requested"
+            ],
+            "title": "Decision"
+          },
+          "reviewer": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Reviewer"
+          },
+          "reviewer_role": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 2,
+            "title": "Reviewer Role"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 8,
+            "title": "Reason"
+          },
+          "published_template_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^cwchecktpl_[0-9a-f]{20}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published Template Id"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "review_id",
+          "draft_id",
+          "draft_version_id",
+          "draft_version_no",
+          "decision",
+          "reviewer",
+          "reviewer_role",
+          "reason",
+          "created_at"
+        ],
+        "title": "ChecklistTemplateReviewDecisionResponse"
+      },
+      "ChecklistTemplateSummaryResponse": {
+        "properties": {
+          "template_id": {
+            "type": "string",
+            "pattern": "^cwchecktpl_[0-9a-f]{20}$",
+            "title": "Template Id"
+          },
+          "template_version_id": {
+            "type": "string",
+            "pattern": "^cwchecktplv_[0-9a-f]{20}$",
+            "title": "Template Version Id"
+          },
+          "version_no": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version No"
+          },
+          "origin_draft_id": {
+            "type": "string",
+            "pattern": "^cwcheckdraft_[0-9a-f]{20}$",
+            "title": "Origin Draft Id"
+          },
+          "review_id": {
+            "type": "string",
+            "pattern": "^cwcheckreview_[0-9a-f]{20}$",
+            "title": "Review Id"
+          },
+          "source_asset_id": {
+            "type": "string",
+            "pattern": "^cwcheckasset_[0-9a-f]{20}$",
+            "title": "Source Asset Id"
+          },
+          "source_asset_title": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Source Asset Title"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 4,
+            "title": "Title"
+          },
+          "purpose": {
+            "type": "string",
+            "maxLength": 1200,
+            "minLength": 8,
+            "title": "Purpose"
+          },
+          "intended_stage": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 2,
+            "title": "Intended Stage"
+          },
+          "scope_note": {
+            "type": "string",
+            "maxLength": 1200,
+            "minLength": 8,
+            "title": "Scope Note"
+          },
+          "maintainer_role": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 2,
+            "title": "Maintainer Role"
+          },
+          "item_count": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Item Count"
+          },
+          "content_hash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Content Hash"
+          },
+          "status": {
+            "type": "string",
+            "const": "published",
+            "title": "Status"
+          },
+          "published_by": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Published By"
+          },
+          "publisher_role": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 2,
+            "title": "Publisher Role"
+          },
+          "publication_reason": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 8,
+            "title": "Publication Reason"
+          },
+          "published_at": {
+            "type": "string",
+            "title": "Published At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "template_id",
+          "template_version_id",
+          "version_no",
+          "origin_draft_id",
+          "review_id",
+          "source_asset_id",
+          "source_asset_title",
+          "title",
+          "purpose",
+          "intended_stage",
+          "scope_note",
+          "maintainer_role",
+          "item_count",
+          "content_hash",
+          "status",
+          "published_by",
+          "publisher_role",
+          "publication_reason",
+          "published_at"
+        ],
+        "title": "ChecklistTemplateSummaryResponse"
       },
       "ClauseInterpretationResponse": {
         "properties": {

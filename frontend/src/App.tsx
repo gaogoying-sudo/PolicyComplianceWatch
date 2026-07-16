@@ -42,6 +42,7 @@ const ChecklistAssetsPage = lazy(() => checklistPages().then(({ ChecklistAssetsP
 const ChecklistAssetDetailPage = lazy(() => checklistPages().then(({ ChecklistAssetDetailPage }) => ({ default: ChecklistAssetDetailPage })));
 const ChecklistTemplateDraftsPage = lazy(() => checklistTemplatePages().then(({ ChecklistTemplateDraftsPage }) => ({ default: ChecklistTemplateDraftsPage })));
 const ChecklistTemplateDraftDetailPage = lazy(() => checklistTemplatePages().then(({ ChecklistTemplateDraftDetailPage }) => ({ default: ChecklistTemplateDraftDetailPage })));
+const ChecklistTemplateDetailPage = lazy(() => checklistTemplatePages().then(({ ChecklistTemplateDetailPage }) => ({ default: ChecklistTemplateDetailPage })));
 const CertificationIntakePage = lazy(() => intakePages().then(({ CertificationIntakePage }) => ({ default: CertificationIntakePage })));
 const CertificationIntakeReviewPage = lazy(() => intakePages().then(({ CertificationIntakeReviewPage }) => ({ default: CertificationIntakeReviewPage })));
 const CertificationIntakeDetailPage = lazy(() => intakePages().then(({ CertificationIntakeDetailPage }) => ({ default: CertificationIntakeDetailPage })));
@@ -89,6 +90,7 @@ export function App() {
           <Route path="/compliance-watch/checklists" element={<ChecklistAssetsPage />} />
           <Route path="/compliance-watch/checklists/:assetId" element={<ChecklistAssetDetailPage />} />
           <Route path="/compliance-watch/checklist-templates" element={<ChecklistTemplateDraftsPage />} />
+          <Route path="/compliance-watch/checklist-templates/published/:templateVersionId" element={<ChecklistTemplateDetailPage />} />
           <Route path="/compliance-watch/checklist-templates/:draftId" element={<ChecklistTemplateDraftDetailPage />} />
           <Route path="/compliance-watch/system/structured-sources" element={<StructuredSourcesPage />} />
           <Route path="/compliance-watch/system/structured-sources/:sourceId" element={<StructuredSourceDetailPage />} />
