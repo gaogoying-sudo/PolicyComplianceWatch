@@ -16,7 +16,7 @@ P6/P7 的周度运行留痕已于 2026-07-17 10:28 推进到 schema v40：`/comp
 
 11:16 的 P7 接入诊断加固让“系统运营健康”页直接说明降级原因和操作者下一步：上游健康 JSON 只被归纳为本仓库固定的 `attention_reason` 与有界 critical 数量，任意检查详情、路径和值都不会进入系统健康 API 或浏览器。当前真实回放仍忠实显示工作管理 `degraded / partial`，并说明需在上游处置后重新生成健康报告；本仓库没有把自命中告警忽略、改绿或跨仓库修复。
 
-11:20 再次通过唯一入口执行 `compliance-watch run --no-send`：2/2 当前目标抓取成功，0 失败、0 新快照、0 新变化、0 通知预览、0 外部写入；dispatch 不可用且未尝试，readback 未尝试。周度覆盖复核已把该次运行作为当前事实源，并确认完整覆盖、范围未变；但本周仍有 1 个既有受控误报事件，因此 `no_change_allowed=false`、复核记录仍为 0，系统没有把“本次无新增”冒充“本周无变化”。
+12:01 再次通过唯一入口执行 `compliance-watch run --no-send`：2/2 当前目标抓取成功，0 失败、0 新快照、0 新变化、0 通知预览、0 外部写入；dispatch 不可用且未尝试，readback 未尝试。周度覆盖复核已把该次运行作为当前事实源，并确认完整覆盖、范围未变；但本周仍有 1 个既有受控误报事件，因此 `no_change_allowed=false`、复核记录仍为 0，系统没有把“本次无新增”冒充“本周无变化”。
 
 ## 产品方向纠偏
 
@@ -50,10 +50,10 @@ P6/P7 的周度运行留痕已于 2026-07-17 10:28 推进到 schema v40：`/comp
 - loopback 前端不再因浏览器报告“无互联网”而提前拒绝本机 API；实际可达性由同源请求结果决定。
 - 当前回归为 78 个 Python 测试、TypeScript/生产构建与 bundle 预算、29 个 Playwright 场景；入口包 258,450 字节，低于 327,680 字节预算。浏览器回归覆盖周度复核阻断、编辑后确认失效、保存回执、系统健康降级下一步及 390px 页面级无横向溢出，`git diff --check` 通过。
 - 当前 OpenAPI 为 91 个 path，`design/handoff/route-map.yaml` 仍为 v31/41 条映射，技术基线为 schema v41；最近一次 SQLite `quick_check=ok`、外键检查 0 项。
-- 10:53 唯一入口真实健康回放仍为 `degraded / partial`：工作管理 3,209、Obsidian 5,365、Knowledge Hub 4,056、本地白名单 600；结构化来源 16 个，其中 11 个 API 已核验；数据库 schema v41，上游写入和外部发送关闭。
+- 12:01 唯一入口真实健康回放仍为 `degraded / partial`：工作管理 3,209、Obsidian 5,366、Knowledge Hub 4,056、本地白名单 600；结构化来源 16 个，其中 11 个 API 已核验；数据库 schema v41，上游写入和外部发送关闭。
 - 11:05 经占用检查确认 advisory run lock 未被持有后，再次通过唯一入口执行 `compliance-watch inventory`：4 个连接器共扫描 13,230 条文档，运行 `partial`、错误 0、外部写入 0；随后 `compliance-watch health` 把四个连接器的 `inventory_checked_at` 刷新到当前时点。工作管理仍为 `degraded / partial`，不是本次运行失败，而是忠实继承 2026-07-16 18:28 上游健康报告的 `critical`。只读核对确认该报告唯一 critical 项为凭据扫描器自命中 `scripts/credential_safety.py:19` 的类别常量，报告只记录路径和行号，没有凭据值；本仓库不跨边界改写上游或把它伪装为健康，需由上游按自身入口修复排除规则并重跑健康报告后再刷新。
-- 11:20 唯一入口无外发监控再次 2/2 成功、0 新快照、0 新变化、0 通知、0 外部写入；新运行已进入周度覆盖复核快照，但本周既有变化事件仍让“未发现需处理变化”保持阻断。
-- schema v29–v40 历史完整备份继续保持可用。2026-07-17 10:55 通过唯一入口新增当前 schema v41 完整备份 `cwbackup_ad7b72eb1f2e98ba4840`：9 个文件、5,331,656 字节、0 缺失引用，独立校验与隔离恢复演练均成功，`restored_to_live=false`；没有恢复 live 或产生外部写入。首次并行触发本次校验与演练时，校验按单运行锁阻断，演练完成后顺序重跑校验成功。
+- 12:01 唯一入口无外发监控再次 2/2 成功、0 新快照、0 新变化、0 通知、0 外部写入；新运行已进入周度覆盖复核快照，但本周既有变化事件仍让“未发现需处理变化”保持阻断。
+- schema v29–v41 历史完整备份继续保持可用。2026-07-17 12:01 通过唯一入口新增当前 schema v41 完整备份 `cwbackup_d098a47f3eadcbf9c13f`：9 个文件、5,348,040 字节、0 缺失引用，独立校验与隔离恢复演练均成功，`restored_to_live=false`；没有恢复 live 或产生外部写入。本轮严格顺序执行备份、校验和演练，未触发单运行锁竞争。
 - 私有目录保持 `0700`，私有文件已统一为 `0600`；本轮发现的 4 张旧 QA 截图权限漂移已收紧。
 
 2026-07-17 09:01 的 P4 当前验证基线：OpenAPI 仍为 90 个 path，route-map 仍为 v31/41，live SQLite 已迁移到 schema v38；73 个 Python、TypeScript/生产构建、258,450 字节入口包预算和 29 个 Playwright 浏览器场景全部通过，`git diff --check` 通过。08:54 在迁移前创建 schema v37 完整备份 `cwbackup_e3db22f1719559a503bb`；09:00 创建 schema v38 完整备份 `cwbackup_1b4a4fabb7dfbda422b8`，9 个文件、5,257,928 字节、0 缺失引用，独立校验与隔离恢复演练均成功，`restored_to_live=false`。首次并行触发校验与演练时，演练按单运行锁以 `compliance_watch_run_locked` 阻断；顺序重跑成功，没有恢复 live 或产生外部写入。
@@ -103,7 +103,7 @@ Slice 5c 已把通知控制推进为 schema v26 的本地 Outbox 与零副作用
 - 2 个 `active_test` 来源、2 个 `active_test` 监控目标；另有 1 个机构来源及其目标因真实抓取返回 HTTP 403 而暂停，没有绕过站点反自动化；
 - 3 份快照（2 份真实 last-good + 1 份受控模拟）、1 个受控变化事件、1 条人工研判、1 份本地通知预览；
 - 领域库运行 receipt 持续追加；新增 TÜV Rheinland 真实抓取成功，连续复跑 `snapshot_created=false`；TÜV SÜD 失败 receipt 明确保留；2026-07-16 15:52 的结构化来源实时复跑以“仅一个合法子表”规则安全发现 1 个 Sheet locator，新增 1 个映射版本和 1 份字段快照，0 失败；16:01 再次复跑为 12 个 unchanged、0 新映射版本、0 新字段快照；20:19 的最新盘点 receipt 为 `partial` 且无错误，20:42 通过唯一入口执行 `compliance-watch run --no-send`，2/2 目标抓取成功、0 新快照、0 新变化、0 通知预览、0 外部写入，证明本周期为真实“无变化”而不是监控失败；10:28 的当前保留计划盘点为 25 份备份、25 份全部受保护、0 删除候选，其中独立校验/演练不写 live SQLite，所有当前动作的外部写入数为 0；
-- 2026-07-17 11:20 再次通过唯一入口执行 `compliance-watch run --no-send`：2/2 现有目标抓取成功，0 失败、0 新快照、0 新变化、0 通知预览、0 外部写入；`dispatch_available=false`、`dispatch_attempted=false`、`readback_status=not_attempted`。这是当前最新的真实无新增周期，覆盖上文 09:46、09:14 和 20:42 的监控时点，不改变任何业务状态；周窗口仍因既有 1 个变化事件保持人工跟进门。
+- 2026-07-17 12:01 再次通过唯一入口执行 `compliance-watch run --no-send`：2/2 现有目标抓取成功，0 失败、0 新快照、0 新变化、0 通知预览、0 外部写入；`dispatch_available=false`、`dispatch_attempted=false`、`readback_status=not_attempted`。这是当前最新的真实无新增周期，覆盖上文 11:20、09:46、09:14 和 20:42 的监控时点，不改变任何业务状态；周窗口仍因既有 1 个变化事件保持人工跟进门。
 - 09:16 隐私与依赖复核：Git 跟踪的 `data/private/` / `reports/private/` 文件为 0，私有目录/文件权限漂移均为 0，当前提交中的凭据形状命中为 0；生产与开发依赖审计均为 0 vulnerabilities。
 - `compliance_watch.sqlite` 当前 schema v41，真实 Checklist 草稿、审核决定、模板身份、发布版本、项目副本、执行记录、复盘建议、复盘审核和周度监控覆盖复核均为 0，私有目录/文件保持 `0700/0600`，上游写入和外部发送均关闭；法规目录当前为 5 个官方对象、10 个版本、42 个有来源别名和 11 条官方来源证据，具体产品适用性仍全部未评估。
 - 结构化来源注册现保存 16 个真实入口；其中 11 个当前为 `api_verified / records_sampled`，5 个保持 `metadata_only / screen_observed`，不可变历史共 33 个映射版本。新增的 Checklist/DVT 来源仍只保存字段合同、版本和有限样本形状，业务值持久化为 0；既有映射与字段快照审计历史未删除。
@@ -165,9 +165,9 @@ Slice 7u 已开放强类型 `POST /api/v1/certification-projects/{project_id}/no
 
 候选发现现会在 URL 规范化前还原 HTML 实体，避免把 `&amp;` 当成查询参数名形成重复候选；`institutional` 候选接受后保存为 `certification_body`，不会误标为监管机构。2026-07-15 已核验 TÜV SÜD 与 TÜV Rheinland 官网，其中仅后者形成可运行 last-good；详细依据与 receipt 见 `reports/private/compliance-watch/source-review-2026-07-15.md`。
 
-Slice 9 已补 owner-only 备份、独立校验、隔离恢复演练和显式离线恢复首版：备份使用 SQLite 在线备份，只收录领域库、两个私有清单及数据库真实引用的快照/规范化文件；manifest 记录相对路径、SHA-256、schema、全部应用表数量、完整性和两个固定可选组件的 present/absent 状态。校验覆盖角色/固定路径合同、路径穿越/符号链接、全目录树权限、大小/哈希、`quick_check`、外键和引用覆盖，未知角色在恢复目标解析前即拒绝；`incomplete` 灾难现场备份可校验但默认不可演练或恢复。独立校验和隔离演练的 receipt 只写 owner-only 文件，不改 live SQLite；演练清理失败不能报成功。真实恢复会先在隔离区完整物化并核验，再跳过未变化文件、为变化目标建立回滚副本、按固定顺序发布并最后替换数据库；固定可选组件的 absent 状态会形成可回滚删除，任一发布或最终复核失败会逆序回滚已替换文件。发布完成后清理失败仍保持非成功，但 receipt 明确保留 `restored_to_live=true`、文件统计和安全备份上下文。当前私有状态保留 24 份备份、21 条独立校验和 20 条隔离恢复演练文件 receipt；最新一轮为 9 文件、5,262,024 字节、schema v39、`complete`、2/2 固定可选组件存在、0 缺失引用，三步均成功，live 运行履历增量依次为 `+1 / +0 / +0`，且全部目录/文件为 `0700/0600`；真实库未执行恢复。临时环境已验证未知角色前置拒绝、固定可选组件 absent 恢复、不完整备份阻断、文件型 receipt、发布中断全文件回滚、发布后清理失败上下文、无确认参数固定 blocked、恢复前安全备份、数据库丢失恢复、篡改拒绝和数据库最后替换。Runbook 见 `docs/runbooks/compliance-watch-backup-restore.md`，自动轮转和系统调度仍未授权。
+Slice 9 已补 owner-only 备份、独立校验、隔离恢复演练和显式离线恢复首版：备份使用 SQLite 在线备份，只收录领域库、两个私有清单及数据库真实引用的快照/规范化文件；manifest 记录相对路径、SHA-256、schema、全部应用表数量、完整性和两个固定可选组件的 present/absent 状态。校验覆盖角色/固定路径合同、路径穿越/符号链接、全目录树权限、大小/哈希、`quick_check`、外键和引用覆盖，未知角色在恢复目标解析前即拒绝；`incomplete` 灾难现场备份可校验但默认不可演练或恢复。独立校验和隔离恢复演练的 receipt 只写 owner-only 文件，不改 live SQLite；演练清理失败不能报成功。真实恢复会先在隔离区完整物化并核验，再跳过未变化文件、为变化目标建立回滚副本、按固定顺序发布并最后替换数据库；固定可选组件的 absent 状态会形成可回滚删除，任一发布或最终复核失败会逆序回滚已替换文件。发布完成后清理失败仍保持非成功，但 receipt 明确保留 `restored_to_live=true`、文件统计和安全备份上下文。当前私有状态保留 27 份备份；最新一轮为 9 文件、5,348,040 字节、schema v41、`complete`、2/2 固定可选组件存在、0 缺失引用，备份、独立校验和隔离恢复演练均成功，且全部目录/文件为 `0700/0600`；`restored_to_live=false`，真实库未执行恢复。临时环境已验证未知角色前置拒绝、固定可选组件 absent 恢复、不完整备份阻断、文件型 receipt、发布中断全文件回滚、发布后清理失败上下文、无确认参数固定 blocked、恢复前安全备份、数据库丢失恢复、篡改拒绝和数据库最后替换。Runbook 见 `docs/runbooks/compliance-watch-backup-restore.md`，自动轮转和系统调度仍未授权。
 
-Slice 9 进一步承接 Stitch `data_retention_archival_policy` 为 `/compliance-watch/system/retention`：schema v15 保存 `draft / manual_ready` 版本化策略，真实计划按近期全留、周恢复点、月恢复点和最低完整基线区分强制保护/策略保留/人工删除候选。恢复前安全备份、legacy/incomplete、异常目录和最低恢复基线固定保护；策略或受管目录变化会改变计划哈希。Web/API 仅允许 GET/PUT 策略和计划，不提供删除端点；真正删除只走 `prune-backups` 单一 CLI 入口，并要求当前精确哈希、操作人、原因、显式确认以及删除前全候选完整校验。2026-07-17 09:48 当前真实盘点为 24 份、113,720,755 字节，全部有效并受保护；策略实例为 0、删除候选为 0，系统没有替责任人选择保留周期或执行清理。
+Slice 9 进一步承接 Stitch `data_retention_archival_policy` 为 `/compliance-watch/system/retention`：schema v15 保存 `draft / manual_ready` 版本化策略，真实计划按近期全留、周恢复点、月恢复点和最低完整基线区分强制保护/策略保留/人工删除候选。恢复前安全备份、legacy/incomplete、异常目录和最低恢复基线固定保护；策略或受管目录变化会改变计划哈希。Web/API 仅允许 GET/PUT 策略和计划，不提供删除端点；真正删除只走 `prune-backups` 单一 CLI 入口，并要求当前精确哈希、操作人、原因、显式确认以及删除前全候选完整校验。2026-07-17 12:02 当前真实盘点为 27 份、129,699,339 字节，全部有效并受保护；策略实例为 0、删除候选为 0，系统没有替责任人选择保留周期或执行清理。
 
 2026-07-17 05:48 历史验证快照：71 个 Python 测试通过，前端 TypeScript/生产构建与 bundle 预算通过，28 个 Playwright smoke 通过；入口包 258,306 字节，低于 327,680 字节预算。新增回归覆盖只允许已发布固定版本、项目/版本唯一、模板链逐字段校验、项目并发门、成功请求读前回放、更新/删除阻断、零风险/NCR/签字/Gate 联动，以及表单内固定版本回放、确认复位、未完成双确认时回车阻断和 390px 无溢出。该时点 OpenAPI 为 84 个 path、route-map 为 v31/41、live schema v34 `quick_check=ok`/外键 0，真实草稿/审核/发布模板/项目/项目 Checklist 均为 0。生产与开发依赖审计均为 0 vulnerabilities；唯一入口形成的 schema v34 完整备份 `cwbackup_233e373fd4e5cd59143c` 已通过独立校验和隔离恢复演练，上游写入与外部发送均为 0。
 
