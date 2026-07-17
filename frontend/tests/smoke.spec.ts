@@ -2415,14 +2415,32 @@ test("certification intake compares only explicitly selected candidate evidence"
   } else {
     await expect(firstDocumentSection.getByText("未发现候选特异文档；这不表示原始资料不存在。")).toBeVisible();
   }
+  await expect(page.locator(".intake-compare-grid")).toHaveClass(/intake-compare-grid--1/);
+  expect(
+    await page.locator(".intake-compare-grid").evaluate((element) =>
+      getComputedStyle(element).gridTemplateColumns.split(" ").length,
+    ),
+  ).toBe(1);
   await checkboxes.nth(1).click();
   await expect(page.getByRole("heading", { level: 2, name: "试点候选比较" })).toBeVisible();
   await expect(page.locator(".intake-compare-card")).toHaveCount(2);
+  await expect(page.locator(".intake-compare-grid")).toHaveClass(/intake-compare-grid--2/);
+  expect(
+    await page.locator(".intake-compare-grid").evaluate((element) =>
+      getComputedStyle(element).gridTemplateColumns.split(" ").length,
+    ),
+  ).toBe(2);
   expect(new URL(page.url()).searchParams.get("compare")?.split(",")).toHaveLength(2);
   await expect(page.getByText("只比较候选证据覆盖与活跃度，不生成综合分、不自动推荐，也不改变任何业务状态。")).toBeVisible();
 
   await checkboxes.nth(2).click();
   await expect(page.locator(".intake-compare-card")).toHaveCount(3);
+  await expect(page.locator(".intake-compare-grid")).toHaveClass(/intake-compare-grid--3/);
+  expect(
+    await page.locator(".intake-compare-grid").evaluate((element) =>
+      getComputedStyle(element).gridTemplateColumns.split(" ").length,
+    ),
+  ).toBe(3);
   await expect(page.locator(".intake-compare-card__documents")).toHaveCount(3);
   await expect(checkboxes.nth(3)).toBeDisabled();
   await expect(page.getByRole("link", { name: "查看证据" })).toHaveCount(3);

@@ -1022,6 +1022,10 @@ td strong { display: block; color: #15263c; font-size: 12px; }
 .intake-compare-status { display: flex; min-height: 128px; align-items: center; justify-content: center; padding: 24px; color: var(--ink-soft); font-size: 11px; }
 .intake-compare-status--error { gap: 14px; color: var(--red); }
 .intake-compare-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 1px; background: var(--line); }
+@media (min-width: 1181px) {
+  .intake-compare-grid--1 { grid-template-columns: minmax(0,1fr); }
+  .intake-compare-grid--2 { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
 .intake-compare-card { display: flex; min-width: 0; flex-direction: column; padding: 16px; background: white; }
 .intake-compare-card > header { display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: flex-start; gap: 10px; min-height: 62px; }
 .intake-compare-card > header > div { display: grid; min-width: 0; gap: 7px; }

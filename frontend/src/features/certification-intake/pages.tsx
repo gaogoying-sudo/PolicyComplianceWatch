@@ -219,7 +219,7 @@ function CandidateComparison({
           <button className="button button--secondary" type="button" onClick={() => setReloadToken((value) => value + 1)}>重试</button>
         </div>
       ) : (
-        <div className="intake-compare-grid">
+        <div className={`intake-compare-grid intake-compare-grid--${details.length}`}>
           {details.map((detail, index) => {
             const candidate = detail.candidate;
             const activeCategories = Object.entries(candidate.category_counts)
