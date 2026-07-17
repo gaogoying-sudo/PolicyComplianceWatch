@@ -47,6 +47,7 @@ P6/P7 的周度运行留痕已于 2026-07-17 10:28 推进到 schema v40：`/comp
 - 当前回归为 77 个 Python 测试、TypeScript/生产构建与 bundle 预算、29 个 Playwright 场景；入口包 258,450 字节，低于 327,680 字节预算。浏览器回归覆盖周度复核阻断、编辑后确认失效、保存回执及 390px 页面级无横向溢出，`git diff --check` 通过。
 - 当前 OpenAPI 为 91 个 path，`design/handoff/route-map.yaml` 仍为 v31/41 条映射，技术基线为 schema v41；最近一次 SQLite `quick_check=ok`、外键检查 0 项。
 - 10:53 唯一入口真实健康回放仍为 `degraded / partial`：工作管理 3,209、Obsidian 5,365、Knowledge Hub 4,056、本地白名单 600；结构化来源 16 个，其中 11 个 API 已核验；数据库 schema v41，上游写入和外部发送关闭。
+- 11:05 经占用检查确认 advisory run lock 未被持有后，再次通过唯一入口执行 `compliance-watch inventory`：4 个连接器共扫描 13,230 条文档，运行 `partial`、错误 0、外部写入 0；随后 `compliance-watch health` 把四个连接器的 `inventory_checked_at` 刷新到当前时点。工作管理仍为 `degraded / partial`，不是本次运行失败，而是忠实继承 2026-07-16 18:28 上游健康报告的 `critical`。只读核对确认该报告唯一 critical 项为凭据扫描器自命中 `scripts/credential_safety.py:19` 的类别常量，报告只记录路径和行号，没有凭据值；本仓库不跨边界改写上游或把它伪装为健康，需由上游按自身入口修复排除规则并重跑健康报告后再刷新。
 - schema v29–v40 历史完整备份继续保持可用。2026-07-17 10:55 通过唯一入口新增当前 schema v41 完整备份 `cwbackup_ad7b72eb1f2e98ba4840`：9 个文件、5,331,656 字节、0 缺失引用，独立校验与隔离恢复演练均成功，`restored_to_live=false`；没有恢复 live 或产生外部写入。首次并行触发本次校验与演练时，校验按单运行锁阻断，演练完成后顺序重跑校验成功。
 - 私有目录保持 `0700`，私有文件已统一为 `0600`；本轮发现的 4 张旧 QA 截图权限漂移已收紧。
 
