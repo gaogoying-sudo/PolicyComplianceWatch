@@ -2259,7 +2259,7 @@ test("certification intake compares only explicitly selected candidate evidence"
   const firstDetail = await firstDetailResponse;
   expect(firstDetail.ok()).toBeTruthy();
   const firstDetailPayload = (await firstDetail.json()) as {
-    related_documents?: Array<{ title?: string; source_url?: string | null }>;
+    related_documents?: Array<{ title?: string; updated_at?: string | null; source_url?: string | null }>;
   };
   await expect(page.locator(".intake-compare-card")).toHaveCount(1);
   const firstDocumentSection = page.locator(".intake-compare-card__documents").first();
@@ -2268,6 +2268,10 @@ test("certification intake compares only explicitly selected candidate evidence"
   if (firstDocuments.length) {
     await expect(firstDocumentSection.locator("li")).toHaveCount(Math.min(2, firstDocuments.length));
     await expect(firstDocumentSection.getByText(firstDocuments[0].title ?? "", { exact: true })).toBeVisible();
+    const firstDocumentFreshness = firstDocuments[0].updated_at
+      ? `更新于 ${firstDocuments[0].updated_at.slice(0, 10)}`
+      : "更新时间待核对";
+    await expect(firstDocumentSection.getByText(new RegExp(`${firstDocumentFreshness} · 资料 1/${firstDocuments.length}`))).toBeVisible();
   } else {
     await expect(firstDocumentSection.getByText("未发现候选特异文档；这不表示原始资料不存在。")).toBeVisible();
   }
@@ -2282,7 +2286,7 @@ test("certification intake compares only explicitly selected candidate evidence"
   await expect(page.locator(".intake-compare-card__documents")).toHaveCount(3);
   await expect(checkboxes.nth(3)).toBeDisabled();
   await expect(page.getByRole("link", { name: "查看证据" })).toHaveCount(3);
-  await expect(page.getByRole("link", { name: "建立草稿" })).toHaveCount(3);
+  await expect(page.getByRole("link", { name: "准备试点草稿" })).toHaveCount(3);
 
   await page.getByRole("button", { name: /^移出比较 / }).first().click();
   await expect(page.locator(".intake-compare-card")).toHaveCount(2);

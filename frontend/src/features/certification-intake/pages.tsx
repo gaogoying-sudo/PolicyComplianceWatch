@@ -266,11 +266,19 @@ function CandidateComparison({
                             <BookOpenCheck size={14} />
                             <div>
                               {document.source_url ? (
-                                <a href={document.source_url} target="_blank" rel="noreferrer" aria-label={`打开候选文档 ${document.title}`}>
+                                <a
+                                  href={document.source_url}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  aria-label={`打开候选文档 ${documentIndex + 1}/${detail.related_documents.length} ${document.title}`}
+                                >
                                   {document.title}
                                 </a>
                               ) : <strong>{document.title}</strong>}
-                              <small>{document.relation_basis === "candidate_title_overlap" ? "标题标识重叠" : "特异词重叠"}</small>
+                              <small>
+                                {document.relation_basis === "candidate_title_overlap" ? "标题标识重叠" : "特异词重叠"}
+                                {` · ${document.updated_at ? `更新于 ${dateOnly(document.updated_at)}` : "更新时间待核对"} · 资料 ${documentIndex + 1}/${detail.related_documents.length}`}
+                              </small>
                             </div>
                           </li>
                         ))}
@@ -287,7 +295,7 @@ function CandidateComparison({
                 </div>
                 <footer>
                   <Link className="button button--secondary" to={`/compliance-watch/certification-intake/${encodeURIComponent(candidate.candidate_id)}`}>查看证据</Link>
-                  <Link className="button button--primary" to={`/compliance-watch/certification-intake/${encodeURIComponent(candidate.candidate_id)}/review`}><ClipboardCheck size={14} />建立草稿</Link>
+                  <Link className="button button--primary" to={`/compliance-watch/certification-intake/${encodeURIComponent(candidate.candidate_id)}/review`}><ClipboardCheck size={14} />准备试点草稿</Link>
                 </footer>
               </article>
             );
@@ -820,7 +828,7 @@ export function CertificationIntakeReviewPage() {
             <label className="form-field"><span>产品 *</span><input maxLength={240} value={draft.product} onChange={(event) => update("product", event.target.value)} placeholder="已核对的产品或产品系列" /><small>候选群名不会自动成为产品名。</small></label>
             <div className="form-grid form-grid--two">
               <label className="form-field"><span>产品型号 *</span><input maxLength={1200} value={draft.product_models} onChange={(event) => update("product_models", event.target.value)} placeholder="多个型号用逗号分隔" /></label>
-              <label className="form-field"><span>目标市场 *</span><input maxLength={1200} value={draft.target_markets} onChange={(event) => update("target_markets", event.target.value)} placeholder="例如 EU, CN" /></label>
+              <label className="form-field"><span>目标市场 *</span><input maxLength={1200} value={draft.target_markets} onChange={(event) => update("target_markets", event.target.value)} placeholder="例如：欧盟、中国" /></label>
             </div>
             {staleReview && !candidateMissing ? <label className="intake-stale-ack"><input type="checkbox" checked={staleAcknowledged} onChange={(event) => setStaleAcknowledged(event.target.checked)} /><span><strong>我已重新打开并核对候选资料</strong><small>确认后才能让草稿使用当前最新资料；旧版内容和本次原因仍会保留。</small></span></label> : null}
           </div>
