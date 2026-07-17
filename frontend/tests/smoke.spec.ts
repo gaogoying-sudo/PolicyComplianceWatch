@@ -739,10 +739,27 @@ test("experience category entries search either business topic without becoming 
       && url.searchParams.get("match") === "any";
   });
   await page.getByRole("button", { name: /报告与证书/ }).click();
-  const reportPayload = (await (await reportResponse).json()) as { total: number; match_mode: string };
+  const reportPayload = (await (await reportResponse).json()) as {
+    total: number;
+    match_mode: string;
+    items: Array<{ title: string }>;
+  };
   expect(reportPayload.match_mode).toBe("any");
   expect(reportPayload.total).toBeGreaterThan(0);
-  await expect(page.getByText(`找到 ${reportPayload.total} 份可继续核对的业务资料`, { exact: true })).toBeVisible();
+  const reportOriginalCount = reportPayload.items.filter((item) =>
+    item.title.includes("认证报告") || item.title.includes("认证证书")
+  ).length;
+  expect(reportOriginalCount).toBe(0);
+  await expect(page.getByText(
+    `${reportOriginalCount} 份标题明确的认证报告或证书原件，另有 ${reportPayload.total - reportOriginalCount} 条相关经验提及`,
+    { exact: true },
+  )).toBeVisible();
+  await expect(page.getByText("尚未找到标题明确的认证报告或证书原件", { exact: true })).toBeVisible();
+  await expect(page.getByText("一般测试报告不能替代认证报告或证书。", { exact: true })).toBeVisible();
+  await expect(page.locator(".knowledge-related-results")).not.toHaveAttribute("open", "");
+  await expect(page.locator(".knowledge-related-results .knowledge-result:visible")).toHaveCount(0);
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
 
   const factoryResponse = page.waitForResponse((response) => {
     const url = new URL(response.url());
@@ -758,6 +775,59 @@ test("experience category entries search either business topic without becoming 
   await expect(page.getByText(`找到 ${factoryPayload.total} 份可继续核对的业务资料`, { exact: true })).toBeVisible();
   expect(await page.getByText("标题直接匹配", { exact: true }).count()).toBeGreaterThan(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+});
+
+test("report and certificate originals never promote meeting-title mentions", async ({ page }) => {
+  await page.route("**/api/v1/knowledge/search?*", async (route) => {
+    const url = new URL(route.request().url());
+    if (url.searchParams.get("q") !== "认证报告 认证证书") {
+      await route.fallback();
+      return;
+    }
+    const item = (suffix: string, sourceType: string, title: string) => ({
+      result_id: `cwsearch_${suffix.repeat(20)}`,
+      source_ref: `cwsearch_${suffix.repeat(20)}`,
+      source_system: "work_management",
+      source_type: sourceType,
+      title,
+      heading: "",
+      excerpt: "认证报告需要回到原始资料核对。",
+      source_url: null,
+      modified_at: "2026-07-17T09:00:00+08:00",
+      evidence_status: "candidate",
+      read_only: true,
+    });
+    await route.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify({
+        query: "认证报告 认证证书",
+        match_mode: "any",
+        items: [
+          item("a", "docx", "3.0 EMC 认证报告"),
+          item("b", "meeting_summary", "认证报告评审会议"),
+        ],
+        system_work_records: [],
+        total: 2,
+        system_work_record_total: 0,
+        limit: 20,
+        providers: [],
+        coverage_status: "available",
+        generated_at: "2026-07-17T09:00:00+08:00",
+        boundary_notice: "只读线索",
+      }),
+    });
+  });
+
+  await openProductRoute(
+    page,
+    "/compliance-watch/knowledge?q=%E8%AE%A4%E8%AF%81%E6%8A%A5%E5%91%8A%20%E8%AE%A4%E8%AF%81%E8%AF%81%E4%B9%A6&match=any",
+  );
+
+  await expect(page.getByText("1 份标题明确的认证报告或证书原件，另有 1 条相关经验提及", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "3.0 EMC 认证报告" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "认证报告评审会议" })).not.toBeVisible();
+  await page.locator(".knowledge-related-results > summary").click();
+  await expect(page.getByRole("heading", { level: 2, name: "认证报告评审会议" })).toBeVisible();
 });
 
 test("Checklist and experience entry shows real Checklist assets without a search step", async ({ page }) => {

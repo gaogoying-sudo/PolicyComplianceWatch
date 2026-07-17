@@ -96,6 +96,7 @@ const experienceEntries = [
 
 type KnowledgeItem = KnowledgeSearchResponse["items"][number];
 type KnowledgeMatchMode = KnowledgeSearchResponse["match_mode"];
+const MEETING_SOURCE_TYPES = new Set(["meeting", "meeting_summary", "meeting_verbatim"]);
 
 function titleMatchesQuery(title: string, query: string, matchMode: KnowledgeMatchMode) {
   const normalizedTitle = title.toLocaleLowerCase();
@@ -103,6 +104,11 @@ function titleMatchesQuery(title: string, query: string, matchMode: KnowledgeMat
     ? query.split(/\s+/).filter((term) => term.length >= 2)
     : [query];
   return terms.some((term) => normalizedTitle.includes(term.toLocaleLowerCase()));
+}
+
+function isReportCertificateOriginal(item: KnowledgeItem) {
+  const meetingTitle = /^(?:智能纪要|文字记录)\s*[：:]/.test(item.title.trim());
+  return !MEETING_SOURCE_TYPES.has(item.source_type) && !meetingTitle;
 }
 
 function KnowledgeResultCard({
@@ -166,12 +172,16 @@ export function KnowledgeSearchPage() {
   const data = resource.data ?? EMPTY_SEARCH;
   const normalizedQuery = data.query.trim().toLocaleLowerCase();
   const isChecklistQuery = normalizedQuery === "checklist";
-  const directItems = data.items.filter((item) =>
+  const isReportCertificateQuery = data.match_mode === "any"
+    && normalizedQuery === "认证报告 认证证书";
+  const titleDirectItems = data.items.filter((item) =>
     titleMatchesQuery(item.title, normalizedQuery, data.match_mode),
   );
-  const relatedItems = data.items.filter((item) =>
-    !titleMatchesQuery(item.title, normalizedQuery, data.match_mode),
-  );
+  const directItems = isReportCertificateQuery
+    ? titleDirectItems.filter(isReportCertificateOriginal)
+    : titleDirectItems;
+  const directItemIds = new Set(directItems.map((item) => item.result_id));
+  const relatedItems = data.items.filter((item) => !directItemIds.has(item.result_id));
   const relatedQueryLabel = data.match_mode === "any"
     ? data.query.split(/\s+/).filter(Boolean).join("”或“")
     : data.query;
@@ -276,20 +286,26 @@ export function KnowledgeSearchPage() {
                 <strong>
                   {isChecklistQuery
                     ? `${directItems.length} 份 Checklist 原件，另有 ${relatedItems.length} 条相关经验提及`
+                    : isReportCertificateQuery
+                      ? `${directItems.length} 份标题明确的认证报告或证书原件，另有 ${relatedItems.length} 条相关经验提及`
                     : `找到 ${data.total} 份可继续核对的业务资料`}
                 </strong>
               </div>
               <SearchStatus value={data.coverage_status} />
             </header>
-            {data.items.length ? (
+            {data.items.length || isReportCertificateQuery ? (
               <>
                 {directItems.length ? (
                   <section className="knowledge-result-group" aria-labelledby="knowledge-direct-heading">
                     <header>
                       <div>
-                        <span>{isChecklistQuery ? "Checklist 原件" : "优先查看"}</span>
+                        <span>{isChecklistQuery ? "Checklist 原件" : isReportCertificateQuery ? "认证交付原件" : "优先查看"}</span>
                         <strong id="knowledge-direct-heading">
-                          {isChecklistQuery ? "可直接打开的 Checklist" : "标题直接匹配的资料"}（{directItems.length}）
+                          {isChecklistQuery
+                            ? "可直接打开的 Checklist"
+                            : isReportCertificateQuery
+                              ? "标题明确的认证报告或证书"
+                              : "标题直接匹配的资料"}（{directItems.length}）
                         </strong>
                       </div>
                     </header>
@@ -303,11 +319,30 @@ export function KnowledgeSearchPage() {
                     ))}
                   </section>
                 ) : null}
+                {isReportCertificateQuery && !directItems.length ? (
+                  <section className="knowledge-result-group" aria-label="认证报告与证书原件清单">
+                    <header>
+                      <div>
+                        <span>认证交付原件</span>
+                        <strong>标题明确的认证报告或证书（0）</strong>
+                      </div>
+                    </header>
+                    <EmptyState
+                      title="尚未找到标题明确的认证报告或证书原件"
+                      body="一般测试报告不能替代认证报告或证书。"
+                    />
+                  </section>
+                ) : null}
                 {relatedItems.length ? (
-                  <details className="knowledge-related-results" open={Boolean(requestedQuery) && !isChecklistQuery}>
+                  <details
+                    className="knowledge-related-results"
+                    open={Boolean(requestedQuery) && !isChecklistQuery && !isReportCertificateQuery}
+                  >
                     <summary>
                       {isChecklistQuery
                         ? `展开查看提到 Checklist 的相关经验（${relatedItems.length}）`
+                        : isReportCertificateQuery
+                          ? `展开查看提到“${relatedQueryLabel}”的相关会议与经验（${relatedItems.length}）`
                         : `查看正文中提到“${relatedQueryLabel}”的相关经验（${relatedItems.length}）`}
                     </summary>
                     <div>
