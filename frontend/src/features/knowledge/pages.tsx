@@ -90,8 +90,8 @@ function readableExcerpt(value: string) {
 const experienceEntries = [
   { title: "设计 Checklist", description: "查认证要求、设计检查项和已评估做法", query: "Checklist", matchMode: "phrase", icon: ListChecks },
   { title: "测试与整改", description: "查 EMC/安规测试条件、问题和整改经验", query: "EMC 测试", matchMode: "phrase", icon: TestTube2 },
-  { title: "报告与证书", description: "查报告审核、型号覆盖和证书交付经验", query: "报告 证书", matchMode: "any", icon: FileCheck2 },
-  { title: "审厂与一致性", description: "查审厂准备、量产一致性和关键件要求", query: "审厂 一致性", matchMode: "any", icon: Factory },
+  { title: "报告与证书", description: "查报告审核、型号覆盖和证书交付经验", query: "认证报告 认证证书", matchMode: "any", icon: FileCheck2 },
+  { title: "审厂与一致性", description: "查审厂准备、量产一致性和关键件要求", query: "审厂 量产一致性", matchMode: "any", icon: Factory },
 ] as const;
 
 type KnowledgeItem = KnowledgeSearchResponse["items"][number];
@@ -225,7 +225,7 @@ export function KnowledgeSearchPage() {
       </form>
       <div className="knowledge-suggestions" aria-label="建议检索词">
         <span>建议：</span>
-        {["Checklist", "EMC 测试", "整改", "报告", "证书", "审厂"].map((item) => (
+        {["Checklist", "EMC 测试", "整改", "认证报告", "认证证书", "审厂", "量产一致性"].map((item) => (
           <button type="button" onClick={() => useSuggestion(item)} key={item}>{item}</button>
         ))}
       </div>
