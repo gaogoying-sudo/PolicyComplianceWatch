@@ -589,6 +589,10 @@ test("Checklist originals can be browsed and filtered without exposing attachmen
   const templateId = `cwchecktpl_${"8".repeat(20)}`;
   const templateVersionId = `cwchecktplv_${"9".repeat(20)}`;
   const reviewId = `cwcheckreview_${"a".repeat(20)}`;
+  const retrospectiveSuggestionId = `cwcheckretro_${"b".repeat(20)}`;
+  const retrospectiveReviewId = `cwcheckretrorev_${"c".repeat(20)}`;
+  const revisionDraftId = `cwcheckdraft_${"d".repeat(20)}`;
+  const revisionDraftVersionId = `cwcheckdraftv_${"e".repeat(20)}`;
   const missingAssetId = `cwcheckasset_${"5".repeat(20)}`;
   const missingDraftId = `cwcheckdraft_${"6".repeat(20)}`;
   const sourceContentFingerprint = "a".repeat(64);
@@ -641,7 +645,11 @@ test("Checklist originals can be browsed and filtered without exposing attachmen
   let reviewSaveFailure = true;
   let submittedDraft: Record<string, any> | null = null;
   let submittedReview: Record<string, any> | null = null;
+  let submittedRetrospectiveReview: Record<string, any> | null = null;
+  let submittedRevisionDraft: Record<string, any> | null = null;
   let draftDetail: Record<string, any> | null = null;
+  let revisionDraftDetail: Record<string, any> | null = null;
+  let retrospectiveReviewed = false;
 
   await page.route("**/api/v1/checklist-assets**", async (route) => {
     const pathname = new URL(route.request().url()).pathname;
@@ -658,6 +666,12 @@ test("Checklist originals can be browsed and filtered without exposing attachmen
           draft_id: draftId,
           source_asset_id: dvtId,
           source_asset_title: items[1].title,
+          draft_kind: "source_selection",
+          revision_of_template_id: null,
+          base_template_version_id: null,
+          base_template_version_no: null,
+          base_template_content_hash: null,
+          applied_suggestion_count: 0,
           title: submittedDraft.title,
           purpose: submittedDraft.purpose,
           intended_stage: submittedDraft.intended_stage,
@@ -679,6 +693,7 @@ test("Checklist originals can be browsed and filtered without exposing attachmen
           module: row.module,
           check_item: row.preparation_item,
         })),
+        applied_suggestion_ids: [],
         review_state: {
           draft_version_id: draftVersionId,
           draft_version_no: 1,
@@ -696,6 +711,9 @@ test("Checklist originals can be browsed and filtered without exposing attachmen
           published: false,
           approved: false,
           template_version_fixed: false,
+          retrospective_revision: false,
+          automatic_template_change: false,
+          existing_project_copies_unchanged: true,
           project_copy_created: false,
           execution_enabled: false,
           upstream_write: false,
@@ -915,7 +933,231 @@ test("Checklist originals can be browsed and filtered without exposing attachmen
       },
     });
   });
+  await page.route(`**/api/v1/checklist-template-drafts/${revisionDraftId}`, async (route) => {
+    if (!revisionDraftDetail) {
+      await route.fulfill({ status: 404, json: { detail: "checklist_template_draft_not_found" } });
+      return;
+    }
+    await route.fulfill({ json: revisionDraftDetail });
+  });
+  await page.route(`**/api/v1/checklist-retrospective-suggestions/${retrospectiveSuggestionId}/review`, async (route) => {
+    submittedRetrospectiveReview = route.request().postDataJSON() as Record<string, any>;
+    retrospectiveReviewed = true;
+    await route.fulfill({
+      json: {
+        suggestion_id: retrospectiveSuggestionId,
+        project_id: `cwproject_${"1".repeat(20)}`,
+        project_checklist_id: `cwprojcheck_${"2".repeat(20)}`,
+        execution_id: `cwcheckexec_${"3".repeat(20)}`,
+        execution_version_id: `cwcheckexecv_${"4".repeat(20)}`,
+        execution_version_no: 2,
+        template_id: templateId,
+        template_version_id: templateVersionId,
+        template_version_no: 1,
+        original_source_item_id: rows[0].item_id,
+        original_source_position: 1,
+        original_domain: rows[0].domain,
+        original_module: rows[0].module,
+        original_check_item: rows[0].preparation_item,
+        suggestion_type: "update_item",
+        proposed_domain: rows[0].domain,
+        proposed_module: rows[0].module,
+        proposed_check_item: "检查送测样机并保留最差工况记录",
+        proposal_note: "项目执行发现原检查项没有明确要求保留最差工况记录。",
+        evidence_refs: [{
+          source_kind: "https",
+          source_ref: "",
+          source_url: "https://example.com/checklist-retrospective/evidence",
+          source_version: "",
+          label: "项目复盘证据",
+          evidence_status: "confirmed",
+          note: "已核对项目执行版本。",
+        }],
+        content_hash: "c".repeat(64),
+        created_by: "project_coordinator",
+        reason: "记录项目经验回流建议",
+        created_at: "2026-07-17T12:00:00+08:00",
+        review_status: "approved",
+        review: {
+          review_id: retrospectiveReviewId,
+          decision: "approved",
+          reviewer: submittedRetrospectiveReview.reviewer,
+          reviewer_role: submittedRetrospectiveReview.reviewer_role,
+          reason: submittedRetrospectiveReview.reason,
+          created_at: "2026-07-17T12:10:00+08:00",
+        },
+        consumed_draft_id: null,
+        boundary: {
+          execution_snapshot_immutable: true,
+          confirmed_https_evidence_required: true,
+          automatic_template_change: false,
+          automatic_project_copy_update: false,
+          technical_signoff_completed: false,
+          gate_approved: false,
+          upstream_write: false,
+          external_write: false,
+        },
+      },
+    });
+  });
   await page.route("**/api/v1/checklist-templates**", async (route) => {
+    if (route.request().url().includes("/revision-drafts")) {
+      submittedRevisionDraft = route.request().postDataJSON() as Record<string, any>;
+      revisionDraftDetail = {
+        draft: {
+          draft_id: revisionDraftId,
+          source_asset_id: dvtId,
+          source_asset_title: items[1].title,
+          draft_kind: "retrospective_revision",
+          revision_of_template_id: templateId,
+          base_template_version_id: templateVersionId,
+          base_template_version_no: 1,
+          base_template_content_hash: draftContentHash,
+          applied_suggestion_count: 1,
+          title: draftDetail?.draft.title,
+          purpose: draftDetail?.draft.purpose,
+          intended_stage: draftDetail?.draft.intended_stage,
+          scope_note: draftDetail?.draft.scope_note,
+          maintainer_role: draftDetail?.draft.maintainer_role,
+          item_count: 2,
+          status: "draft",
+          created_by: submittedRevisionDraft.actor,
+          current_version: 1,
+          review_status: "unreviewed",
+          published_template_id: null,
+          created_at: "2026-07-17T12:20:00+08:00",
+          updated_at: "2026-07-17T12:20:00+08:00",
+        },
+        items: [
+          {
+            source_item_id: rows[0].item_id,
+            source_position: 1,
+            domain: rows[0].domain,
+            module: rows[0].module,
+            check_item: "检查送测样机并保留最差工况记录",
+            origin_kind: "retrospective_update",
+            origin_suggestion_id: retrospectiveSuggestionId,
+          },
+          {
+            source_item_id: rows[1].item_id,
+            source_position: 2,
+            domain: rows[1].domain,
+            module: rows[1].module,
+            check_item: rows[1].preparation_item,
+          },
+        ],
+        applied_suggestion_ids: [retrospectiveSuggestionId],
+        review_state: {
+          draft_version_id: revisionDraftVersionId,
+          draft_version_no: 1,
+          draft_content_hash: "d".repeat(64),
+        },
+        review: null,
+        publication: null,
+        boundary: {
+          local_private_draft: true,
+          source_original_modified: false,
+          historical_owner_copied: false,
+          historical_execution_state_copied: false,
+          attachment_copied: false,
+          review_recorded: false,
+          published: false,
+          approved: false,
+          template_version_fixed: false,
+          retrospective_revision: true,
+          automatic_template_change: false,
+          existing_project_copies_unchanged: true,
+          project_copy_created: false,
+          execution_enabled: false,
+          upstream_write: false,
+          external_write: false,
+        },
+      };
+      await route.fulfill({ json: revisionDraftDetail });
+      return;
+    }
+    if (route.request().url().includes("/retrospective-suggestions")) {
+      const suggestion = {
+        suggestion_id: retrospectiveSuggestionId,
+        project_id: `cwproject_${"1".repeat(20)}`,
+        project_checklist_id: `cwprojcheck_${"2".repeat(20)}`,
+        execution_id: `cwcheckexec_${"3".repeat(20)}`,
+        execution_version_id: `cwcheckexecv_${"4".repeat(20)}`,
+        execution_version_no: 2,
+        template_id: templateId,
+        template_version_id: templateVersionId,
+        template_version_no: 1,
+        original_source_item_id: rows[0].item_id,
+        original_source_position: 1,
+        original_domain: rows[0].domain,
+        original_module: rows[0].module,
+        original_check_item: rows[0].preparation_item,
+        suggestion_type: "update_item",
+        proposed_domain: rows[0].domain,
+        proposed_module: rows[0].module,
+        proposed_check_item: "检查送测样机并保留最差工况记录",
+        proposal_note: "项目执行发现原检查项没有明确要求保留最差工况记录。",
+        evidence_refs: [{
+          source_kind: "https",
+          source_ref: "",
+          source_url: "https://example.com/checklist-retrospective/evidence",
+          source_version: "",
+          label: "项目复盘证据",
+          evidence_status: "confirmed",
+          note: "已核对项目执行版本。",
+        }],
+        content_hash: "c".repeat(64),
+        created_by: "project_coordinator",
+        reason: "记录项目经验回流建议",
+        created_at: "2026-07-17T12:00:00+08:00",
+        review_status: retrospectiveReviewed ? "approved" : "unreviewed",
+        review: retrospectiveReviewed ? {
+          review_id: retrospectiveReviewId,
+          decision: "approved",
+          reviewer: submittedRetrospectiveReview?.reviewer,
+          reviewer_role: submittedRetrospectiveReview?.reviewer_role,
+          reason: submittedRetrospectiveReview?.reason,
+          created_at: "2026-07-17T12:10:00+08:00",
+        } : null,
+        consumed_draft_id: revisionDraftDetail ? revisionDraftId : null,
+        boundary: {
+          execution_snapshot_immutable: true,
+          confirmed_https_evidence_required: true,
+          automatic_template_change: false,
+          automatic_project_copy_update: false,
+          technical_signoff_completed: false,
+          gate_approved: false,
+          upstream_write: false,
+          external_write: false,
+        },
+      };
+      await route.fulfill({
+        json: {
+          items: [suggestion],
+          total: 1,
+          limit: 100,
+          offset: 0,
+          current_template_version_id: templateVersionId,
+          current_template_version_no: 1,
+          summary: {
+            unreviewed: retrospectiveReviewed ? 0 : 1,
+            approved: retrospectiveReviewed ? 1 : 0,
+            changes_requested: 0,
+            available_for_revision: retrospectiveReviewed && !revisionDraftDetail ? 1 : 0,
+          },
+          boundary: {
+            manual_review_required: true,
+            approved_suggestion_is_not_template_change: true,
+            revision_draft_required: true,
+            published_version_required: true,
+            existing_project_copies_immutable: true,
+            upstream_write: false,
+            external_write: false,
+          },
+        },
+      });
+      return;
+    }
     await route.fulfill({
       json: {
         items: draftDetail?.publication ? [draftDetail.publication] : [],
@@ -1000,7 +1242,7 @@ test("Checklist originals can be browsed and filtered without exposing attachmen
   await expect(publishTemplate).toBeDisabled();
   await page.getByLabel("本机审核人标签 *").press("Enter");
   expect(submittedReview).toBeNull();
-  await page.getByLabel("我已回放并核对全部检查项、用途、适用阶段和范围限制。").check();
+  await page.getByLabel("我已回放并核对全部检查项、用途、适用阶段、范围限制。").check();
   await page.getByLabel(/我理解该决定不可覆盖/).check();
   await expect(publishTemplate).toBeEnabled();
   await publishTemplate.click();
@@ -1027,8 +1269,40 @@ test("Checklist originals can be browsed and filtered without exposing attachmen
   await expect(page.getByRole("heading", { level: 2, name: "发布审核记录" })).toBeVisible();
   await expect(page.locator("main")).not.toContainText("责任人甲");
 
+  const retrospectiveLoop = page.locator(".checklist-retrospective-loop");
+  await expect(retrospectiveLoop.getByRole("heading", { level: 2, name: "项目经验回流" })).toBeVisible();
+  await retrospectiveLoop.getByRole("button", { name: "审核这条建议" }).click();
+  await retrospectiveLoop.getByLabel("责任角色 *").fill("认证模板责任人");
+  await retrospectiveLoop.getByLabel("本机审核人 *").fill("template_owner");
+  await retrospectiveLoop.getByLabel("审核理由 *").fill("执行版本和 confirmed 证据支持这项模板措辞更新。");
+  await retrospectiveLoop.getByRole("checkbox", { name: /我已核对原检查项、执行版本/ }).check();
+  await retrospectiveLoop.getByRole("checkbox", { name: /我理解批准建议不会直接发布模板/ }).check();
+  await retrospectiveLoop.getByRole("button", { name: "记录审核决定" }).click();
+  await expect(retrospectiveLoop.getByText("已批准", { exact: true })).toBeVisible();
+  expect(submittedRetrospectiveReview).toMatchObject({
+    suggestion_content_hash: "c".repeat(64),
+    decision: "approved",
+    confirm_suggestion_and_evidence_reviewed: true,
+    acknowledge_review_does_not_publish_template: true,
+  });
+  await retrospectiveLoop.getByLabel(/修改 · 检查送测样机并保留最差工况记录/).check();
+  await retrospectiveLoop.getByLabel("本机维护人 *").fill("template_maintainer");
+  await retrospectiveLoop.getByLabel("建立修订原因 *").fill("把已审核的项目经验纳入连续模板修订草稿");
+  await retrospectiveLoop.getByRole("checkbox", { name: /我已逐条核对已批准建议/ }).check();
+  await retrospectiveLoop.getByRole("checkbox", { name: /我理解修订草稿仍需审核发布/ }).check();
+  await retrospectiveLoop.getByRole("button", { name: "建立修订草稿" }).click();
+  await expect(page).toHaveURL(new RegExp(`/compliance-watch/checklist-templates/${revisionDraftId}$`));
+  await expect(page.getByText("这份 v2 修订草稿尚未审核", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "批准并发布 v2" })).toBeDisabled();
+  expect(submittedRevisionDraft).toMatchObject({
+    base_template_version_id: templateVersionId,
+    approved_suggestion_ids: [retrospectiveSuggestionId],
+    confirm_approved_suggestions_and_result_reviewed: true,
+    acknowledge_existing_project_copies_unchanged: true,
+  });
+
   await page.setViewportSize({ width: 390, height: 844 });
-  await expectNoHorizontalOverflow(page, `/compliance-watch/checklist-templates/published/${templateVersionId}`);
+  await expectNoHorizontalOverflow(page, `/compliance-watch/checklist-templates/${revisionDraftId}`);
 
   await openProductRoute(page, `/compliance-watch/checklists/${metadataId}`);
   await expect(page.getByText("这份原件暂时不能逐项浏览", { exact: true })).toBeVisible();
@@ -2367,6 +2641,7 @@ test("explicit pilot confirmation creates only a local fail-closed project skele
   let checklistSubmission: Record<string, any> | null = null;
   let checklistExpectedProjectUpdatedAt = "";
   let checklistExecutionSubmission: Record<string, any> | null = null;
+  let checklistRetrospectiveSubmission: Record<string, any> | null = null;
   let currentChecklistDetail: any = null;
   const duplicatePairId = "cwduppair_66666666666666666666";
   const duplicatePairFingerprint = "6".repeat(64);
@@ -2708,6 +2983,7 @@ test("explicit pilot confirmation creates only a local fail-closed project skele
         project_status: "active",
         project_updated_at: createdAt,
         executions: [],
+        retrospective_suggestions: [],
         execution_summary: {
           total_items: checklistItems.length,
           recorded: 0,
@@ -2718,6 +2994,8 @@ test("explicit pilot confirmation creates only a local fail-closed project skele
           not_applicable: 0,
           unrecorded: checklistItems.length,
           open_deviations: 0,
+          retrospective_suggestions: 0,
+          approved_retrospective_suggestions: 0,
         },
         boundary: {
           copy_snapshot_immutable: true,
@@ -2743,15 +3021,21 @@ test("explicit pilot confirmation creates only a local fail-closed project skele
     async (route) => {
       const payload = route.request().postDataJSON() as Record<string, any>;
       checklistExecutionSubmission = payload;
-      const updatedAt = "2026-07-16T10:16:00+08:00";
+      const previous = currentChecklistDetail.executions[0] ?? null;
+      const versionNo = previous ? previous.current_version + 1 : 1;
+      const updatedAt = versionNo === 1
+        ? "2026-07-16T10:16:00+08:00"
+        : "2026-07-16T10:17:00+08:00";
       const version = {
-        execution_version_id: "cwcheckexecv_99999999999999999999",
+        execution_version_id: versionNo === 1
+          ? "cwcheckexecv_99999999999999999999"
+          : "cwcheckexecv_88888888888888888888",
         execution_id: "cwcheckexec_99999999999999999999",
         project_checklist_id: "cwprojcheck_88888888888888888888",
         project_id: projectId,
         source_item_id: checklistItems[0].source_item_id,
         source_position: checklistItems[0].source_position,
-        version_no: 1,
+        version_no: versionNo,
         owner: payload.owner,
         planned_date: payload.planned_date,
         status: payload.status,
@@ -2759,25 +3043,54 @@ test("explicit pilot confirmation creates only a local fail-closed project skele
         deviation_status: payload.deviation_status,
         deviation_summary: payload.deviation_summary,
         evidence_refs: payload.evidence_refs,
-        content_hash: "9".repeat(64),
+        content_hash: String(10 - versionNo).repeat(64),
         changed_by: payload.actor,
         reason: payload.reason,
         created_at: updatedAt,
+      };
+      const secondExecutionVersion = {
+        execution_version_id: "cwcheckexecv_77777777777777777777",
+        execution_id: "cwcheckexec_77777777777777777777",
+        project_checklist_id: "cwprojcheck_88888888888888888888",
+        project_id: projectId,
+        source_item_id: checklistItems[1].source_item_id,
+        source_position: checklistItems[1].source_position,
+        version_no: 1,
+        owner: "EMC reviewer",
+        planned_date: "2026-08-09",
+        status: "completed",
+        execution_note: "The test mode and worst-case rationale were reviewed.",
+        deviation_status: "none",
+        deviation_summary: "",
+        evidence_refs: payload.evidence_refs,
+        content_hash: "7".repeat(64),
+        changed_by: "Project coordinator",
+        reason: "Complete the second item for retrospective switching coverage",
+        created_at: updatedAt,
+      };
+      const secondExecution = {
+        ...secondExecutionVersion,
+        current_version: 1,
+        updated_at: updatedAt,
+        versions: [secondExecutionVersion],
+        version_history_truncated: false,
       };
       currentChecklistDetail = {
         ...currentChecklistDetail,
         project_updated_at: updatedAt,
         executions: [{
           ...version,
-          current_version: 1,
+          current_version: versionNo,
           updated_at: updatedAt,
-          versions: [version],
-        }],
+          versions: [...(previous?.versions ?? []), version],
+          version_history_truncated: false,
+        }, ...(versionNo === 2 ? [secondExecution] : [])],
         execution_summary: {
           ...currentChecklistDetail.execution_summary,
-          recorded: 1,
-          in_progress: 1,
-          unrecorded: checklistItems.length - 1,
+          recorded: versionNo === 2 ? 2 : 1,
+          in_progress: payload.status === "in_progress" ? 1 : 0,
+          completed: payload.status === "completed" ? (versionNo === 2 ? 2 : 1) : 0,
+          unrecorded: versionNo === 2 ? 0 : checklistItems.length - 1,
         },
       };
       currentProjectDetail = {
@@ -2785,6 +3098,62 @@ test("explicit pilot confirmation creates only a local fail-closed project skele
         project: { ...currentProjectDetail.project, updated_at: updatedAt },
       };
       await route.fulfill({ json: currentChecklistDetail });
+    },
+  );
+  await page.route(
+    `**/api/v1/certification-projects/${projectId}/checklists/cwprojcheck_88888888888888888888/retrospective-suggestions`,
+    async (route) => {
+      const payload = route.request().postDataJSON() as Record<string, any>;
+      checklistRetrospectiveSubmission = payload;
+      const execution = currentChecklistDetail.executions[0];
+      const suggestion = {
+        suggestion_id: "cwcheckretro_77777777777777777777",
+        project_id: projectId,
+        project_checklist_id: "cwprojcheck_88888888888888888888",
+        execution_id: execution.execution_id,
+        execution_version_id: payload.execution_version_id,
+        execution_version_no: payload.expected_execution_version,
+        template_id: checklistTemplateId,
+        template_version_id: checklistTemplateVersionId,
+        template_version_no: 1,
+        original_source_item_id: checklistItems[0].source_item_id,
+        original_source_position: checklistItems[0].source_position,
+        original_domain: checklistItems[0].domain,
+        original_module: checklistItems[0].module,
+        original_check_item: checklistItems[0].check_item,
+        suggestion_type: payload.suggestion_type,
+        proposed_domain: payload.proposed_domain,
+        proposed_module: payload.proposed_module,
+        proposed_check_item: payload.proposed_check_item,
+        proposal_note: payload.proposal_note,
+        evidence_refs: payload.evidence_refs,
+        content_hash: "7".repeat(64),
+        created_by: payload.actor,
+        reason: payload.reason,
+        created_at: "2026-07-16T10:18:00+08:00",
+        review_status: "unreviewed",
+        review: null,
+        consumed_draft_id: null,
+        boundary: {
+          execution_snapshot_immutable: true,
+          confirmed_https_evidence_required: true,
+          automatic_template_change: false,
+          automatic_project_copy_update: false,
+          technical_signoff_completed: false,
+          gate_approved: false,
+          upstream_write: false,
+          external_write: false,
+        },
+      };
+      currentChecklistDetail = {
+        ...currentChecklistDetail,
+        retrospective_suggestions: [suggestion],
+        execution_summary: {
+          ...currentChecklistDetail.execution_summary,
+          retrospective_suggestions: 1,
+        },
+      };
+      await route.fulfill({ json: suggestion });
     },
   );
   await page.route(
@@ -4211,6 +4580,54 @@ test("explicit pilot confirmation creates only a local fail-closed project skele
   await expect(retainedChecklistEvidence.getByText("Reviewed for this project item.", { exact: true })).toBeVisible();
   await expect(checklistExecutionForm.getByText(/当前内容未变化/)).toBeVisible();
   await expect(checklistExecutionForm.getByRole("button", { name: "确认保存执行记录" })).toBeDisabled();
+
+  await checklistExecutionForm.getByLabel("执行状态 *").selectOption("completed");
+  await checklistExecutionForm.getByLabel("执行事实或状态说明 *").fill("The sample, controlled material version, and worst-case condition record were reviewed.");
+  await checklistExecutionForm.getByLabel("本次更新原因 *").fill("Complete the item after reviewing the controlled execution evidence");
+  await checklistExecutionForm.getByRole("checkbox", { name: /我已核对本项目固定副本中的具体检查项/ }).check();
+  await checklistExecutionForm.getByRole("checkbox", { name: /我理解本记录不会自动创建风险或 NCR/ }).check();
+  const completedExecutionRequest = page.waitForRequest((item) =>
+    item.method() === "PUT" && item.url().endsWith(`/items/${checklistItems[0].source_item_id}/execution`),
+  );
+  await checklistExecutionForm.getByRole("button", { name: "确认保存执行记录" }).click();
+  const completedExecutionBody = (await completedExecutionRequest).postDataJSON() as Record<string, any>;
+  expect(completedExecutionBody.expected_execution_version).toBe(1);
+  expect(completedExecutionBody.status).toBe("completed");
+  await expect(checklistExecution.locator(".badge").filter({ hasText: /^已完成$/ })).toHaveCount(2);
+  await expect(checklistExecution.getByRole("button", { name: "复盘" })).toHaveCount(2);
+
+  await checklistExecution.getByRole("button", { name: "复盘" }).first().click();
+  const retrospectiveForm = checklistExecution.locator(".project-checklist-retrospective-form");
+  await expect(retrospectiveForm.getByText("请至少修改领域、模块或检查项内容中的一项。", { exact: true })).toBeVisible();
+  await retrospectiveForm.getByLabel("复盘事实与改进理由 *").fill("The project showed that the original wording omitted the worst-case condition record.");
+  await retrospectiveForm.getByLabel("本机提议人 *").fill("Project coordinator");
+  await retrospectiveForm.getByLabel("建立建议原因 *").fill("Return one evidence-backed lesson to the template owner");
+  await checklistExecution.getByRole("button", { name: "复盘" }).nth(1).click();
+  await expect(retrospectiveForm.locator(".project-checklist-execution-form__title strong")).toHaveText(checklistItems[1].check_item);
+  await expect(retrospectiveForm.getByLabel("复盘事实与改进理由 *")).toHaveValue("");
+  await expect(retrospectiveForm.getByLabel("本机提议人 *")).toHaveValue("");
+  await checklistExecution.getByRole("button", { name: "复盘" }).first().click();
+  await retrospectiveForm.getByLabel("复盘事实与改进理由 *").fill("The project showed that the original wording omitted the worst-case condition record.");
+  await retrospectiveForm.getByLabel("本机提议人 *").fill("Project coordinator");
+  await retrospectiveForm.getByLabel("建立建议原因 *").fill("Return one evidence-backed lesson to the template owner");
+  await retrospectiveForm.getByRole("checkbox", { name: /我已核对绑定的执行版本/ }).check();
+  await retrospectiveForm.getByRole("checkbox", { name: /我理解本次只形成待审核建议/ }).check();
+  await expect(retrospectiveForm.getByRole("button", { name: "保存复盘建议" })).toBeDisabled();
+  await retrospectiveForm.getByLabel("修改后的检查项 *").fill("Verify the sample, controlled material version, and worst-case condition record.");
+  await retrospectiveForm.getByRole("checkbox", { name: /我已核对绑定的执行版本/ }).check();
+  await retrospectiveForm.getByRole("checkbox", { name: /我理解本次只形成待审核建议/ }).check();
+  const retrospectiveRequest = page.waitForRequest((item) =>
+    item.method() === "POST" && item.url().endsWith("/retrospective-suggestions"),
+  );
+  await retrospectiveForm.getByRole("button", { name: "保存复盘建议" }).click();
+  const retrospectiveBody = (await retrospectiveRequest).postDataJSON() as Record<string, any>;
+  expect(retrospectiveBody.execution_version_id).toBe("cwcheckexecv_88888888888888888888");
+  expect(retrospectiveBody.expected_execution_version).toBe(2);
+  expect(retrospectiveBody.confirm_execution_and_evidence_reviewed).toBe(true);
+  expect(retrospectiveBody.acknowledge_suggestion_does_not_change_template).toBe(true);
+  expect(checklistRetrospectiveSubmission).toEqual(retrospectiveBody);
+  await expect(retrospectiveForm.getByText("复盘建议已保存，等待模板责任人审核", { exact: true })).toBeVisible();
+  await expect(retrospectiveForm.getByText("待审核", { exact: true })).toBeVisible();
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("button", { name: "评估能力覆盖 Technical signoff 1" }).click();

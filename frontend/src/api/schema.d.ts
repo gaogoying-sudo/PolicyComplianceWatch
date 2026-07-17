@@ -209,6 +209,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/certification-projects/{project_id}/checklists/{project_checklist_id}/retrospective-suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Checklist Retrospective Suggestion */
+        post: operations["create_checklist_retrospective_suggestion_api_v1_certification_projects__project_id__checklists__project_checklist_id__retrospective_suggestions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/checklist-retrospective-suggestions/{suggestion_id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Review Checklist Retrospective Suggestion */
+        post: operations["review_checklist_retrospective_suggestion_api_v1_checklist_retrospective_suggestions__suggestion_id__review_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/certification-projects/{project_id}/evidence-links": {
         parameters: {
             query?: never;
@@ -815,6 +849,40 @@ export interface paths {
         get: operations["checklist_templates_api_v1_checklist_templates_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/checklist-templates/{template_id}/retrospective-suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Checklist Template Retrospective Suggestions */
+        get: operations["checklist_template_retrospective_suggestions_api_v1_checklist_templates__template_id__retrospective_suggestions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/checklist-templates/{template_id}/revision-drafts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Checklist Template Revision Draft */
+        post: operations["create_checklist_template_revision_draft_api_v1_checklist_templates__template_id__revision_drafts_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2274,6 +2342,8 @@ export interface components {
             project_updated_at: string;
             /** Executions */
             executions: components["schemas"]["CertificationProjectChecklistExecutionResponse"][];
+            /** Retrospective Suggestions */
+            retrospective_suggestions: components["schemas"]["ChecklistRetrospectiveSuggestionResponse"][];
             execution_summary: components["schemas"]["CertificationProjectChecklistExecutionSummaryResponse"];
             boundary: components["schemas"]["CertificationProjectChecklistExecutionBoundaryResponse"];
         };
@@ -2314,6 +2384,16 @@ export interface components {
              * @constant
              */
             automatic_gate_approval: false;
+            /**
+             * Retrospective Suggestion Requires Review
+             * @constant
+             */
+            retrospective_suggestion_requires_review: true;
+            /**
+             * Automatic Template Change
+             * @constant
+             */
+            automatic_template_change: false;
             /**
              * Upstream Write
              * @constant
@@ -2398,6 +2478,10 @@ export interface components {
             unrecorded: number;
             /** Open Deviations */
             open_deviations: number;
+            /** Retrospective Suggestions */
+            retrospective_suggestions: number;
+            /** Approved Retrospective Suggestions */
+            approved_retrospective_suggestions: number;
         };
         /** CertificationProjectChecklistExecutionUpsertAction */
         CertificationProjectChecklistExecutionUpsertAction: {
@@ -2507,6 +2591,10 @@ export interface components {
             module: string;
             /** Check Item */
             check_item: string;
+            /** Origin Kind */
+            origin_kind?: ("retrospective_update" | "retrospective_add") | null;
+            /** Origin Suggestion Id */
+            origin_suggestion_id?: string | null;
         };
         /** CertificationProjectChecklistResponse */
         CertificationProjectChecklistResponse: {
@@ -5995,6 +6083,269 @@ export interface components {
             /** Attachment Or Link */
             attachment_or_link: string;
         };
+        /** ChecklistRetrospectiveBoundaryResponse */
+        ChecklistRetrospectiveBoundaryResponse: {
+            /**
+             * Execution Snapshot Immutable
+             * @constant
+             */
+            execution_snapshot_immutable: true;
+            /**
+             * Confirmed Https Evidence Required
+             * @constant
+             */
+            confirmed_https_evidence_required: true;
+            /**
+             * Automatic Template Change
+             * @constant
+             */
+            automatic_template_change: false;
+            /**
+             * Automatic Project Copy Update
+             * @constant
+             */
+            automatic_project_copy_update: false;
+            /**
+             * Technical Signoff Completed
+             * @constant
+             */
+            technical_signoff_completed: false;
+            /**
+             * Gate Approved
+             * @constant
+             */
+            gate_approved: false;
+            /**
+             * Upstream Write
+             * @constant
+             */
+            upstream_write: false;
+            /**
+             * External Write
+             * @constant
+             */
+            external_write: false;
+        };
+        /** ChecklistRetrospectiveListBoundaryResponse */
+        ChecklistRetrospectiveListBoundaryResponse: {
+            /**
+             * Manual Review Required
+             * @constant
+             */
+            manual_review_required: true;
+            /**
+             * Approved Suggestion Is Not Template Change
+             * @constant
+             */
+            approved_suggestion_is_not_template_change: true;
+            /**
+             * Revision Draft Required
+             * @constant
+             */
+            revision_draft_required: true;
+            /**
+             * Published Version Required
+             * @constant
+             */
+            published_version_required: true;
+            /**
+             * Existing Project Copies Immutable
+             * @constant
+             */
+            existing_project_copies_immutable: true;
+            /**
+             * Upstream Write
+             * @constant
+             */
+            upstream_write: false;
+            /**
+             * External Write
+             * @constant
+             */
+            external_write: false;
+        };
+        /** ChecklistRetrospectiveListResponse */
+        ChecklistRetrospectiveListResponse: {
+            /** Items */
+            items: components["schemas"]["ChecklistRetrospectiveSuggestionResponse"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Current Template Version Id */
+            current_template_version_id: string;
+            /** Current Template Version No */
+            current_template_version_no: number;
+            summary: components["schemas"]["ChecklistRetrospectiveListSummaryResponse"];
+            boundary: components["schemas"]["ChecklistRetrospectiveListBoundaryResponse"];
+        };
+        /** ChecklistRetrospectiveListSummaryResponse */
+        ChecklistRetrospectiveListSummaryResponse: {
+            /** Unreviewed */
+            unreviewed: number;
+            /** Approved */
+            approved: number;
+            /** Changes Requested */
+            changes_requested: number;
+            /** Available For Revision */
+            available_for_revision: number;
+        };
+        /** ChecklistRetrospectiveReviewAction */
+        ChecklistRetrospectiveReviewAction: {
+            /** Suggestion Content Hash */
+            suggestion_content_hash: string;
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "approved" | "changes_requested";
+            /** Reviewer */
+            reviewer: string;
+            /** Reviewer Role */
+            reviewer_role: string;
+            /** Reason */
+            reason: string;
+            /**
+             * Confirm Suggestion And Evidence Reviewed
+             * @constant
+             */
+            confirm_suggestion_and_evidence_reviewed: true;
+            /**
+             * Acknowledge Review Does Not Publish Template
+             * @constant
+             */
+            acknowledge_review_does_not_publish_template: true;
+        };
+        /** ChecklistRetrospectiveReviewResponse */
+        ChecklistRetrospectiveReviewResponse: {
+            /** Review Id */
+            review_id: string;
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "approved" | "changes_requested";
+            /** Reviewer */
+            reviewer: string;
+            /** Reviewer Role */
+            reviewer_role: string;
+            /** Reason */
+            reason: string;
+            /** Created At */
+            created_at: string;
+        };
+        /** ChecklistRetrospectiveSuggestionCreateAction */
+        ChecklistRetrospectiveSuggestionCreateAction: {
+            /** Execution Version Id */
+            execution_version_id: string;
+            /** Expected Execution Version */
+            expected_execution_version: number;
+            /**
+             * Suggestion Type
+             * @enum {string}
+             */
+            suggestion_type: "update_item" | "remove_item" | "add_item";
+            /**
+             * Proposed Domain
+             * @default
+             */
+            proposed_domain: string;
+            /**
+             * Proposed Module
+             * @default
+             */
+            proposed_module: string;
+            /**
+             * Proposed Check Item
+             * @default
+             */
+            proposed_check_item: string;
+            /** Proposal Note */
+            proposal_note: string;
+            /** Evidence Refs */
+            evidence_refs: components["schemas"]["CertificationControlEvidenceRefInput"][];
+            /** Expected Project Updated At */
+            expected_project_updated_at: string;
+            /** Actor */
+            actor: string;
+            /** Reason */
+            reason: string;
+            /**
+             * Confirm Execution And Evidence Reviewed
+             * @constant
+             */
+            confirm_execution_and_evidence_reviewed: true;
+            /**
+             * Acknowledge Suggestion Does Not Change Template
+             * @constant
+             */
+            acknowledge_suggestion_does_not_change_template: true;
+        };
+        /** ChecklistRetrospectiveSuggestionResponse */
+        ChecklistRetrospectiveSuggestionResponse: {
+            /** Suggestion Id */
+            suggestion_id: string;
+            /** Project Id */
+            project_id: string;
+            /** Project Checklist Id */
+            project_checklist_id: string;
+            /** Execution Id */
+            execution_id: string;
+            /** Execution Version Id */
+            execution_version_id: string;
+            /** Execution Version No */
+            execution_version_no: number;
+            /** Template Id */
+            template_id: string;
+            /** Template Version Id */
+            template_version_id: string;
+            /** Template Version No */
+            template_version_no: number;
+            /** Original Source Item Id */
+            original_source_item_id: string;
+            /** Original Source Position */
+            original_source_position: number;
+            /** Original Domain */
+            original_domain: string;
+            /** Original Module */
+            original_module: string;
+            /** Original Check Item */
+            original_check_item: string;
+            /**
+             * Suggestion Type
+             * @enum {string}
+             */
+            suggestion_type: "update_item" | "remove_item" | "add_item";
+            /** Proposed Domain */
+            proposed_domain: string;
+            /** Proposed Module */
+            proposed_module: string;
+            /** Proposed Check Item */
+            proposed_check_item: string;
+            /** Proposal Note */
+            proposal_note: string;
+            /** Evidence Refs */
+            evidence_refs: components["schemas"]["CertificationEvidenceSnapshotResponse"][];
+            /** Content Hash */
+            content_hash: string;
+            /** Created By */
+            created_by: string;
+            /** Reason */
+            reason: string;
+            /** Created At */
+            created_at: string;
+            /**
+             * Review Status
+             * @enum {string}
+             */
+            review_status: "unreviewed" | "approved" | "changes_requested";
+            review?: components["schemas"]["ChecklistRetrospectiveReviewResponse"] | null;
+            /** Consumed Draft Id */
+            consumed_draft_id?: string | null;
+            boundary: components["schemas"]["ChecklistRetrospectiveBoundaryResponse"];
+        };
         /** ChecklistTemplateBoundaryResponse */
         ChecklistTemplateBoundaryResponse: {
             /**
@@ -6086,6 +6437,18 @@ export interface components {
             approved: boolean;
             /** Template Version Fixed */
             template_version_fixed: boolean;
+            /** Retrospective Revision */
+            retrospective_revision: boolean;
+            /**
+             * Automatic Template Change
+             * @constant
+             */
+            automatic_template_change: false;
+            /**
+             * Existing Project Copies Unchanged
+             * @constant
+             */
+            existing_project_copies_unchanged: true;
             /**
              * Project Copy Created
              * @constant
@@ -6191,6 +6554,8 @@ export interface components {
             draft: components["schemas"]["ChecklistTemplateDraftSummaryResponse"];
             /** Items */
             items: components["schemas"]["ChecklistTemplateDraftItemResponse"][];
+            /** Applied Suggestion Ids */
+            applied_suggestion_ids: string[];
             review_state: components["schemas"]["ChecklistTemplateDraftReviewStateResponse"];
             review?: components["schemas"]["ChecklistTemplateReviewDecisionResponse"] | null;
             publication?: components["schemas"]["ChecklistTemplateSummaryResponse"] | null;
@@ -6208,6 +6573,10 @@ export interface components {
             module: string;
             /** Check Item */
             check_item: string;
+            /** Origin Kind */
+            origin_kind?: ("retrospective_update" | "retrospective_add") | null;
+            /** Origin Suggestion Id */
+            origin_suggestion_id?: string | null;
         };
         /** ChecklistTemplateDraftListResponse */
         ChecklistTemplateDraftListResponse: {
@@ -6241,6 +6610,21 @@ export interface components {
             source_asset_id: string;
             /** Source Asset Title */
             source_asset_title: string;
+            /**
+             * Draft Kind
+             * @enum {string}
+             */
+            draft_kind: "source_selection" | "retrospective_revision";
+            /** Revision Of Template Id */
+            revision_of_template_id?: string | null;
+            /** Base Template Version Id */
+            base_template_version_id?: string | null;
+            /** Base Template Version No */
+            base_template_version_no?: number | null;
+            /** Base Template Content Hash */
+            base_template_content_hash?: string | null;
+            /** Applied Suggestion Count */
+            applied_suggestion_count: number;
             /** Title */
             title: string;
             /** Purpose */
@@ -6345,6 +6729,27 @@ export interface components {
             published_template_id?: string | null;
             /** Created At */
             created_at: string;
+        };
+        /** ChecklistTemplateRevisionDraftCreateAction */
+        ChecklistTemplateRevisionDraftCreateAction: {
+            /** Base Template Version Id */
+            base_template_version_id: string;
+            /** Approved Suggestion Ids */
+            approved_suggestion_ids: string[];
+            /** Actor */
+            actor: string;
+            /** Reason */
+            reason: string;
+            /**
+             * Confirm Approved Suggestions And Result Reviewed
+             * @constant
+             */
+            confirm_approved_suggestions_and_result_reviewed: true;
+            /**
+             * Acknowledge Existing Project Copies Unchanged
+             * @constant
+             */
+            acknowledge_existing_project_copies_unchanged: true;
         };
         /** ChecklistTemplateSummaryResponse */
         ChecklistTemplateSummaryResponse: {
@@ -8842,6 +9247,77 @@ export interface operations {
             };
         };
     };
+    create_checklist_retrospective_suggestion_api_v1_certification_projects__project_id__checklists__project_checklist_id__retrospective_suggestions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                project_checklist_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChecklistRetrospectiveSuggestionCreateAction"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecklistRetrospectiveSuggestionResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    review_checklist_retrospective_suggestion_api_v1_checklist_retrospective_suggestions__suggestion_id__review_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                suggestion_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChecklistRetrospectiveReviewAction"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecklistRetrospectiveSuggestionResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     link_certification_project_evidence_api_v1_certification_projects__project_id__evidence_links_post: {
         parameters: {
             query?: never;
@@ -10068,6 +10544,75 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ChecklistTemplateListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    checklist_template_retrospective_suggestions_api_v1_checklist_templates__template_id__retrospective_suggestions_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecklistRetrospectiveListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_checklist_template_revision_draft_api_v1_checklist_templates__template_id__revision_drafts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChecklistTemplateRevisionDraftCreateAction"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecklistTemplateDraftDetailResponse"];
                 };
             };
             /** @description Validation Error */

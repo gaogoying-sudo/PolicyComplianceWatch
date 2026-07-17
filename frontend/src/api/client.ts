@@ -60,6 +60,10 @@ export type ChecklistTemplateListResponse =
   paths["/api/v1/checklist-templates"]["get"]["responses"]["200"]["content"]["application/json"];
 export type ChecklistTemplateDetailResponse =
   paths["/api/v1/checklist-template-versions/{template_version_id}"]["get"]["responses"]["200"]["content"]["application/json"];
+export type ChecklistRetrospectiveSuggestionResponse =
+  paths["/api/v1/checklist-retrospective-suggestions/{suggestion_id}/review"]["post"]["responses"]["200"]["content"]["application/json"];
+export type ChecklistRetrospectiveListResponse =
+  paths["/api/v1/checklist-templates/{template_id}/retrospective-suggestions"]["get"]["responses"]["200"]["content"]["application/json"];
 export type NormativeDocumentListResponse =
   paths["/api/v1/normative-documents"]["get"]["responses"]["200"]["content"]["application/json"];
 export type NormativeDocumentDetailResponse =
@@ -94,6 +98,8 @@ export type CertificationProjectRecordEvidenceReviewBody = components["schemas"]
 export type CertificationProjectRecordDuplicateResolutionBody = components["schemas"]["CertificationProjectRecordDuplicateResolutionAction"];
 export type CertificationProjectChecklistCreateBody = components["schemas"]["CertificationProjectChecklistCreateAction"];
 export type CertificationProjectChecklistExecutionUpsertBody = components["schemas"]["CertificationProjectChecklistExecutionUpsertAction"];
+export type ChecklistRetrospectiveSuggestionCreateBody = components["schemas"]["ChecklistRetrospectiveSuggestionCreateAction"];
+export type ChecklistRetrospectiveReviewBody = components["schemas"]["ChecklistRetrospectiveReviewAction"];
 export type CertificationProjectConfigurationBaselineCreateBody = components["schemas"]["CertificationProjectConfigurationBaselineCreateAction"];
 export type CertificationProjectConfigurationBaselineUpdateBody = components["schemas"]["CertificationProjectConfigurationBaselineUpdateAction"];
 export type CertificationProjectConfigurationBaselineTechnicalReviewBody = components["schemas"]["CertificationProjectConfigurationBaselineTechnicalReviewAction"];
@@ -123,6 +129,7 @@ export type BackupRetentionPolicyBody = components["schemas"]["BackupRetentionPo
 export type WeeklyDigestPreviewBody = components["schemas"]["WeeklyDigestPreviewAction"];
 export type ChecklistTemplateDraftCreateBody = components["schemas"]["ChecklistTemplateDraftCreateAction"];
 export type ChecklistTemplateReviewBody = components["schemas"]["ChecklistTemplateReviewAction"];
+export type ChecklistTemplateRevisionDraftCreateBody = components["schemas"]["ChecklistTemplateRevisionDraftCreateAction"];
 
 const ErrorShape = z.object({ detail: z.unknown().optional() }).passthrough();
 
@@ -209,6 +216,15 @@ export const api = {
     request<CertificationProjectChecklistDetailResponse>(
       `/api/v1/certification-projects/${encodeURIComponent(id)}/checklists/${encodeURIComponent(projectChecklistId)}/items/${encodeURIComponent(sourceItemId)}/execution`,
       { method: "PUT", body: JSON.stringify(body) },
+    ),
+  createChecklistRetrospectiveSuggestion: (
+    id: string,
+    projectChecklistId: string,
+    body: ChecklistRetrospectiveSuggestionCreateBody,
+  ) =>
+    request<ChecklistRetrospectiveSuggestionResponse>(
+      `/api/v1/certification-projects/${encodeURIComponent(id)}/checklists/${encodeURIComponent(projectChecklistId)}/retrospective-suggestions`,
+      { method: "POST", body: JSON.stringify(body) },
     ),
   createCertificationProjectWorkItem: (
     id: string,
@@ -457,6 +473,26 @@ export const api = {
   checklistTemplates: (limit = 50, offset = 0) =>
     request<ChecklistTemplateListResponse>(
       `/api/v1/checklist-templates?limit=${limit}&offset=${offset}`,
+    ),
+  checklistTemplateRetrospectives: (templateId: string) =>
+    request<ChecklistRetrospectiveListResponse>(
+      `/api/v1/checklist-templates/${encodeURIComponent(templateId)}/retrospective-suggestions`,
+    ),
+  reviewChecklistRetrospectiveSuggestion: (
+    suggestionId: string,
+    body: ChecklistRetrospectiveReviewBody,
+  ) =>
+    request<ChecklistRetrospectiveSuggestionResponse>(
+      `/api/v1/checklist-retrospective-suggestions/${encodeURIComponent(suggestionId)}/review`,
+      { method: "POST", body: JSON.stringify(body) },
+    ),
+  createChecklistTemplateRevisionDraft: (
+    templateId: string,
+    body: ChecklistTemplateRevisionDraftCreateBody,
+  ) =>
+    request<ChecklistTemplateDraftDetailResponse>(
+      `/api/v1/checklist-templates/${encodeURIComponent(templateId)}/revision-drafts`,
+      { method: "POST", body: JSON.stringify(body) },
     ),
   checklistTemplateVersion: (id: string) =>
     request<ChecklistTemplateDetailResponse>(

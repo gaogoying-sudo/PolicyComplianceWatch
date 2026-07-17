@@ -3,6 +3,7 @@ import {
   CheckCircle2,
   CircleDashed,
   ClipboardPenLine,
+  Lightbulb,
   PencilLine,
   ShieldCheck,
 } from "lucide-react";
@@ -11,6 +12,7 @@ import {
   api,
   type CertificationProjectChecklistDetailResponse,
   type CertificationProjectChecklistExecutionUpsertBody,
+  type ChecklistRetrospectiveSuggestionCreateBody,
 } from "../../api/client";
 import {
   EmptyState,
@@ -32,6 +34,13 @@ type ChecklistItem = CertificationProjectChecklistDetailResponse["project_checkl
 type Execution = CertificationProjectChecklistDetailResponse["executions"][number];
 type ExecutionStatus = CertificationProjectChecklistExecutionUpsertBody["status"];
 type DeviationStatus = CertificationProjectChecklistExecutionUpsertBody["deviation_status"];
+type RetrospectiveSuggestion = CertificationProjectChecklistDetailResponse["retrospective_suggestions"][number];
+
+const suggestionTypeLabels: Record<ChecklistRetrospectiveSuggestionCreateBody["suggestion_type"], string> = {
+  update_item: "修改现有检查项",
+  remove_item: "删除现有检查项",
+  add_item: "新增关联检查项",
+};
 
 const statusLabels: Record<ExecutionStatus, string> = {
   not_started: "未开始",
@@ -54,6 +63,160 @@ function tone(status: ExecutionStatus) {
   return "neutral";
 }
 
+function ChecklistRetrospectiveSuggestionForm({
+  projectId,
+  projectChecklistId,
+  projectUpdatedAt,
+  item,
+  execution,
+  existing,
+  onSaved,
+  onClose,
+}: {
+  projectId: string;
+  projectChecklistId: string;
+  projectUpdatedAt: string;
+  item: ChecklistItem;
+  execution: Execution;
+  existing: RetrospectiveSuggestion[];
+  onSaved: () => Promise<void>;
+  onClose: () => void;
+}) {
+  const [suggestionType, setSuggestionType] = useState<ChecklistRetrospectiveSuggestionCreateBody["suggestion_type"]>("update_item");
+  const [proposedDomain, setProposedDomain] = useState(item.domain);
+  const [proposedModule, setProposedModule] = useState(item.module);
+  const [proposedCheckItem, setProposedCheckItem] = useState(item.check_item);
+  const [proposalNote, setProposalNote] = useState("");
+  const retainedEvidence = useMemo(
+    () => retainedControlEvidence(execution.evidence_refs),
+    [execution.evidence_refs],
+  );
+  const [evidenceDraft, setEvidenceDraft] = useState(emptyControlEvidenceDraft);
+  const [actor, setActor] = useState("");
+  const [reason, setReason] = useState("");
+  const [reviewed, setReviewed] = useState(false);
+  const [boundaryAcknowledged, setBoundaryAcknowledged] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  const [saved, setSaved] = useState(false);
+
+  function resetConfirmations() {
+    setReviewed(false);
+    setBoundaryAcknowledged(false);
+    setSaved(false);
+    setError(null);
+  }
+
+  function changeSuggestionType(next: ChecklistRetrospectiveSuggestionCreateBody["suggestion_type"]) {
+    setSuggestionType(next);
+    if (next === "update_item") {
+      setProposedDomain(item.domain);
+      setProposedModule(item.module);
+      setProposedCheckItem(item.check_item);
+    } else {
+      setProposedDomain("");
+      setProposedModule("");
+      setProposedCheckItem("");
+    }
+    resetConfirmations();
+  }
+
+  const hasConfirmedEvidence = retainedEvidence.some((entry) => entry.evidence_status === "confirmed") || (
+    evidenceDraft.evidence_status === "confirmed" &&
+    Boolean(evidenceDraft.source_url.trim()) &&
+    evidenceDraft.label.trim().length >= 2
+  );
+  const substantiveUpdate = [
+    [proposedDomain.trim(), item.domain.trim()],
+    [proposedModule.trim(), item.module.trim()],
+    [proposedCheckItem.trim(), item.check_item.trim()],
+  ].some(([proposedValue, originalValue]) => proposedValue !== originalValue);
+  const proposalReady = suggestionType === "remove_item" || (
+    proposedCheckItem.trim().length >= 4
+    && (suggestionType === "add_item" || substantiveUpdate)
+  );
+  const ready = proposalReady && proposalNote.trim().length >= 8 && hasConfirmedEvidence && actor.trim().length >= 2 && reason.trim().length >= 4 && reviewed && boundaryAcknowledged;
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!ready || pending) return;
+    setPending(true);
+    setError(null);
+    setSaved(false);
+    try {
+      const evidenceRefs = buildControlEvidencePayload(retainedEvidence, evidenceDraft);
+      await api.createChecklistRetrospectiveSuggestion(projectId, projectChecklistId, {
+        execution_version_id: execution.versions.at(-1)!.execution_version_id,
+        expected_execution_version: execution.current_version,
+        suggestion_type: suggestionType,
+        proposed_domain: suggestionType === "remove_item" ? "" : proposedDomain.trim(),
+        proposed_module: suggestionType === "remove_item" ? "" : proposedModule.trim(),
+        proposed_check_item: suggestionType === "remove_item" ? "" : proposedCheckItem.trim(),
+        proposal_note: proposalNote.trim(),
+        evidence_refs: evidenceRefs,
+        expected_project_updated_at: projectUpdatedAt,
+        actor: actor.trim(),
+        reason: reason.trim(),
+        confirm_execution_and_evidence_reviewed: true,
+        acknowledge_suggestion_does_not_change_template: true,
+      });
+      setEvidenceDraft(emptyControlEvidenceDraft());
+      setReviewed(false);
+      setBoundaryAcknowledged(false);
+      setSaved(true);
+      await onSaved();
+    } catch (caught) {
+      setError(caught);
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <form className="project-checklist-retrospective-form" onSubmit={submit}>
+      <div className="project-checklist-execution-form__title">
+        <Lightbulb size={19} />
+        <div><small>项目执行复盘 · 第 {item.source_position} 项</small><strong>{item.check_item}</strong></div>
+        <button type="button" onClick={onClose}>关闭</button>
+      </div>
+      <div className="project-checklist-execution__boundary">
+        <ShieldCheck size={17} />
+        <span>建议绑定当前执行版本并单独审核；批准建议仍不会修改模板，必须再生成修订草稿并发布新版本。</span>
+      </div>
+      {existing.length ? (
+        <div className="project-checklist-retrospective-form__history">
+          {existing.map((suggestion) => (
+            <span key={suggestion.suggestion_id}>
+              <strong>{suggestionTypeLabels[suggestion.suggestion_type]}</strong>
+              <small>{suggestion.review_status === "approved" ? "已批准待修订" : suggestion.review_status === "changes_requested" ? "要求修改" : "待审核"}</small>
+            </span>
+          ))}
+        </div>
+      ) : null}
+      <div className="form-grid form-grid--three">
+        <label className="form-field"><span>建议动作 *</span><select value={suggestionType} onChange={(event) => changeSuggestionType(event.target.value as ChecklistRetrospectiveSuggestionCreateBody["suggestion_type"])}>{Object.entries(suggestionTypeLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+        <label className="form-field"><span>建议领域</span><input disabled={suggestionType === "remove_item"} maxLength={500} value={proposedDomain} onChange={(event) => { setProposedDomain(event.target.value); resetConfirmations(); }} /></label>
+        <label className="form-field"><span>建议模块</span><input disabled={suggestionType === "remove_item"} maxLength={500} value={proposedModule} onChange={(event) => { setProposedModule(event.target.value); resetConfirmations(); }} /></label>
+      </div>
+      {suggestionType !== "remove_item" ? <label className="form-field"><span>{suggestionType === "add_item" ? "新增检查项" : "修改后的检查项"} *</span><textarea minLength={4} maxLength={500} value={proposedCheckItem} onChange={(event) => { setProposedCheckItem(event.target.value); resetConfirmations(); }} /></label> : null}
+      {suggestionType === "update_item" && !substantiveUpdate ? <p className="form-hint">请至少修改领域、模块或检查项内容中的一项。</p> : null}
+      <label className="form-field"><span>复盘事实与改进理由 *</span><textarea minLength={8} maxLength={3000} value={proposalNote} onChange={(event) => { setProposalNote(event.target.value); resetConfirmations(); }} placeholder="说明在这个项目里观察到什么，以及为什么建议调整模板。" /></label>
+      <ControlEvidenceFields value={evidenceDraft} retained={retainedEvidence} title="复用或补充复盘证据" onChange={(next) => { setEvidenceDraft(next); resetConfirmations(); }} />
+      <div className="form-grid form-grid--two">
+        <label className="form-field"><span>本机提议人 *</span><input minLength={2} maxLength={120} value={actor} onChange={(event) => { setActor(event.target.value); resetConfirmations(); }} /><LocalActorHelp /></label>
+        <label className="form-field"><span>建立建议原因 *</span><input minLength={4} maxLength={1000} value={reason} onChange={(event) => { setReason(event.target.value); resetConfirmations(); }} /></label>
+      </div>
+      <div className="project-control-confirm">
+        <label><input type="checkbox" checked={reviewed} onChange={(event) => setReviewed(event.target.checked)} /><span>我已核对绑定的执行版本、原检查项、复盘事实和 confirmed HTTPS 证据。</span></label>
+        <label><input type="checkbox" checked={boundaryAcknowledged} onChange={(event) => setBoundaryAcknowledged(event.target.checked)} /><span>我理解本次只形成待审核建议，不会修改模板、既有项目副本、签字或 Gate。</span></label>
+      </div>
+      {saved ? <MutationReceipt>复盘建议已保存，等待模板责任人审核</MutationReceipt> : null}
+      {error ? <ErrorState error={error} message="复盘建议未保存。请刷新后重新核对执行版本、模板版本、证据和确认内容。" /> : null}
+      <footer><span>每条建议保留独立审核和应用链，不能覆盖。</span><button className="button button--primary" type="submit" disabled={!ready || pending}>{pending ? "正在保存…" : "保存复盘建议"}</button></footer>
+    </form>
+  );
+}
+
 export function ProjectChecklistExecution({
   projectId,
   projectChecklistId,
@@ -73,6 +236,7 @@ export function ProjectChecklistExecution({
     enabled,
   );
   const [selectedItemId, setSelectedItemId] = useState("");
+  const [retrospectiveItemId, setRetrospectiveItemId] = useState("");
   const [owner, setOwner] = useState("");
   const [plannedDate, setPlannedDate] = useState("");
   const [status, setStatus] = useState<ExecutionStatus>("not_started");
@@ -104,6 +268,18 @@ export function ProjectChecklistExecution({
     () => retainedControlEvidence(selectedExecution?.evidence_refs ?? []),
     [selectedExecution?.evidence_refs],
   );
+  const retrospectiveItem = data?.project_checklist.items.find(
+    (item) => item.source_item_id === retrospectiveItemId,
+  ) ?? null;
+  const retrospectiveExecution = retrospectiveItemId
+    ? executionByItem.get(retrospectiveItemId) ?? null
+    : null;
+  const retrospectiveSuggestions = useMemo(
+    () => (data?.retrospective_suggestions ?? []).filter(
+      (suggestion) => suggestion.original_source_item_id === retrospectiveItemId,
+    ),
+    [data?.retrospective_suggestions, retrospectiveItemId],
+  );
 
   function clearConfirmations() {
     setScopeConfirmed(false);
@@ -115,6 +291,7 @@ export function ProjectChecklistExecution({
   function editItem(item: ChecklistItem) {
     const execution = executionByItem.get(item.source_item_id);
     setSelectedItemId(item.source_item_id);
+    setRetrospectiveItemId("");
     setOwner(execution?.owner ?? "");
     setPlannedDate(execution?.planned_date ?? "");
     setStatus(execution?.status ?? "not_started");
@@ -129,6 +306,7 @@ export function ProjectChecklistExecution({
 
   useEffect(() => {
     setSelectedItemId("");
+    setRetrospectiveItemId("");
     setSaved(false);
     setError(null);
   }, [projectChecklistId]);
@@ -139,6 +317,7 @@ export function ProjectChecklistExecution({
       return;
     }
     setSelectedItemId("");
+    setRetrospectiveItemId("");
     setScopeConfirmed(false);
     setBoundaryAcknowledged(false);
     setSaved(false);
@@ -269,14 +448,17 @@ export function ProjectChecklistExecution({
               <span className={`badge badge--${execution ? tone(execution.status) : "neutral"}`}>
                 {execution ? statusLabels[execution.status] : "未记录"}
               </span>
-              <button
-                type="button"
-                className="project-manage-button"
-                disabled={data.project_status !== "active" || terminal}
-                onClick={() => editItem(item)}
-              >
-                <PencilLine size={14} />{execution ? "更新" : "记录"}
-              </button>
+              <div className="project-checklist-execution__actions">
+                <button
+                  type="button"
+                  className="project-manage-button"
+                  disabled={data.project_status !== "active" || terminal}
+                  onClick={() => editItem(item)}
+                >
+                  <PencilLine size={14} />{execution ? "更新" : "记录"}
+                </button>
+                {terminal ? <button type="button" className="project-manage-button" disabled={data.project_status !== "active"} onClick={() => { setSelectedItemId(""); setRetrospectiveItemId(item.source_item_id); }}><Lightbulb size={14} />复盘{data.retrospective_suggestions.some((suggestion) => suggestion.original_source_item_id === item.source_item_id) ? ` · ${data.retrospective_suggestions.filter((suggestion) => suggestion.original_source_item_id === item.source_item_id).length}` : ""}</button> : null}
+              </div>
             </article>
           );
         })}
@@ -358,6 +540,23 @@ export function ProjectChecklistExecution({
             <button className="button button--primary" type="submit" disabled={!ready || pending}>{pending ? "正在保存…" : "确认保存执行记录"}</button>
           </footer>
         </form>
+      ) : null}
+
+      {retrospectiveItem && retrospectiveExecution ? (
+        <ChecklistRetrospectiveSuggestionForm
+          key={retrospectiveItem.source_item_id}
+          projectId={projectId}
+          projectChecklistId={projectChecklistId}
+          projectUpdatedAt={projectUpdatedAt}
+          item={retrospectiveItem}
+          execution={retrospectiveExecution}
+          existing={retrospectiveSuggestions}
+          onSaved={async () => {
+            const updated = await api.certificationProjectChecklist(projectId, projectChecklistId);
+            resource.replace(updated);
+          }}
+          onClose={() => setRetrospectiveItemId("")}
+        />
       ) : null}
 
       <div className="project-checklist-execution__legend">

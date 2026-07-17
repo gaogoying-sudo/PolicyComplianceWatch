@@ -552,6 +552,11 @@ PROJECT_CHECKLIST_EXECUTION_TRANSITIONS = {
     "completed": {"completed"},
     "not_applicable": {"not_applicable"},
 }
+CHECKLIST_RETROSPECTIVE_SUGGESTION_TYPES = {
+    "update_item",
+    "remove_item",
+    "add_item",
+}
 
 PROJECT_NONCONFORMITY_ORIGINS = {
     "internal_test",
@@ -5410,11 +5415,20 @@ class ComplianceWatchService:
             for status in PROJECT_CHECKLIST_EXECUTION_STATUSES
         }
         recorded = len(executions)
+        retrospective_suggestions = [
+            self._checklist_retrospective_suggestion_summary(row)
+            for row in self._checklist_retrospective_suggestion_rows(
+                project_id=project_id,
+                project_checklist_id=project_checklist_id,
+                limit=100,
+            )
+        ]
         return {
             "project_checklist": project_checklist,
             "project_status": project_row["status"],
             "project_updated_at": project_row["updated_at"],
             "executions": executions,
+            "retrospective_suggestions": retrospective_suggestions,
             "execution_summary": {
                 "total_items": project_checklist["item_count"],
                 "recorded": recorded,
@@ -5427,6 +5441,11 @@ class ComplianceWatchService:
                 "open_deviations": sum(
                     item["deviation_status"] == "open" for item in executions
                 ),
+                "retrospective_suggestions": len(retrospective_suggestions),
+                "approved_retrospective_suggestions": sum(
+                    item["review_status"] == "approved"
+                    for item in retrospective_suggestions
+                ),
             },
             "boundary": {
                 "copy_snapshot_immutable": True,
@@ -5436,6 +5455,8 @@ class ComplianceWatchService:
                 "automatic_nonconformity_creation": False,
                 "automatic_signoff_completion": False,
                 "automatic_gate_approval": False,
+                "retrospective_suggestion_requires_review": True,
+                "automatic_template_change": False,
                 "upstream_write": False,
                 "external_write": False,
             },
@@ -5701,6 +5722,550 @@ class ComplianceWatchService:
         return self.certification_project_checklist_detail(
             project_id, project_checklist_id
         )
+
+    @staticmethod
+    def _checklist_retrospective_suggestion_summary(
+        row: dict[str, Any],
+    ) -> dict[str, Any]:
+        review = None
+        if row.get("review_id"):
+            review = {
+                "review_id": row["review_id"],
+                "decision": row["review_decision"],
+                "reviewer": row["reviewer"],
+                "reviewer_role": row["reviewer_role"],
+                "reason": row["review_reason"],
+                "created_at": row["review_created_at"],
+            }
+        return {
+            "suggestion_id": row["suggestion_id"],
+            "project_id": row["project_id"],
+            "project_checklist_id": row["project_checklist_id"],
+            "execution_id": row["execution_id"],
+            "execution_version_id": row["execution_version_id"],
+            "execution_version_no": int(row["execution_version_no"]),
+            "template_id": row["template_id"],
+            "template_version_id": row["template_version_id"],
+            "template_version_no": int(row["template_version_no"]),
+            "original_source_item_id": row["original_source_item_id"],
+            "original_source_position": int(row["original_source_position"]),
+            "original_domain": row["original_domain"],
+            "original_module": row["original_module"],
+            "original_check_item": row["original_check_item"],
+            "suggestion_type": row["suggestion_type"],
+            "proposed_domain": row["proposed_domain"],
+            "proposed_module": row["proposed_module"],
+            "proposed_check_item": row["proposed_check_item"],
+            "proposal_note": row["proposal_note"],
+            "evidence_refs": json_load(row["evidence_refs_json"], []),
+            "content_hash": row["content_hash"],
+            "created_by": row["created_by"],
+            "reason": row["reason"],
+            "created_at": row["created_at"],
+            "review_status": row.get("review_decision") or "unreviewed",
+            "review": review,
+            "consumed_draft_id": row.get("consumed_draft_id"),
+            "boundary": {
+                "execution_snapshot_immutable": True,
+                "confirmed_https_evidence_required": True,
+                "automatic_template_change": False,
+                "automatic_project_copy_update": False,
+                "technical_signoff_completed": False,
+                "gate_approved": False,
+                "upstream_write": False,
+                "external_write": False,
+            },
+        }
+
+    def _checklist_retrospective_suggestion_rows(
+        self,
+        *,
+        suggestion_id: str | None = None,
+        template_id: str | None = None,
+        project_id: str | None = None,
+        project_checklist_id: str | None = None,
+        limit: int = 100,
+        offset: int = 0,
+    ) -> list[dict[str, Any]]:
+        conditions: list[str] = []
+        parameters: list[Any] = []
+        for column, value in (
+            ("suggestion.suggestion_id", suggestion_id),
+            ("suggestion.template_id", template_id),
+            ("suggestion.project_id", project_id),
+            ("suggestion.project_checklist_id", project_checklist_id),
+        ):
+            if value is not None:
+                conditions.append(f"{column}=?")
+                parameters.append(value)
+        where = " AND ".join(conditions) if conditions else "1=1"
+        parameters.extend((limit, offset))
+        return self.database.query(
+            f"""
+            SELECT suggestion.*,
+                   review.review_id,
+                   review.decision AS review_decision,
+                   review.reviewer,
+                   review.reviewer_role,
+                   review.reason AS review_reason,
+                   review.created_at AS review_created_at,
+                   (
+                       SELECT draft.draft_id
+                       FROM checklist_template_drafts draft,
+                            json_each(draft.applied_suggestion_ids_json) applied
+                       WHERE draft.draft_kind='retrospective_revision'
+                         AND applied.value=suggestion.suggestion_id
+                       ORDER BY draft.created_at,draft.draft_id
+                       LIMIT 1
+                   ) AS consumed_draft_id
+            FROM checklist_template_retrospective_suggestions suggestion
+            LEFT JOIN checklist_template_retrospective_reviews review
+              ON review.suggestion_id=suggestion.suggestion_id
+            WHERE {where}
+            ORDER BY suggestion.created_at,suggestion.suggestion_id
+            LIMIT ? OFFSET ?
+            """,
+            tuple(parameters),
+        )
+
+    def checklist_retrospective_suggestion(self, suggestion_id: str) -> dict[str, Any]:
+        rows = self._checklist_retrospective_suggestion_rows(
+            suggestion_id=suggestion_id,
+            limit=1,
+        )
+        if not rows:
+            raise KeyError("checklist_retrospective_suggestion_not_found")
+        return self._checklist_retrospective_suggestion_summary(rows[0])
+
+    def checklist_template_retrospective_suggestions(
+        self,
+        template_id: str,
+        *,
+        limit: int = 100,
+        offset: int = 0,
+    ) -> dict[str, Any]:
+        if not re.fullmatch(r"cwchecktpl_[0-9a-f]{20}", template_id):
+            raise KeyError("checklist_template_not_found")
+        current_template = self._checklist_template_current_row(template_id)
+        if not current_template:
+            raise KeyError("checklist_template_not_found")
+        total = int(
+            self.database.scalar(
+                """
+                SELECT COUNT(*)
+                FROM checklist_template_retrospective_suggestions
+                WHERE template_id=?
+                """,
+                (template_id,),
+            )
+            or 0
+        )
+        items = [
+            self._checklist_retrospective_suggestion_summary(row)
+            for row in self._checklist_retrospective_suggestion_rows(
+                template_id=template_id,
+                limit=limit,
+                offset=offset,
+            )
+        ]
+        return {
+            "items": items,
+            "total": total,
+            "limit": limit,
+            "offset": offset,
+            "current_template_version_id": current_template["template_version_id"],
+            "current_template_version_no": int(current_template["version_no"]),
+            "summary": {
+                "unreviewed": sum(item["review_status"] == "unreviewed" for item in items),
+                "approved": sum(item["review_status"] == "approved" for item in items),
+                "changes_requested": sum(
+                    item["review_status"] == "changes_requested" for item in items
+                ),
+                "available_for_revision": sum(
+                    item["review_status"] == "approved"
+                    and item["consumed_draft_id"] is None
+                    and item["template_version_id"]
+                    == current_template["template_version_id"]
+                    for item in items
+                ),
+            },
+            "boundary": {
+                "manual_review_required": True,
+                "approved_suggestion_is_not_template_change": True,
+                "revision_draft_required": True,
+                "published_version_required": True,
+                "existing_project_copies_immutable": True,
+                "upstream_write": False,
+                "external_write": False,
+            },
+        }
+
+    def create_checklist_retrospective_suggestion(
+        self,
+        project_id: str,
+        project_checklist_id: str,
+        *,
+        execution_version_id: str,
+        expected_execution_version: int,
+        suggestion_type: str,
+        proposed_domain: str,
+        proposed_module: str,
+        proposed_check_item: str,
+        proposal_note: str,
+        evidence_refs: list[Any],
+        expected_project_updated_at: str,
+        actor: str,
+        reason: str,
+        confirm_execution_and_evidence_reviewed: bool,
+        acknowledge_suggestion_does_not_change_template: bool,
+    ) -> dict[str, Any]:
+        if confirm_execution_and_evidence_reviewed is not True:
+            raise ValueError("形成复盘建议前必须核对执行版本与证据")
+        if acknowledge_suggestion_does_not_change_template is not True:
+            raise ValueError("必须确认复盘建议不会自动修改模板或项目副本")
+        if not re.fullmatch(r"cwprojcheck_[0-9a-f]{20}", project_checklist_id):
+            raise KeyError("certification_project_checklist_not_found")
+        if not re.fullmatch(r"cwcheckexecv_[0-9a-f]{20}", execution_version_id):
+            raise KeyError("certification_project_checklist_execution_version_not_found")
+        if suggestion_type not in CHECKLIST_RETROSPECTIVE_SUGGESTION_TYPES:
+            raise ValueError("Checklist 复盘建议类型无效")
+        actor, reason = clean_control_actor(actor, reason)
+        proposed = {
+            "proposed_domain": safe_excerpt(proposed_domain, 500).strip(),
+            "proposed_module": safe_excerpt(proposed_module, 500).strip(),
+            "proposed_check_item": safe_excerpt(proposed_check_item, 500).strip(),
+            "proposal_note": safe_excerpt(proposal_note, 3000).strip(),
+        }
+        if len(proposed["proposal_note"]) < 8:
+            raise ValueError("复盘建议需要至少 8 个字符的事实与改进说明")
+        if suggestion_type == "remove_item":
+            if any(proposed[field] for field in (
+                "proposed_domain",
+                "proposed_module",
+                "proposed_check_item",
+            )):
+                raise ValueError("删除检查项的建议不能同时填写替代内容")
+        elif len(proposed["proposed_check_item"]) < 4:
+            raise ValueError("新增或修改建议需要至少 4 个字符的检查项内容")
+        evidence = self._resolve_project_evidence_refs(evidence_refs)
+        if not evidence or not any(
+            item["evidence_status"] == "confirmed" for item in evidence
+        ):
+            raise ValueError("复盘建议至少需要一条 confirmed HTTPS 证据")
+        evidence_json = json_dump(evidence)
+        timestamp = control_now_iso()
+        suggestion_id = ""
+        with self.database.transaction() as connection:
+            project = self._active_project_row(connection, project_id)
+            anchor = connection.execute(
+                """
+                SELECT current.execution_id,current.current_version,
+                       version.execution_version_id,version.version_no,
+                       version.status,project_copy.template_id,
+                       project_copy.template_version_id,
+                       project_copy.template_version_no,
+                       project_copy.items_json
+                FROM certification_project_checklist_executions current
+                JOIN certification_project_checklist_execution_versions version
+                  ON version.execution_id=current.execution_id
+                 AND version.execution_version_id=?
+                JOIN certification_project_checklists project_copy
+                  ON project_copy.project_checklist_id=current.project_checklist_id
+                 AND project_copy.project_id=current.project_id
+                WHERE current.project_id=? AND current.project_checklist_id=?
+                """,
+                (execution_version_id, project_id, project_checklist_id),
+            ).fetchone()
+            if not anchor:
+                raise KeyError(
+                    "certification_project_checklist_execution_version_not_found"
+                )
+            if (
+                int(anchor["current_version"]) != int(expected_execution_version)
+                or int(anchor["version_no"]) != int(expected_execution_version)
+            ):
+                raise ValueError("Checklist 执行版本已变化，请刷新后重新核对")
+            if anchor["status"] not in {"completed", "not_applicable"}:
+                raise ValueError("只有已完成或不适用的检查项可以形成复盘建议")
+            current_template_version = connection.execute(
+                """
+                SELECT template_version_id
+                FROM checklist_template_versions
+                WHERE template_id=?
+                ORDER BY version_no DESC LIMIT 1
+                """,
+                (anchor["template_id"],),
+            ).fetchone()
+            if (
+                not current_template_version
+                or current_template_version["template_version_id"]
+                != anchor["template_version_id"]
+            ):
+                raise ValueError("模板已发布新版本，当前项目副本不能直接形成待应用建议")
+            project_items = json_load(anchor["items_json"], [])
+            execution_row = connection.execute(
+                """
+                SELECT source_item_id,source_position
+                FROM certification_project_checklist_execution_versions
+                WHERE execution_version_id=?
+                """,
+                (execution_version_id,),
+            ).fetchone()
+            original = next(
+                (
+                    item
+                    for item in project_items
+                    if isinstance(item, dict)
+                    and item.get("source_item_id") == execution_row["source_item_id"]
+                    and int(item.get("source_position") or 0)
+                    == int(execution_row["source_position"])
+                ),
+                None,
+            )
+            if not original:
+                raise ValueError("项目 Checklist 执行项与固定副本不一致，请停止使用")
+            original_content = {
+                "proposed_domain": str(original.get("domain") or "").strip(),
+                "proposed_module": str(original.get("module") or "").strip(),
+                "proposed_check_item": str(original.get("check_item") or "").strip(),
+            }
+            if suggestion_type == "update_item" and all(
+                proposed[field] == original_content[field]
+                for field in original_content
+            ):
+                raise ValueError("修改建议必须形成检查项内容的实质变化")
+            payload = {
+                "project_id": project_id,
+                "project_checklist_id": project_checklist_id,
+                "execution_id": anchor["execution_id"],
+                "execution_version_id": execution_version_id,
+                "execution_version_no": int(anchor["version_no"]),
+                "template_id": anchor["template_id"],
+                "template_version_id": anchor["template_version_id"],
+                "template_version_no": int(anchor["template_version_no"]),
+                "original_source_item_id": original["source_item_id"],
+                "original_source_position": int(original["source_position"]),
+                "original_domain": str(original.get("domain") or ""),
+                "original_module": str(original.get("module") or ""),
+                "original_check_item": str(original.get("check_item") or ""),
+                "suggestion_type": suggestion_type,
+                **proposed,
+                "evidence_refs": evidence,
+            }
+            content_hash = hashlib.sha256(
+                json_dump(payload).encode("utf-8")
+            ).hexdigest()
+            request_hash = hashlib.sha256(
+                json_dump({**payload, "actor": actor, "reason": reason}).encode("utf-8")
+            ).hexdigest()
+            replay = connection.execute(
+                """
+                SELECT suggestion_id
+                FROM checklist_template_retrospective_suggestions
+                WHERE request_hash=?
+                """,
+                (request_hash,),
+            ).fetchone()
+            if replay:
+                suggestion_id = str(replay["suggestion_id"])
+            else:
+                self._assert_expected_updated_at(project, expected_project_updated_at)
+                suggestion_id = stable_id(
+                    "cwcheckretro", execution_version_id, suggestion_type, content_hash
+                )
+                connection.execute(
+                    """
+                    INSERT INTO checklist_template_retrospective_suggestions(
+                        suggestion_id,project_id,project_checklist_id,execution_id,
+                        execution_version_id,execution_version_no,template_id,
+                        template_version_id,template_version_no,
+                        original_source_item_id,original_source_position,
+                        original_domain,original_module,original_check_item,
+                        suggestion_type,proposed_domain,proposed_module,
+                        proposed_check_item,proposal_note,evidence_refs_json,
+                        content_hash,request_hash,created_by,reason,created_at
+                    ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                    """,
+                    (
+                        suggestion_id,
+                        project_id,
+                        project_checklist_id,
+                        payload["execution_id"],
+                        execution_version_id,
+                        payload["execution_version_no"],
+                        payload["template_id"],
+                        payload["template_version_id"],
+                        payload["template_version_no"],
+                        payload["original_source_item_id"],
+                        payload["original_source_position"],
+                        payload["original_domain"],
+                        payload["original_module"],
+                        payload["original_check_item"],
+                        suggestion_type,
+                        proposed["proposed_domain"],
+                        proposed["proposed_module"],
+                        proposed["proposed_check_item"],
+                        proposed["proposal_note"],
+                        evidence_json,
+                        content_hash,
+                        request_hash,
+                        actor,
+                        reason,
+                        timestamp,
+                    ),
+                )
+                self.database.audit(
+                    stable_id("cwaudit", "checklist_retrospective_suggestion_created", suggestion_id),
+                    "checklist_retrospective_suggestion_created",
+                    actor,
+                    "checklist_template_retrospective_suggestion",
+                    suggestion_id,
+                    {},
+                    {
+                        "template_id": payload["template_id"],
+                        "template_version_id": payload["template_version_id"],
+                        "execution_version_id": execution_version_id,
+                        "suggestion_type": suggestion_type,
+                        "content_hash": content_hash,
+                    },
+                    {
+                        "reason_hash": hashlib.sha256(reason.encode("utf-8")).hexdigest(),
+                        "evidence_count": len(evidence),
+                        "evidence_hash": hashlib.sha256(evidence_json.encode("utf-8")).hexdigest(),
+                        "template_changed": False,
+                        "project_copy_changed": False,
+                        "signoff_mutated": False,
+                        "gate_mutated": False,
+                        "upstream_write": False,
+                        "external_write": False,
+                    },
+                    connection=connection,
+                )
+        return self.checklist_retrospective_suggestion(suggestion_id)
+
+    def review_checklist_retrospective_suggestion(
+        self,
+        suggestion_id: str,
+        *,
+        suggestion_content_hash: str,
+        decision: str,
+        reviewer: str,
+        reviewer_role: str,
+        reason: str,
+        confirm_suggestion_and_evidence_reviewed: bool,
+        acknowledge_review_does_not_publish_template: bool,
+    ) -> dict[str, Any]:
+        if confirm_suggestion_and_evidence_reviewed is not True:
+            raise ValueError("审核复盘建议前必须核对建议内容与证据")
+        if acknowledge_review_does_not_publish_template is not True:
+            raise ValueError("必须确认建议审核不会直接发布模板版本")
+        if not re.fullmatch(r"cwcheckretro_[0-9a-f]{20}", suggestion_id):
+            raise KeyError("checklist_retrospective_suggestion_not_found")
+        if not re.fullmatch(r"[0-9a-f]{64}", suggestion_content_hash):
+            raise ValueError("复盘建议内容校验值无效")
+        if decision not in {"approved", "changes_requested"}:
+            raise ValueError("复盘建议审核决定无效")
+        reviewer = safe_excerpt(reviewer, 120).strip()
+        reviewer_role = safe_excerpt(reviewer_role, 160).strip()
+        reason = safe_excerpt(reason, 1000).strip()
+        if len(reviewer) < 2 or len(reviewer_role) < 2 or len(reason) < 8:
+            raise ValueError("复盘建议审核信息不完整")
+        request_payload = {
+            "suggestion_id": suggestion_id,
+            "suggestion_content_hash": suggestion_content_hash,
+            "decision": decision,
+            "reviewer": reviewer,
+            "reviewer_role": reviewer_role,
+            "reason": reason,
+        }
+        request_hash = hashlib.sha256(
+            json_dump(request_payload).encode("utf-8")
+        ).hexdigest()
+        review_id = stable_id("cwcheckretrorev", suggestion_id, request_hash)
+        timestamp = control_now_iso()
+        with self.database.transaction() as connection:
+            existing = connection.execute(
+                """
+                SELECT request_hash
+                FROM checklist_template_retrospective_reviews
+                WHERE suggestion_id=?
+                """,
+                (suggestion_id,),
+            ).fetchone()
+            if existing:
+                if existing["request_hash"] != request_hash:
+                    raise ValueError("这条复盘建议已留下审核决定，不能覆盖")
+            else:
+                suggestion = connection.execute(
+                    """
+                    SELECT suggestion.*,
+                           current.current_version,
+                           latest.template_version_id AS latest_template_version_id
+                    FROM checklist_template_retrospective_suggestions suggestion
+                    JOIN certification_project_checklist_executions current
+                      ON current.execution_id=suggestion.execution_id
+                    JOIN checklist_template_versions latest
+                      ON latest.template_id=suggestion.template_id
+                     AND latest.version_no=(
+                         SELECT MAX(version.version_no)
+                         FROM checklist_template_versions version
+                         WHERE version.template_id=suggestion.template_id
+                     )
+                    WHERE suggestion.suggestion_id=?
+                    """,
+                    (suggestion_id,),
+                ).fetchone()
+                if not suggestion:
+                    raise KeyError("checklist_retrospective_suggestion_not_found")
+                if suggestion["content_hash"] != suggestion_content_hash:
+                    raise ValueError("复盘建议内容已变化，请刷新后重新核对")
+                if decision == "approved" and (
+                    int(suggestion["current_version"])
+                    != int(suggestion["execution_version_no"])
+                    or suggestion["latest_template_version_id"]
+                    != suggestion["template_version_id"]
+                ):
+                    raise ValueError("执行或模板版本已变化，不能批准这条复盘建议")
+                connection.execute(
+                    """
+                    INSERT INTO checklist_template_retrospective_reviews(
+                        review_id,suggestion_id,suggestion_content_hash,decision,
+                        reviewer,reviewer_role,reason,request_hash,created_at
+                    ) VALUES(?,?,?,?,?,?,?,?,?)
+                    """,
+                    (
+                        review_id,
+                        suggestion_id,
+                        suggestion_content_hash,
+                        decision,
+                        reviewer,
+                        reviewer_role,
+                        reason,
+                        request_hash,
+                        timestamp,
+                    ),
+                )
+                self.database.audit(
+                    stable_id("cwaudit", "checklist_retrospective_review_recorded", review_id),
+                    "checklist_retrospective_review_recorded",
+                    reviewer,
+                    "checklist_template_retrospective_suggestion",
+                    suggestion_id,
+                    {"review_status": "unreviewed"},
+                    {"review_status": decision},
+                    {
+                        "suggestion_content_hash": suggestion_content_hash,
+                        "reason_hash": hashlib.sha256(reason.encode("utf-8")).hexdigest(),
+                        "template_published": False,
+                        "project_copy_changed": False,
+                        "signoff_mutated": False,
+                        "gate_mutated": False,
+                        "upstream_write": False,
+                        "external_write": False,
+                    },
+                    connection=connection,
+                )
+        return self.checklist_retrospective_suggestion(suggestion_id)
 
     def link_certification_project_evidence(
         self,
@@ -9681,9 +10246,15 @@ class ComplianceWatchService:
             SELECT d.draft_id,d.source_asset_id,d.title,d.purpose,d.intended_stage,
                    d.scope_note,d.source_asset_title,d.maintainer_role,d.item_count,
                    d.status,d.created_by,d.current_version,d.created_at,d.updated_at,
+                   d.draft_kind,d.revision_of_template_id,
+                   d.base_template_version_id,d.base_template_content_hash,
+                   d.applied_suggestion_ids_json,
+                   base.version_no AS base_template_version_no,
                    r.decision AS review_decision,
                    r.published_template_id
             FROM checklist_template_drafts d
+            LEFT JOIN checklist_template_versions base
+              ON base.template_version_id=d.base_template_version_id
             LEFT JOIN checklist_template_review_decisions r ON r.draft_id=d.draft_id
             ORDER BY d.updated_at DESC,d.draft_id
             LIMIT ? OFFSET ?
@@ -9707,6 +10278,17 @@ class ComplianceWatchService:
         )
         if not row:
             raise KeyError("checklist_template_draft_not_found")
+        if row.get("base_template_version_id"):
+            base_version = self.database.one(
+                """
+                SELECT version_no FROM checklist_template_versions
+                WHERE template_version_id=?
+                """,
+                (row["base_template_version_id"],),
+            )
+            if not base_version:
+                raise ValueError("模板修订草稿的基线版本不完整，请停止审核")
+            row["base_template_version_no"] = int(base_version["version_no"])
         version = self.database.one(
             """
             SELECT draft_version_id,version_no,content_hash
@@ -9762,6 +10344,9 @@ class ComplianceWatchService:
         return {
             "draft": self._checklist_template_draft_summary(row),
             "items": items,
+            "applied_suggestion_ids": json_load(
+                row.get("applied_suggestion_ids_json"), []
+            ),
             "review_state": {
                 "draft_version_id": version["draft_version_id"],
                 "draft_version_no": int(version["version_no"]),
@@ -9772,6 +10357,7 @@ class ComplianceWatchService:
             "boundary": self._checklist_template_draft_boundary(
                 review=review,
                 publication=publication,
+                draft_kind=str(row.get("draft_kind") or "source_selection"),
             ),
         }
 
@@ -9784,6 +10370,18 @@ class ComplianceWatchService:
             "source_asset_id": row["source_asset_id"],
             "source_asset_title": (
                 str(row.get("source_asset_title") or "历史 Checklist 原件")
+            ),
+            "draft_kind": str(row.get("draft_kind") or "source_selection"),
+            "revision_of_template_id": row.get("revision_of_template_id"),
+            "base_template_version_id": row.get("base_template_version_id"),
+            "base_template_version_no": (
+                int(row["base_template_version_no"])
+                if row.get("base_template_version_no") is not None
+                else None
+            ),
+            "base_template_content_hash": row.get("base_template_content_hash"),
+            "applied_suggestion_count": len(
+                json_load(row.get("applied_suggestion_ids_json"), [])
             ),
             "title": row["title"],
             "purpose": row["purpose"],
@@ -9805,6 +10403,7 @@ class ComplianceWatchService:
         *,
         review: Optional[dict[str, Any]] = None,
         publication: Optional[dict[str, Any]] = None,
+        draft_kind: str = "source_selection",
     ) -> dict[str, bool]:
         return {
             "local_private_draft": True,
@@ -9816,6 +10415,9 @@ class ComplianceWatchService:
             "published": publication is not None,
             "approved": bool(review and review.get("decision") == "approved"),
             "template_version_fixed": publication is not None,
+            "retrospective_revision": draft_kind == "retrospective_revision",
+            "automatic_template_change": False,
+            "existing_project_copies_unchanged": True,
             "project_copy_created": False,
             "execution_enabled": False,
             "upstream_write": False,
@@ -9997,6 +10599,343 @@ class ComplianceWatchService:
             "boundary": self._checklist_template_boundary(),
         }
 
+    @staticmethod
+    def _build_checklist_template_revision_items(
+        base_items: list[dict[str, Any]],
+        suggestions: list[dict[str, Any]],
+    ) -> list[dict[str, Any]]:
+        normalized_base: list[dict[str, Any]] = []
+        base_by_id: dict[str, dict[str, Any]] = {}
+        for item in base_items:
+            if not isinstance(item, dict):
+                raise ValueError("固定模板检查项不完整，请停止修订")
+            normalized = {
+                "source_item_id": str(item.get("source_item_id") or ""),
+                "source_position": int(item.get("source_position") or 0),
+                "domain": safe_excerpt(item.get("domain"), 500),
+                "module": safe_excerpt(item.get("module"), 500),
+                "check_item": safe_excerpt(item.get("check_item"), 500),
+            }
+            if item.get("origin_kind"):
+                normalized["origin_kind"] = str(item["origin_kind"])
+            if item.get("origin_suggestion_id"):
+                normalized["origin_suggestion_id"] = str(
+                    item["origin_suggestion_id"]
+                )
+            source_item_id = normalized["source_item_id"]
+            if (
+                not re.fullmatch(r"cwcheckitem_[0-9a-f]{20}", source_item_id)
+                or not normalized["check_item"]
+                or source_item_id in base_by_id
+            ):
+                raise ValueError("固定模板检查项身份不完整，请停止修订")
+            normalized_base.append(normalized)
+            base_by_id[source_item_id] = normalized
+
+        changes_by_target: dict[str, dict[str, Any]] = {}
+        additions: list[dict[str, Any]] = []
+        for suggestion in suggestions:
+            suggestion_type = suggestion["suggestion_type"]
+            target_id = suggestion["original_source_item_id"]
+            target = base_by_id.get(target_id)
+            if not target:
+                raise ValueError("复盘建议对应的检查项已不在当前模板中")
+            if any(
+                target[field] != suggestion[f"original_{field}"]
+                for field in ("domain", "module", "check_item")
+            ):
+                raise ValueError("复盘建议与当前模板检查项不一致，请重新整理")
+            if suggestion_type in {"update_item", "remove_item"}:
+                if target_id in changes_by_target:
+                    raise ValueError("同一检查项不能在一次修订中应用多条修改或删除建议")
+                changes_by_target[target_id] = suggestion
+            else:
+                additions.append(suggestion)
+
+        revised: list[dict[str, Any]] = []
+        for item in normalized_base:
+            suggestion = changes_by_target.get(item["source_item_id"])
+            if not suggestion:
+                revised.append(dict(item))
+                continue
+            if suggestion["suggestion_type"] == "remove_item":
+                continue
+            replacement = {
+                "source_item_id": item["source_item_id"],
+                "source_position": item["source_position"],
+                "domain": suggestion["proposed_domain"],
+                "module": suggestion["proposed_module"],
+                "check_item": suggestion["proposed_check_item"],
+                "origin_kind": "retrospective_update",
+                "origin_suggestion_id": suggestion["suggestion_id"],
+            }
+            if all(
+                replacement[field] == item[field]
+                for field in ("domain", "module", "check_item")
+            ):
+                raise ValueError("复盘修改建议没有形成实质内容变化")
+            revised.append(replacement)
+
+        for suggestion in additions:
+            revised.append(
+                {
+                    "source_item_id": stable_id(
+                        "cwcheckitem",
+                        suggestion["suggestion_id"],
+                        suggestion["proposed_domain"],
+                        suggestion["proposed_module"],
+                        suggestion["proposed_check_item"],
+                    ),
+                    "source_position": len(revised) + 1,
+                    "domain": suggestion["proposed_domain"],
+                    "module": suggestion["proposed_module"],
+                    "check_item": suggestion["proposed_check_item"],
+                    "origin_kind": "retrospective_add",
+                    "origin_suggestion_id": suggestion["suggestion_id"],
+                }
+            )
+
+        if not 1 <= len(revised) <= 100:
+            raise ValueError("修订后的模板必须保留 1–100 个检查项")
+        identities: set[str] = set()
+        contents: set[tuple[str, str, str]] = set()
+        for position, item in enumerate(revised, 1):
+            item["source_position"] = position
+            identity = item["source_item_id"]
+            content = tuple(
+                str(item[field]).strip().casefold()
+                for field in ("domain", "module", "check_item")
+            )
+            if identity in identities or content in contents:
+                raise ValueError("修订后的模板包含重复检查项，请先合并建议")
+            identities.add(identity)
+            contents.add(content)
+        return revised
+
+    def create_checklist_template_revision_draft(
+        self,
+        template_id: str,
+        *,
+        base_template_version_id: str,
+        approved_suggestion_ids: list[str],
+        actor: str,
+        reason: str,
+        confirm_approved_suggestions_and_result_reviewed: bool,
+        acknowledge_existing_project_copies_unchanged: bool,
+    ) -> dict[str, Any]:
+        if confirm_approved_suggestions_and_result_reviewed is not True:
+            raise ValueError("建立修订草稿前必须核对已批准建议与修订结果")
+        if acknowledge_existing_project_copies_unchanged is not True:
+            raise ValueError("必须确认模板修订不会回写既有项目副本")
+        if not re.fullmatch(r"cwchecktpl_[0-9a-f]{20}", template_id):
+            raise KeyError("checklist_template_not_found")
+        if not re.fullmatch(r"cwchecktplv_[0-9a-f]{20}", base_template_version_id):
+            raise KeyError("checklist_template_version_not_found")
+        if not 1 <= len(approved_suggestion_ids) <= 20:
+            raise ValueError("请选择 1–20 条已批准复盘建议")
+        if len(set(approved_suggestion_ids)) != len(approved_suggestion_ids) or any(
+            not re.fullmatch(r"cwcheckretro_[0-9a-f]{20}", suggestion_id)
+            for suggestion_id in approved_suggestion_ids
+        ):
+            raise ValueError("复盘建议引用无效或重复")
+        actor, reason = clean_control_actor(actor, reason)
+        selected_ids = sorted(approved_suggestion_ids)
+        timestamp = now_iso()
+        draft_id = ""
+        with self.database.transaction() as connection:
+            base = connection.execute(
+                """
+                SELECT template.*
+                FROM checklist_template_versions template
+                WHERE template.template_id=?
+                  AND template.template_version_id=?
+                  AND template.version_no=(
+                      SELECT MAX(latest.version_no)
+                      FROM checklist_template_versions latest
+                      WHERE latest.template_id=template.template_id
+                  )
+                """,
+                (template_id, base_template_version_id),
+            ).fetchone()
+            if not base:
+                raise ValueError("模板基线版本已变化，请刷新后重新核对")
+            placeholders = ",".join("?" for _ in selected_ids)
+            suggestion_rows = connection.execute(
+                f"""
+                SELECT suggestion.*,review.decision
+                FROM checklist_template_retrospective_suggestions suggestion
+                JOIN checklist_template_retrospective_reviews review
+                  ON review.suggestion_id=suggestion.suggestion_id
+                WHERE suggestion.suggestion_id IN ({placeholders})
+                ORDER BY suggestion.suggestion_id
+                """,
+                tuple(selected_ids),
+            ).fetchall()
+            if len(suggestion_rows) != len(selected_ids):
+                raise ValueError("所选复盘建议不存在或尚未审核")
+            suggestions = [dict(row) for row in suggestion_rows]
+            if any(
+                suggestion["decision"] != "approved"
+                or suggestion["template_id"] != template_id
+                or suggestion["template_version_id"] != base_template_version_id
+                for suggestion in suggestions
+            ):
+                raise ValueError("只能应用当前模板版本下已批准的复盘建议")
+            consumed = connection.execute(
+                f"""
+                SELECT applied.value AS suggestion_id
+                FROM checklist_template_drafts draft,
+                     json_each(draft.applied_suggestion_ids_json) applied
+                WHERE draft.draft_kind='retrospective_revision'
+                  AND applied.value IN ({placeholders})
+                LIMIT 1
+                """,
+                tuple(selected_ids),
+            ).fetchone()
+            if consumed:
+                raise ValueError("所选复盘建议已进入修订草稿，不能重复应用")
+            base_items = json_load(base["items_json"], [])
+            if not isinstance(base_items, list):
+                raise ValueError("固定模板检查项不完整，请停止修订")
+            items = self._build_checklist_template_revision_items(
+                base_items,
+                suggestions,
+            )
+            payload = {
+                "source_asset_id": base["source_asset_id"],
+                "source_content_fingerprint": base["source_content_fingerprint"],
+                "title": base["title"],
+                "purpose": base["purpose"],
+                "intended_stage": base["intended_stage"],
+                "scope_note": base["scope_note"],
+                "maintainer_role": base["maintainer_role"],
+                "items": items,
+            }
+            content_hash = hashlib.sha256(
+                json_dump(payload).encode("utf-8")
+            ).hexdigest()
+            if content_hash == base["content_hash"]:
+                raise ValueError("所选建议没有形成实质模板变化")
+            request_hash = hashlib.sha256(
+                json_dump(
+                    {
+                        "template_id": template_id,
+                        "base_template_version_id": base_template_version_id,
+                        "approved_suggestion_ids": selected_ids,
+                        "content_hash": content_hash,
+                    }
+                ).encode("utf-8")
+            ).hexdigest()
+            replay = connection.execute(
+                "SELECT draft_id FROM checklist_template_drafts WHERE request_hash=?",
+                (request_hash,),
+            ).fetchone()
+            if replay:
+                draft_id = str(replay["draft_id"])
+            else:
+                draft_id = stable_id(
+                    "cwcheckdraft",
+                    template_id,
+                    base_template_version_id,
+                    content_hash,
+                )
+                items_json = json_dump(items)
+                applied_json = json_dump(selected_ids)
+                common = (
+                    base["source_asset_id"],
+                    base["source_asset_title"],
+                    base["source_content_fingerprint"],
+                    base["title"],
+                    base["purpose"],
+                    base["intended_stage"],
+                    base["scope_note"],
+                    base["maintainer_role"],
+                    items_json,
+                    len(items),
+                    content_hash,
+                )
+                connection.execute(
+                    """
+                    INSERT INTO checklist_template_drafts(
+                        draft_id,source_asset_id,source_asset_title,request_hash,
+                        source_content_fingerprint,title,purpose,intended_stage,
+                        scope_note,maintainer_role,items_json,item_count,content_hash,
+                        status,created_by,reason,current_version,created_at,updated_at,
+                        draft_kind,revision_of_template_id,base_template_version_id,
+                        base_template_content_hash,applied_suggestion_ids_json
+                    ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,'draft',?,?,1,?,?,
+                             'retrospective_revision',?,?,?,?)
+                    """,
+                    (
+                        draft_id,
+                        common[0],
+                        common[1],
+                        request_hash,
+                        *common[2:],
+                        actor,
+                        reason,
+                        timestamp,
+                        timestamp,
+                        template_id,
+                        base_template_version_id,
+                        base["content_hash"],
+                        applied_json,
+                    ),
+                )
+                version_id = stable_id("cwcheckdraftv", draft_id, 1, content_hash)
+                connection.execute(
+                    """
+                    INSERT INTO checklist_template_draft_versions(
+                        draft_version_id,draft_id,version_no,source_asset_id,
+                        source_asset_title,source_content_fingerprint,title,purpose,
+                        intended_stage,scope_note,maintainer_role,items_json,item_count,
+                        content_hash,status,changed_by,reason,created_at,draft_kind,
+                        revision_of_template_id,base_template_version_id,
+                        base_template_content_hash,applied_suggestion_ids_json
+                    ) VALUES(?,?,1,?,?,?,?,?,?,?,?,?,?,?,'draft',?,?,?,
+                             'retrospective_revision',?,?,?,?)
+                    """,
+                    (
+                        version_id,
+                        draft_id,
+                        *common,
+                        actor,
+                        reason,
+                        timestamp,
+                        template_id,
+                        base_template_version_id,
+                        base["content_hash"],
+                        applied_json,
+                    ),
+                )
+                self.database.audit(
+                    stable_id("cwaudit", "checklist_template_revision_draft_created", draft_id),
+                    "checklist_template_revision_draft_created",
+                    actor,
+                    "checklist_template_draft",
+                    draft_id,
+                    {},
+                    {
+                        "status": "draft",
+                        "draft_kind": "retrospective_revision",
+                        "base_template_version_id": base_template_version_id,
+                        "item_count": len(items),
+                        "suggestion_count": len(selected_ids),
+                        "content_hash": content_hash,
+                    },
+                    {
+                        "reason_hash": hashlib.sha256(reason.encode("utf-8")).hexdigest(),
+                        "existing_project_copies_changed": False,
+                        "template_published": False,
+                        "technical_signoff_completed": False,
+                        "gate_approved": False,
+                        "upstream_write": False,
+                        "external_write": False,
+                    },
+                    connection=connection,
+                )
+        return self.checklist_template_draft(draft_id)
+
     def review_checklist_template_draft(
         self,
         draft_id: str,
@@ -10077,40 +11016,93 @@ class ComplianceWatchService:
         ):
             raise ValueError("模板草稿版本已变化，请刷新并重新核对")
 
-        current = self.checklist_asset_detail(str(draft["source_asset_id"]), client=client)
-        if current["receipt"]["status"] != "success":
-            raise ValueError("当前原件不可逐项读取，不能记录模板审核")
-        if not current["summary"]["item_count_matches_expected"]:
-            raise ValueError("原件检查项数量已变化，请先重新整理草稿")
-        current_fingerprint = current["receipt"]["content_fingerprint"]
-        if current_fingerprint != draft["source_content_fingerprint"]:
-            raise ValueError("原件内容已变化，请刷新并重新整理草稿")
-
         stored_items = json_load(draft["items_json"], [])
         if not isinstance(stored_items, list) or not stored_items:
             raise ValueError("模板草稿检查项不完整，不能记录审核")
-        current_by_id = {row["item_id"]: row for row in current["rows"]}
-        current_selected = []
-        for stored in stored_items:
-            source_item_id = str(stored.get("source_item_id") or "")
-            live = current_by_id.get(source_item_id)
-            if not live:
-                raise ValueError("草稿检查项已不在当前原件中，请重新整理")
-            current_selected.append(
-                {
-                    "source_item_id": live["item_id"],
-                    "source_position": live["position"],
-                    "domain": live["domain"],
-                    "module": live["module"],
-                    "check_item": live["preparation_item"],
-                }
+        draft_kind = str(draft.get("draft_kind") or "source_selection")
+        current_fingerprint = str(draft["source_content_fingerprint"])
+        published_version_no = 1
+        revision_template_id: str | None = None
+        if draft_kind == "source_selection":
+            current = self.checklist_asset_detail(
+                str(draft["source_asset_id"]), client=client
             )
-        if current_selected != stored_items:
-            raise ValueError("草稿检查项已与当前原件不一致，请重新整理")
+            if current["receipt"]["status"] != "success":
+                raise ValueError("当前原件不可逐项读取，不能记录模板审核")
+            if not current["summary"]["item_count_matches_expected"]:
+                raise ValueError("原件检查项数量已变化，请先重新整理草稿")
+            current_fingerprint = current["receipt"]["content_fingerprint"]
+            if current_fingerprint != draft["source_content_fingerprint"]:
+                raise ValueError("原件内容已变化，请刷新并重新整理草稿")
+            current_by_id = {row["item_id"]: row for row in current["rows"]}
+            current_selected = []
+            for stored in stored_items:
+                source_item_id = str(stored.get("source_item_id") or "")
+                live = current_by_id.get(source_item_id)
+                if not live:
+                    raise ValueError("草稿检查项已不在当前原件中，请重新整理")
+                current_selected.append(
+                    {
+                        "source_item_id": live["item_id"],
+                        "source_position": live["position"],
+                        "domain": live["domain"],
+                        "module": live["module"],
+                        "check_item": live["preparation_item"],
+                    }
+                )
+            if current_selected != stored_items:
+                raise ValueError("草稿检查项已与当前原件不一致，请重新整理")
+        elif draft_kind == "retrospective_revision":
+            revision_template_id = str(draft["revision_of_template_id"] or "")
+            base = self._checklist_template_current_row(revision_template_id)
+            if (
+                not base
+                or base["template_version_id"] != draft["base_template_version_id"]
+                or base["content_hash"] != draft["base_template_content_hash"]
+            ):
+                raise ValueError("模板基线版本已变化，请刷新并重新整理修订草稿")
+            applied_ids = json_load(draft["applied_suggestion_ids_json"], [])
+            if not isinstance(applied_ids, list) or not applied_ids:
+                raise ValueError("模板修订草稿未绑定已批准建议，请停止审核")
+            placeholders = ",".join("?" for _ in applied_ids)
+            suggestion_rows = self.database.query(
+                f"""
+                SELECT suggestion.*,review.decision
+                FROM checklist_template_retrospective_suggestions suggestion
+                JOIN checklist_template_retrospective_reviews review
+                  ON review.suggestion_id=suggestion.suggestion_id
+                WHERE suggestion.suggestion_id IN ({placeholders})
+                ORDER BY suggestion.suggestion_id
+                """,
+                tuple(sorted(applied_ids)),
+            )
+            if len(suggestion_rows) != len(applied_ids) or any(
+                row["decision"] != "approved"
+                or row["template_id"] != revision_template_id
+                or row["template_version_id"] != draft["base_template_version_id"]
+                for row in suggestion_rows
+            ):
+                raise ValueError("模板修订草稿绑定的建议已失效，请停止审核")
+            base_items = json_load(base["items_json"], [])
+            if not isinstance(base_items, list):
+                raise ValueError("模板基线检查项不完整，请停止审核")
+            rebuilt_items = self._build_checklist_template_revision_items(
+                base_items,
+                suggestion_rows,
+            )
+            if rebuilt_items != stored_items:
+                raise ValueError("模板修订草稿与已批准建议不一致，请停止审核")
+            published_version_no = int(base["version_no"]) + 1
+        else:
+            raise ValueError("模板草稿类型无效，请停止审核")
 
         review_id = stable_id("cwcheckreview", draft_id, request_hash)
         template_id = (
-            stable_id("cwchecktpl", draft_id, draft_content_hash)
+            (
+                revision_template_id
+                if draft_kind == "retrospective_revision"
+                else stable_id("cwchecktpl", draft_id, draft_content_hash)
+            )
             if decision == "approved"
             else None
         )
@@ -10127,7 +11119,7 @@ class ComplianceWatchService:
                 if concurrent["request_hash"] != request_hash:
                     raise ValueError("这份模板草稿已留下审核决定，不能覆盖")
             else:
-                if template_id:
+                if template_id and draft_kind == "source_selection":
                     connection.execute(
                         """
                         INSERT INTO checklist_templates(
@@ -10165,7 +11157,7 @@ class ComplianceWatchService:
                     template_version_id = stable_id(
                         "cwchecktplv",
                         template_id,
-                        1,
+                        published_version_no,
                         draft_content_hash,
                     )
                     connection.execute(
@@ -10182,7 +11174,7 @@ class ComplianceWatchService:
                         (
                             template_version_id,
                             template_id,
-                            1,
+                            published_version_no,
                             review_id,
                             draft_id,
                             draft_version_id,
@@ -10214,7 +11206,9 @@ class ComplianceWatchService:
                     {
                         "status": "draft",
                         "review_status": decision,
-                        "published_version_no": 1 if template_id else None,
+                        "published_version_no": (
+                            published_version_no if template_id else None
+                        ),
                         "item_count": int(draft["item_count"]),
                     },
                     {
@@ -10222,6 +11216,10 @@ class ComplianceWatchService:
                         "draft_content_hash": draft_content_hash,
                         "source_content_fingerprint": current_fingerprint,
                         "published_template_id": template_id,
+                        "draft_kind": draft_kind,
+                        "base_template_version_id": draft.get(
+                            "base_template_version_id"
+                        ),
                         "reason_hash": hashlib.sha256(
                             cleaned["reason"].encode("utf-8")
                         ).hexdigest(),

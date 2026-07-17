@@ -696,6 +696,61 @@ class CertificationProjectChecklistExecutionUpsertAction(BaseModel):
         return self
 
 
+class ChecklistRetrospectiveSuggestionCreateAction(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    execution_version_id: str = Field(pattern=r"^cwcheckexecv_[0-9a-f]{20}$")
+    expected_execution_version: int = Field(ge=1)
+    suggestion_type: Literal["update_item", "remove_item", "add_item"]
+    proposed_domain: str = Field(default="", max_length=500)
+    proposed_module: str = Field(default="", max_length=500)
+    proposed_check_item: str = Field(default="", max_length=500)
+    proposal_note: str = Field(min_length=8, max_length=3000)
+    evidence_refs: list[CertificationControlEvidenceRefInput] = Field(
+        min_length=1,
+        max_length=20,
+    )
+    expected_project_updated_at: str = Field(min_length=1, max_length=64)
+    actor: str = Field(min_length=2, max_length=120)
+    reason: str = Field(min_length=4, max_length=1000)
+    confirm_execution_and_evidence_reviewed: Literal[True]
+    acknowledge_suggestion_does_not_change_template: Literal[True]
+
+    @model_validator(mode="after")
+    def validate_proposal(self):
+        if len(self.proposal_note.strip()) < 8:
+            raise ValueError("复盘建议需要至少 8 个字符的事实与改进说明")
+        if self.suggestion_type == "remove_item":
+            if any(
+                value.strip()
+                for value in (
+                    self.proposed_domain,
+                    self.proposed_module,
+                    self.proposed_check_item,
+                )
+            ):
+                raise ValueError("删除建议不能同时填写替代内容")
+        elif len(self.proposed_check_item.strip()) < 4:
+            raise ValueError("新增或修改建议需要至少 4 个字符的检查项内容")
+        if not any(
+            item.evidence_status == "confirmed" for item in self.evidence_refs
+        ):
+            raise ValueError("复盘建议至少需要一条 confirmed 证据")
+        return self
+
+
+class ChecklistRetrospectiveReviewAction(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    suggestion_content_hash: str = Field(pattern=r"^[0-9a-f]{64}$")
+    decision: Literal["approved", "changes_requested"]
+    reviewer: str = Field(min_length=2, max_length=120)
+    reviewer_role: str = Field(min_length=2, max_length=160)
+    reason: str = Field(min_length=8, max_length=1000)
+    confirm_suggestion_and_evidence_reviewed: Literal[True]
+    acknowledge_review_does_not_publish_template: Literal[True]
+
+
 class CertificationEvidenceSnapshotResponse(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -1557,6 +1612,13 @@ class CertificationProjectChecklistItemResponse(BaseModel):
     domain: str = Field(max_length=500)
     module: str = Field(max_length=500)
     check_item: str = Field(max_length=500)
+    origin_kind: Optional[
+        Literal["retrospective_update", "retrospective_add"]
+    ] = None
+    origin_suggestion_id: Optional[str] = Field(
+        default=None,
+        pattern=r"^cwcheckretro_[0-9a-f]{20}$",
+    )
 
 
 class CertificationProjectChecklistResponse(BaseModel):
@@ -1630,6 +1692,103 @@ class CertificationProjectChecklistExecutionResponse(
     version_history_truncated: bool
 
 
+class ChecklistRetrospectiveReviewResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    review_id: str = Field(pattern=r"^cwcheckretrorev_[0-9a-f]{20}$")
+    decision: Literal["approved", "changes_requested"]
+    reviewer: str = Field(min_length=2, max_length=120)
+    reviewer_role: str = Field(min_length=2, max_length=160)
+    reason: str = Field(min_length=8, max_length=1000)
+    created_at: str
+
+
+class ChecklistRetrospectiveBoundaryResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    execution_snapshot_immutable: Literal[True]
+    confirmed_https_evidence_required: Literal[True]
+    automatic_template_change: Literal[False]
+    automatic_project_copy_update: Literal[False]
+    technical_signoff_completed: Literal[False]
+    gate_approved: Literal[False]
+    upstream_write: Literal[False]
+    external_write: Literal[False]
+
+
+class ChecklistRetrospectiveSuggestionResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    suggestion_id: str = Field(pattern=r"^cwcheckretro_[0-9a-f]{20}$")
+    project_id: str = Field(pattern=r"^cwproject_[0-9a-f]{20}$")
+    project_checklist_id: str = Field(pattern=r"^cwprojcheck_[0-9a-f]{20}$")
+    execution_id: str = Field(pattern=r"^cwcheckexec_[0-9a-f]{20}$")
+    execution_version_id: str = Field(pattern=r"^cwcheckexecv_[0-9a-f]{20}$")
+    execution_version_no: int = Field(ge=1)
+    template_id: str = Field(pattern=r"^cwchecktpl_[0-9a-f]{20}$")
+    template_version_id: str = Field(pattern=r"^cwchecktplv_[0-9a-f]{20}$")
+    template_version_no: int = Field(ge=1)
+    original_source_item_id: str = Field(pattern=r"^cwcheckitem_[0-9a-f]{20}$")
+    original_source_position: int = Field(ge=1, le=100)
+    original_domain: str = Field(max_length=500)
+    original_module: str = Field(max_length=500)
+    original_check_item: str = Field(min_length=1, max_length=500)
+    suggestion_type: Literal["update_item", "remove_item", "add_item"]
+    proposed_domain: str = Field(max_length=500)
+    proposed_module: str = Field(max_length=500)
+    proposed_check_item: str = Field(max_length=500)
+    proposal_note: str = Field(min_length=8, max_length=3000)
+    evidence_refs: list[CertificationEvidenceSnapshotResponse] = Field(
+        min_length=1,
+        max_length=20,
+    )
+    content_hash: str = Field(pattern=r"^[0-9a-f]{64}$")
+    created_by: str = Field(min_length=2, max_length=120)
+    reason: str = Field(min_length=4, max_length=1000)
+    created_at: str
+    review_status: Literal["unreviewed", "approved", "changes_requested"]
+    review: Optional[ChecklistRetrospectiveReviewResponse] = None
+    consumed_draft_id: Optional[str] = Field(
+        default=None,
+        pattern=r"^cwcheckdraft_[0-9a-f]{20}$",
+    )
+    boundary: ChecklistRetrospectiveBoundaryResponse
+
+
+class ChecklistRetrospectiveListSummaryResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    unreviewed: int = Field(ge=0, le=100)
+    approved: int = Field(ge=0, le=100)
+    changes_requested: int = Field(ge=0, le=100)
+    available_for_revision: int = Field(ge=0, le=100)
+
+
+class ChecklistRetrospectiveListBoundaryResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    manual_review_required: Literal[True]
+    approved_suggestion_is_not_template_change: Literal[True]
+    revision_draft_required: Literal[True]
+    published_version_required: Literal[True]
+    existing_project_copies_immutable: Literal[True]
+    upstream_write: Literal[False]
+    external_write: Literal[False]
+
+
+class ChecklistRetrospectiveListResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    items: list[ChecklistRetrospectiveSuggestionResponse] = Field(max_length=100)
+    total: int = Field(ge=0)
+    limit: int = Field(ge=1, le=100)
+    offset: int = Field(ge=0)
+    current_template_version_id: str = Field(pattern=r"^cwchecktplv_[0-9a-f]{20}$")
+    current_template_version_no: int = Field(ge=1)
+    summary: ChecklistRetrospectiveListSummaryResponse
+    boundary: ChecklistRetrospectiveListBoundaryResponse
+
+
 class CertificationProjectChecklistExecutionSummaryResponse(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -1642,6 +1801,8 @@ class CertificationProjectChecklistExecutionSummaryResponse(BaseModel):
     not_applicable: int = Field(ge=0, le=100)
     unrecorded: int = Field(ge=0, le=100)
     open_deviations: int = Field(ge=0, le=100)
+    retrospective_suggestions: int = Field(ge=0, le=100)
+    approved_retrospective_suggestions: int = Field(ge=0, le=100)
 
 
 class CertificationProjectChecklistExecutionBoundaryResponse(BaseModel):
@@ -1654,6 +1815,8 @@ class CertificationProjectChecklistExecutionBoundaryResponse(BaseModel):
     automatic_nonconformity_creation: Literal[False]
     automatic_signoff_completion: Literal[False]
     automatic_gate_approval: Literal[False]
+    retrospective_suggestion_requires_review: Literal[True]
+    automatic_template_change: Literal[False]
     upstream_write: Literal[False]
     external_write: Literal[False]
 
@@ -1665,6 +1828,9 @@ class CertificationProjectChecklistDetailResponse(BaseModel):
     project_status: Literal["active", "paused", "archived"]
     project_updated_at: str
     executions: list[CertificationProjectChecklistExecutionResponse] = Field(
+        max_length=100
+    )
+    retrospective_suggestions: list[ChecklistRetrospectiveSuggestionResponse] = Field(
         max_length=100
     )
     execution_summary: CertificationProjectChecklistExecutionSummaryResponse
@@ -3249,12 +3415,47 @@ class ChecklistTemplateReviewAction(BaseModel):
     acknowledge_publication_boundary: Literal[True]
 
 
+class ChecklistTemplateRevisionDraftCreateAction(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    base_template_version_id: str = Field(pattern=r"^cwchecktplv_[0-9a-f]{20}$")
+    approved_suggestion_ids: list[
+        Annotated[str, Field(pattern=r"^cwcheckretro_[0-9a-f]{20}$")]
+    ] = Field(min_length=1, max_length=20)
+    actor: str = Field(min_length=2, max_length=120)
+    reason: str = Field(min_length=4, max_length=1000)
+    confirm_approved_suggestions_and_result_reviewed: Literal[True]
+    acknowledge_existing_project_copies_unchanged: Literal[True]
+
+    @field_validator("approved_suggestion_ids")
+    @classmethod
+    def validate_suggestion_ids(cls, values: list[str]) -> list[str]:
+        if len(values) != len(set(values)):
+            raise ValueError("复盘建议不能重复选择")
+        return values
+
+
 class ChecklistTemplateDraftSummaryResponse(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     draft_id: str = Field(pattern=r"^cwcheckdraft_[0-9a-f]{20}$")
     source_asset_id: str = Field(pattern=r"^cwcheckasset_[0-9a-f]{20}$")
     source_asset_title: str = Field(min_length=1, max_length=160)
+    draft_kind: Literal["source_selection", "retrospective_revision"]
+    revision_of_template_id: Optional[str] = Field(
+        default=None,
+        pattern=r"^cwchecktpl_[0-9a-f]{20}$",
+    )
+    base_template_version_id: Optional[str] = Field(
+        default=None,
+        pattern=r"^cwchecktplv_[0-9a-f]{20}$",
+    )
+    base_template_version_no: Optional[int] = Field(default=None, ge=1)
+    base_template_content_hash: Optional[str] = Field(
+        default=None,
+        pattern=r"^[0-9a-f]{64}$",
+    )
+    applied_suggestion_count: int = Field(ge=0, le=20)
     title: str = Field(min_length=4, max_length=160)
     purpose: str = Field(min_length=8, max_length=1200)
     intended_stage: str = Field(min_length=2, max_length=80)
@@ -3281,6 +3482,13 @@ class ChecklistTemplateDraftItemResponse(BaseModel):
     domain: str = Field(max_length=500)
     module: str = Field(max_length=500)
     check_item: str = Field(max_length=500)
+    origin_kind: Optional[
+        Literal["retrospective_update", "retrospective_add"]
+    ] = None
+    origin_suggestion_id: Optional[str] = Field(
+        default=None,
+        pattern=r"^cwcheckretro_[0-9a-f]{20}$",
+    )
 
 
 class ChecklistTemplateDraftBoundaryResponse(BaseModel):
@@ -3295,6 +3503,9 @@ class ChecklistTemplateDraftBoundaryResponse(BaseModel):
     published: bool
     approved: bool
     template_version_fixed: bool
+    retrospective_revision: bool
+    automatic_template_change: Literal[False]
+    existing_project_copies_unchanged: Literal[True]
     project_copy_created: Literal[False]
     execution_enabled: Literal[False]
     upstream_write: Literal[False]
@@ -3387,6 +3598,9 @@ class ChecklistTemplateDraftDetailResponse(BaseModel):
         min_length=1,
         max_length=100,
     )
+    applied_suggestion_ids: list[
+        Annotated[str, Field(pattern=r"^cwcheckretro_[0-9a-f]{20}$")]
+    ] = Field(max_length=20)
     review_state: ChecklistTemplateDraftReviewStateResponse
     review: Optional[ChecklistTemplateReviewDecisionResponse] = None
     publication: Optional[ChecklistTemplateSummaryResponse] = None
@@ -4313,6 +4527,53 @@ def create_app(paths: Optional[RuntimePaths] = None, include_frontend: bool = Tr
             _raise(error)
 
     @app.post(
+        "/api/v1/certification-projects/{project_id}/checklists/"
+        "{project_checklist_id}/retrospective-suggestions",
+        tags=["certification-projects"],
+        response_model=ChecklistRetrospectiveSuggestionResponse,
+    )
+    def create_checklist_retrospective_suggestion(
+        payload: ChecklistRetrospectiveSuggestionCreateAction,
+        project_id: str = ApiPath(
+            min_length=30,
+            max_length=30,
+            pattern=r"^cwproject_[0-9a-f]{20}$",
+        ),
+        project_checklist_id: str = ApiPath(
+            min_length=32,
+            max_length=32,
+            pattern=r"^cwprojcheck_[0-9a-f]{20}$",
+        ),
+    ):
+        try:
+            return service.create_checklist_retrospective_suggestion(
+                project_id,
+                project_checklist_id,
+                **payload.model_dump(),
+            )
+        except Exception as error:
+            _raise(error)
+
+    @app.post(
+        "/api/v1/checklist-retrospective-suggestions/{suggestion_id}/review",
+        tags=["checklist-assets"],
+        response_model=ChecklistRetrospectiveSuggestionResponse,
+    )
+    def review_checklist_retrospective_suggestion(
+        payload: ChecklistRetrospectiveReviewAction,
+        suggestion_id: str = ApiPath(
+            pattern=r"^cwcheckretro_[0-9a-f]{20}$"
+        ),
+    ):
+        try:
+            return service.review_checklist_retrospective_suggestion(
+                suggestion_id,
+                **payload.model_dump(),
+            )
+        except Exception as error:
+            _raise(error)
+
+    @app.post(
         "/api/v1/certification-projects/{project_id}/evidence-links",
         tags=["certification-projects"],
         response_model=CertificationProjectDetailResponse,
@@ -5026,6 +5287,42 @@ def create_app(paths: Optional[RuntimePaths] = None, include_frontend: bool = Tr
     ):
         try:
             return service.checklist_templates(limit=limit, offset=offset)
+        except Exception as error:
+            _raise(error)
+
+    @app.get(
+        "/api/v1/checklist-templates/{template_id}/retrospective-suggestions",
+        tags=["checklist-assets"],
+        response_model=ChecklistRetrospectiveListResponse,
+    )
+    def checklist_template_retrospective_suggestions(
+        template_id: str = ApiPath(pattern=r"^cwchecktpl_[0-9a-f]{20}$"),
+        limit: int = Query(default=100, ge=1, le=100),
+        offset: int = Query(default=0, ge=0, le=100000),
+    ):
+        try:
+            return service.checklist_template_retrospective_suggestions(
+                template_id,
+                limit=limit,
+                offset=offset,
+            )
+        except Exception as error:
+            _raise(error)
+
+    @app.post(
+        "/api/v1/checklist-templates/{template_id}/revision-drafts",
+        tags=["checklist-assets"],
+        response_model=ChecklistTemplateDraftDetailResponse,
+    )
+    def create_checklist_template_revision_draft(
+        payload: ChecklistTemplateRevisionDraftCreateAction,
+        template_id: str = ApiPath(pattern=r"^cwchecktpl_[0-9a-f]{20}$"),
+    ):
+        try:
+            return service.create_checklist_template_revision_draft(
+                template_id,
+                **payload.model_dump(),
+            )
         except Exception as error:
             _raise(error)
 

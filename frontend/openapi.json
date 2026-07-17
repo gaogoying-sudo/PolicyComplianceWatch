@@ -748,6 +748,126 @@
         }
       }
     },
+    "/api/v1/certification-projects/{project_id}/checklists/{project_checklist_id}/retrospective-suggestions": {
+      "post": {
+        "tags": [
+          "certification-projects"
+        ],
+        "summary": "Create Checklist Retrospective Suggestion",
+        "operationId": "create_checklist_retrospective_suggestion_api_v1_certification_projects__project_id__checklists__project_checklist_id__retrospective_suggestions_post",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 30,
+              "maxLength": 30,
+              "pattern": "^cwproject_[0-9a-f]{20}$",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "project_checklist_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 32,
+              "maxLength": 32,
+              "pattern": "^cwprojcheck_[0-9a-f]{20}$",
+              "title": "Project Checklist Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChecklistRetrospectiveSuggestionCreateAction"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChecklistRetrospectiveSuggestionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/checklist-retrospective-suggestions/{suggestion_id}/review": {
+      "post": {
+        "tags": [
+          "checklist-assets"
+        ],
+        "summary": "Review Checklist Retrospective Suggestion",
+        "operationId": "review_checklist_retrospective_suggestion_api_v1_checklist_retrospective_suggestions__suggestion_id__review_post",
+        "parameters": [
+          {
+            "name": "suggestion_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^cwcheckretro_[0-9a-f]{20}$",
+              "title": "Suggestion Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChecklistRetrospectiveReviewAction"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChecklistRetrospectiveSuggestionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/certification-projects/{project_id}/evidence-links": {
       "post": {
         "tags": [
@@ -2890,6 +3010,126 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ChecklistTemplateListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/checklist-templates/{template_id}/retrospective-suggestions": {
+      "get": {
+        "tags": [
+          "checklist-assets"
+        ],
+        "summary": "Checklist Template Retrospective Suggestions",
+        "operationId": "checklist_template_retrospective_suggestions_api_v1_checklist_templates__template_id__retrospective_suggestions_get",
+        "parameters": [
+          {
+            "name": "template_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^cwchecktpl_[0-9a-f]{20}$",
+              "title": "Template Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100000,
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChecklistRetrospectiveListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/checklist-templates/{template_id}/revision-drafts": {
+      "post": {
+        "tags": [
+          "checklist-assets"
+        ],
+        "summary": "Create Checklist Template Revision Draft",
+        "operationId": "create_checklist_template_revision_draft_api_v1_checklist_templates__template_id__revision_drafts_post",
+        "parameters": [
+          {
+            "name": "template_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^cwchecktpl_[0-9a-f]{20}$",
+              "title": "Template Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChecklistTemplateRevisionDraftCreateAction"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChecklistTemplateDraftDetailResponse"
                 }
               }
             }
@@ -7443,6 +7683,14 @@
             "maxItems": 100,
             "title": "Executions"
           },
+          "retrospective_suggestions": {
+            "items": {
+              "$ref": "#/components/schemas/ChecklistRetrospectiveSuggestionResponse"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Retrospective Suggestions"
+          },
           "execution_summary": {
             "$ref": "#/components/schemas/CertificationProjectChecklistExecutionSummaryResponse"
           },
@@ -7457,6 +7705,7 @@
           "project_status",
           "project_updated_at",
           "executions",
+          "retrospective_suggestions",
           "execution_summary",
           "boundary"
         ],
@@ -7499,6 +7748,16 @@
             "const": false,
             "title": "Automatic Gate Approval"
           },
+          "retrospective_suggestion_requires_review": {
+            "type": "boolean",
+            "const": true,
+            "title": "Retrospective Suggestion Requires Review"
+          },
+          "automatic_template_change": {
+            "type": "boolean",
+            "const": false,
+            "title": "Automatic Template Change"
+          },
           "upstream_write": {
             "type": "boolean",
             "const": false,
@@ -7520,6 +7779,8 @@
           "automatic_nonconformity_creation",
           "automatic_signoff_completion",
           "automatic_gate_approval",
+          "retrospective_suggestion_requires_review",
+          "automatic_template_change",
           "upstream_write",
           "external_write"
         ],
@@ -7732,6 +7993,18 @@
             "maximum": 100.0,
             "minimum": 0.0,
             "title": "Open Deviations"
+          },
+          "retrospective_suggestions": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Retrospective Suggestions"
+          },
+          "approved_retrospective_suggestions": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Approved Retrospective Suggestions"
           }
         },
         "additionalProperties": false,
@@ -7745,7 +8018,9 @@
           "completed",
           "not_applicable",
           "unrecorded",
-          "open_deviations"
+          "open_deviations",
+          "retrospective_suggestions",
+          "approved_retrospective_suggestions"
         ],
         "title": "CertificationProjectChecklistExecutionSummaryResponse"
       },
@@ -8005,6 +8280,33 @@
             "type": "string",
             "maxLength": 500,
             "title": "Check Item"
+          },
+          "origin_kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "retrospective_update",
+                  "retrospective_add"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origin Kind"
+          },
+          "origin_suggestion_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^cwcheckretro_[0-9a-f]{20}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origin Suggestion Id"
           }
         },
         "additionalProperties": false,
@@ -17171,6 +17473,615 @@
         ],
         "title": "ChecklistAssetRowResponse"
       },
+      "ChecklistRetrospectiveBoundaryResponse": {
+        "properties": {
+          "execution_snapshot_immutable": {
+            "type": "boolean",
+            "const": true,
+            "title": "Execution Snapshot Immutable"
+          },
+          "confirmed_https_evidence_required": {
+            "type": "boolean",
+            "const": true,
+            "title": "Confirmed Https Evidence Required"
+          },
+          "automatic_template_change": {
+            "type": "boolean",
+            "const": false,
+            "title": "Automatic Template Change"
+          },
+          "automatic_project_copy_update": {
+            "type": "boolean",
+            "const": false,
+            "title": "Automatic Project Copy Update"
+          },
+          "technical_signoff_completed": {
+            "type": "boolean",
+            "const": false,
+            "title": "Technical Signoff Completed"
+          },
+          "gate_approved": {
+            "type": "boolean",
+            "const": false,
+            "title": "Gate Approved"
+          },
+          "upstream_write": {
+            "type": "boolean",
+            "const": false,
+            "title": "Upstream Write"
+          },
+          "external_write": {
+            "type": "boolean",
+            "const": false,
+            "title": "External Write"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "execution_snapshot_immutable",
+          "confirmed_https_evidence_required",
+          "automatic_template_change",
+          "automatic_project_copy_update",
+          "technical_signoff_completed",
+          "gate_approved",
+          "upstream_write",
+          "external_write"
+        ],
+        "title": "ChecklistRetrospectiveBoundaryResponse"
+      },
+      "ChecklistRetrospectiveListBoundaryResponse": {
+        "properties": {
+          "manual_review_required": {
+            "type": "boolean",
+            "const": true,
+            "title": "Manual Review Required"
+          },
+          "approved_suggestion_is_not_template_change": {
+            "type": "boolean",
+            "const": true,
+            "title": "Approved Suggestion Is Not Template Change"
+          },
+          "revision_draft_required": {
+            "type": "boolean",
+            "const": true,
+            "title": "Revision Draft Required"
+          },
+          "published_version_required": {
+            "type": "boolean",
+            "const": true,
+            "title": "Published Version Required"
+          },
+          "existing_project_copies_immutable": {
+            "type": "boolean",
+            "const": true,
+            "title": "Existing Project Copies Immutable"
+          },
+          "upstream_write": {
+            "type": "boolean",
+            "const": false,
+            "title": "Upstream Write"
+          },
+          "external_write": {
+            "type": "boolean",
+            "const": false,
+            "title": "External Write"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "manual_review_required",
+          "approved_suggestion_is_not_template_change",
+          "revision_draft_required",
+          "published_version_required",
+          "existing_project_copies_immutable",
+          "upstream_write",
+          "external_write"
+        ],
+        "title": "ChecklistRetrospectiveListBoundaryResponse"
+      },
+      "ChecklistRetrospectiveListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ChecklistRetrospectiveSuggestionResponse"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Offset"
+          },
+          "current_template_version_id": {
+            "type": "string",
+            "pattern": "^cwchecktplv_[0-9a-f]{20}$",
+            "title": "Current Template Version Id"
+          },
+          "current_template_version_no": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Current Template Version No"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/ChecklistRetrospectiveListSummaryResponse"
+          },
+          "boundary": {
+            "$ref": "#/components/schemas/ChecklistRetrospectiveListBoundaryResponse"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset",
+          "current_template_version_id",
+          "current_template_version_no",
+          "summary",
+          "boundary"
+        ],
+        "title": "ChecklistRetrospectiveListResponse"
+      },
+      "ChecklistRetrospectiveListSummaryResponse": {
+        "properties": {
+          "unreviewed": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Unreviewed"
+          },
+          "approved": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Approved"
+          },
+          "changes_requested": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Changes Requested"
+          },
+          "available_for_revision": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Available For Revision"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "unreviewed",
+          "approved",
+          "changes_requested",
+          "available_for_revision"
+        ],
+        "title": "ChecklistRetrospectiveListSummaryResponse"
+      },
+      "ChecklistRetrospectiveReviewAction": {
+        "properties": {
+          "suggestion_content_hash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Suggestion Content Hash"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "changes_requested"
+            ],
+            "title": "Decision"
+          },
+          "reviewer": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Reviewer"
+          },
+          "reviewer_role": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 2,
+            "title": "Reviewer Role"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 8,
+            "title": "Reason"
+          },
+          "confirm_suggestion_and_evidence_reviewed": {
+            "type": "boolean",
+            "const": true,
+            "title": "Confirm Suggestion And Evidence Reviewed"
+          },
+          "acknowledge_review_does_not_publish_template": {
+            "type": "boolean",
+            "const": true,
+            "title": "Acknowledge Review Does Not Publish Template"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "suggestion_content_hash",
+          "decision",
+          "reviewer",
+          "reviewer_role",
+          "reason",
+          "confirm_suggestion_and_evidence_reviewed",
+          "acknowledge_review_does_not_publish_template"
+        ],
+        "title": "ChecklistRetrospectiveReviewAction"
+      },
+      "ChecklistRetrospectiveReviewResponse": {
+        "properties": {
+          "review_id": {
+            "type": "string",
+            "pattern": "^cwcheckretrorev_[0-9a-f]{20}$",
+            "title": "Review Id"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "changes_requested"
+            ],
+            "title": "Decision"
+          },
+          "reviewer": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Reviewer"
+          },
+          "reviewer_role": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 2,
+            "title": "Reviewer Role"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 8,
+            "title": "Reason"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "review_id",
+          "decision",
+          "reviewer",
+          "reviewer_role",
+          "reason",
+          "created_at"
+        ],
+        "title": "ChecklistRetrospectiveReviewResponse"
+      },
+      "ChecklistRetrospectiveSuggestionCreateAction": {
+        "properties": {
+          "execution_version_id": {
+            "type": "string",
+            "pattern": "^cwcheckexecv_[0-9a-f]{20}$",
+            "title": "Execution Version Id"
+          },
+          "expected_execution_version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Expected Execution Version"
+          },
+          "suggestion_type": {
+            "type": "string",
+            "enum": [
+              "update_item",
+              "remove_item",
+              "add_item"
+            ],
+            "title": "Suggestion Type"
+          },
+          "proposed_domain": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Proposed Domain",
+            "default": ""
+          },
+          "proposed_module": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Proposed Module",
+            "default": ""
+          },
+          "proposed_check_item": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Proposed Check Item",
+            "default": ""
+          },
+          "proposal_note": {
+            "type": "string",
+            "maxLength": 3000,
+            "minLength": 8,
+            "title": "Proposal Note"
+          },
+          "evidence_refs": {
+            "items": {
+              "$ref": "#/components/schemas/CertificationControlEvidenceRefInput"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Evidence Refs"
+          },
+          "expected_project_updated_at": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Expected Project Updated At"
+          },
+          "actor": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Actor"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 4,
+            "title": "Reason"
+          },
+          "confirm_execution_and_evidence_reviewed": {
+            "type": "boolean",
+            "const": true,
+            "title": "Confirm Execution And Evidence Reviewed"
+          },
+          "acknowledge_suggestion_does_not_change_template": {
+            "type": "boolean",
+            "const": true,
+            "title": "Acknowledge Suggestion Does Not Change Template"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "execution_version_id",
+          "expected_execution_version",
+          "suggestion_type",
+          "proposal_note",
+          "evidence_refs",
+          "expected_project_updated_at",
+          "actor",
+          "reason",
+          "confirm_execution_and_evidence_reviewed",
+          "acknowledge_suggestion_does_not_change_template"
+        ],
+        "title": "ChecklistRetrospectiveSuggestionCreateAction"
+      },
+      "ChecklistRetrospectiveSuggestionResponse": {
+        "properties": {
+          "suggestion_id": {
+            "type": "string",
+            "pattern": "^cwcheckretro_[0-9a-f]{20}$",
+            "title": "Suggestion Id"
+          },
+          "project_id": {
+            "type": "string",
+            "pattern": "^cwproject_[0-9a-f]{20}$",
+            "title": "Project Id"
+          },
+          "project_checklist_id": {
+            "type": "string",
+            "pattern": "^cwprojcheck_[0-9a-f]{20}$",
+            "title": "Project Checklist Id"
+          },
+          "execution_id": {
+            "type": "string",
+            "pattern": "^cwcheckexec_[0-9a-f]{20}$",
+            "title": "Execution Id"
+          },
+          "execution_version_id": {
+            "type": "string",
+            "pattern": "^cwcheckexecv_[0-9a-f]{20}$",
+            "title": "Execution Version Id"
+          },
+          "execution_version_no": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Execution Version No"
+          },
+          "template_id": {
+            "type": "string",
+            "pattern": "^cwchecktpl_[0-9a-f]{20}$",
+            "title": "Template Id"
+          },
+          "template_version_id": {
+            "type": "string",
+            "pattern": "^cwchecktplv_[0-9a-f]{20}$",
+            "title": "Template Version Id"
+          },
+          "template_version_no": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Template Version No"
+          },
+          "original_source_item_id": {
+            "type": "string",
+            "pattern": "^cwcheckitem_[0-9a-f]{20}$",
+            "title": "Original Source Item Id"
+          },
+          "original_source_position": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Original Source Position"
+          },
+          "original_domain": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Original Domain"
+          },
+          "original_module": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Original Module"
+          },
+          "original_check_item": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Original Check Item"
+          },
+          "suggestion_type": {
+            "type": "string",
+            "enum": [
+              "update_item",
+              "remove_item",
+              "add_item"
+            ],
+            "title": "Suggestion Type"
+          },
+          "proposed_domain": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Proposed Domain"
+          },
+          "proposed_module": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Proposed Module"
+          },
+          "proposed_check_item": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Proposed Check Item"
+          },
+          "proposal_note": {
+            "type": "string",
+            "maxLength": 3000,
+            "minLength": 8,
+            "title": "Proposal Note"
+          },
+          "evidence_refs": {
+            "items": {
+              "$ref": "#/components/schemas/CertificationEvidenceSnapshotResponse"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Evidence Refs"
+          },
+          "content_hash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Content Hash"
+          },
+          "created_by": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Created By"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 4,
+            "title": "Reason"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "review_status": {
+            "type": "string",
+            "enum": [
+              "unreviewed",
+              "approved",
+              "changes_requested"
+            ],
+            "title": "Review Status"
+          },
+          "review": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ChecklistRetrospectiveReviewResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "consumed_draft_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^cwcheckdraft_[0-9a-f]{20}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consumed Draft Id"
+          },
+          "boundary": {
+            "$ref": "#/components/schemas/ChecklistRetrospectiveBoundaryResponse"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "suggestion_id",
+          "project_id",
+          "project_checklist_id",
+          "execution_id",
+          "execution_version_id",
+          "execution_version_no",
+          "template_id",
+          "template_version_id",
+          "template_version_no",
+          "original_source_item_id",
+          "original_source_position",
+          "original_domain",
+          "original_module",
+          "original_check_item",
+          "suggestion_type",
+          "proposed_domain",
+          "proposed_module",
+          "proposed_check_item",
+          "proposal_note",
+          "evidence_refs",
+          "content_hash",
+          "created_by",
+          "reason",
+          "created_at",
+          "review_status",
+          "boundary"
+        ],
+        "title": "ChecklistRetrospectiveSuggestionResponse"
+      },
       "ChecklistTemplateBoundaryResponse": {
         "properties": {
           "local_private_template": {
@@ -17308,6 +18219,20 @@
             "type": "boolean",
             "title": "Template Version Fixed"
           },
+          "retrospective_revision": {
+            "type": "boolean",
+            "title": "Retrospective Revision"
+          },
+          "automatic_template_change": {
+            "type": "boolean",
+            "const": false,
+            "title": "Automatic Template Change"
+          },
+          "existing_project_copies_unchanged": {
+            "type": "boolean",
+            "const": true,
+            "title": "Existing Project Copies Unchanged"
+          },
           "project_copy_created": {
             "type": "boolean",
             "const": false,
@@ -17341,6 +18266,9 @@
           "published",
           "approved",
           "template_version_fixed",
+          "retrospective_revision",
+          "automatic_template_change",
+          "existing_project_copies_unchanged",
           "project_copy_created",
           "execution_enabled",
           "upstream_write",
@@ -17512,6 +18440,15 @@
             "minItems": 1,
             "title": "Items"
           },
+          "applied_suggestion_ids": {
+            "items": {
+              "type": "string",
+              "pattern": "^cwcheckretro_[0-9a-f]{20}$"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Applied Suggestion Ids"
+          },
           "review_state": {
             "$ref": "#/components/schemas/ChecklistTemplateDraftReviewStateResponse"
           },
@@ -17544,6 +18481,7 @@
         "required": [
           "draft",
           "items",
+          "applied_suggestion_ids",
           "review_state",
           "boundary"
         ],
@@ -17576,6 +18514,33 @@
             "type": "string",
             "maxLength": 500,
             "title": "Check Item"
+          },
+          "origin_kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "retrospective_update",
+                  "retrospective_add"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origin Kind"
+          },
+          "origin_suggestion_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^cwcheckretro_[0-9a-f]{20}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origin Suggestion Id"
           }
         },
         "additionalProperties": false,
@@ -17675,6 +18640,68 @@
             "minLength": 1,
             "title": "Source Asset Title"
           },
+          "draft_kind": {
+            "type": "string",
+            "enum": [
+              "source_selection",
+              "retrospective_revision"
+            ],
+            "title": "Draft Kind"
+          },
+          "revision_of_template_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^cwchecktpl_[0-9a-f]{20}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revision Of Template Id"
+          },
+          "base_template_version_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^cwchecktplv_[0-9a-f]{20}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Template Version Id"
+          },
+          "base_template_version_no": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Template Version No"
+          },
+          "base_template_content_hash": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Template Content Hash"
+          },
+          "applied_suggestion_count": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 0.0,
+            "title": "Applied Suggestion Count"
+          },
           "title": {
             "type": "string",
             "maxLength": 160,
@@ -17763,6 +18790,8 @@
           "draft_id",
           "source_asset_id",
           "source_asset_title",
+          "draft_kind",
+          "applied_suggestion_count",
           "title",
           "purpose",
           "intended_stage",
@@ -17961,6 +18990,58 @@
           "created_at"
         ],
         "title": "ChecklistTemplateReviewDecisionResponse"
+      },
+      "ChecklistTemplateRevisionDraftCreateAction": {
+        "properties": {
+          "base_template_version_id": {
+            "type": "string",
+            "pattern": "^cwchecktplv_[0-9a-f]{20}$",
+            "title": "Base Template Version Id"
+          },
+          "approved_suggestion_ids": {
+            "items": {
+              "type": "string",
+              "pattern": "^cwcheckretro_[0-9a-f]{20}$"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Approved Suggestion Ids"
+          },
+          "actor": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Actor"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 4,
+            "title": "Reason"
+          },
+          "confirm_approved_suggestions_and_result_reviewed": {
+            "type": "boolean",
+            "const": true,
+            "title": "Confirm Approved Suggestions And Result Reviewed"
+          },
+          "acknowledge_existing_project_copies_unchanged": {
+            "type": "boolean",
+            "const": true,
+            "title": "Acknowledge Existing Project Copies Unchanged"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "base_template_version_id",
+          "approved_suggestion_ids",
+          "actor",
+          "reason",
+          "confirm_approved_suggestions_and_result_reviewed",
+          "acknowledge_existing_project_copies_unchanged"
+        ],
+        "title": "ChecklistTemplateRevisionDraftCreateAction"
       },
       "ChecklistTemplateSummaryResponse": {
         "properties": {

@@ -32,6 +32,10 @@ from src.compliance_watch.api import (
     CertificationProjectChecklistCreateAction,
     CertificationProjectChecklistDetailResponse,
     CertificationProjectChecklistExecutionUpsertAction,
+    ChecklistRetrospectiveListResponse,
+    ChecklistRetrospectiveReviewAction,
+    ChecklistRetrospectiveSuggestionCreateAction,
+    ChecklistRetrospectiveSuggestionResponse,
     CertificationProjectRecordDuplicateListResponse,
     CertificationProjectRecordDuplicateResolutionAction,
     CertificationProjectRecordEvidenceReviewAction,
@@ -46,6 +50,7 @@ from src.compliance_watch.api import (
     ChecklistTemplateDraftListResponse,
     ChecklistTemplateDraftCreateAction,
     ChecklistTemplateListResponse,
+    ChecklistTemplateRevisionDraftCreateAction,
     ChecklistTemplateReviewAction,
     OverviewResponse,
     create_app,
@@ -106,7 +111,7 @@ class ComplianceWatchTests(unittest.TestCase):
     def test_private_database_migrates_owner_only(self) -> None:
         database = Database(self.paths)
         database.initialize()
-        self.assertEqual(database.scalar("SELECT MAX(version) FROM schema_migrations"), 36)
+        self.assertEqual(database.scalar("SELECT MAX(version) FROM schema_migrations"), 37)
         indexes = {
             row["name"] for row in database.query("PRAGMA index_list('fetch_runs')")
         }
@@ -709,6 +714,8 @@ class ComplianceWatchTests(unittest.TestCase):
             "checklist_template_review_decisions",
             "checklist_template_versions",
             "certification_project_checklists",
+            "checklist_template_retrospective_suggestions",
+            "checklist_template_retrospective_reviews",
         ):
             self.assertIn(table, backup_manifest["table_counts"])
         self.assertTrue(all(stat.S_IMODE(path.stat().st_mode) == 0o700 for path in (backup_root, *backup_root.rglob("*")) if path.is_dir()))
@@ -1650,7 +1657,7 @@ class ComplianceWatchTests(unittest.TestCase):
         )
         with self.assertRaisesRegex(
             sqlite3.IntegrityError,
-            "checklist_template_publication_chain_invalid",
+            "checklist_template_version_lineage_invalid",
         ):
             with service.database.transaction() as connection:
                 connection.execute(
@@ -7549,6 +7556,318 @@ class ComplianceWatchTests(unittest.TestCase):
                 project_checklist_id,
             )
 
+    def test_checklist_retrospective_review_publishes_manual_v2_without_rewriting_project_copy(
+        self,
+    ) -> None:
+        service, established = self._seed_certification_project()
+        published = self._seed_published_checklist_template(service)
+        project_id = established["project"]["project_id"]
+        created = service.create_certification_project_checklist(
+            project_id,
+            template_version_id=published["template"]["template_version_id"],
+            expected_project_updated_at=established["project"]["updated_at"],
+            actor="project coordinator",
+            reason="create the project copy for a controlled retrospective",
+            confirm_template_version_and_scope_reviewed=True,
+            acknowledge_copy_has_no_execution_or_approval=True,
+        )
+        project_copy = created["project_checklists"][0]
+        original_items = json.loads(json.dumps(project_copy["items"]))
+        project_checklist_id = project_copy["project_checklist_id"]
+        source_item_id = project_copy["items"][0]["source_item_id"]
+        evidence = {
+            "source_kind": "https",
+            "source_ref": "",
+            "source_url": "https://example.com/checklist-retrospective/evidence-1",
+            "source_version": "",
+            "label": "Reviewed project execution evidence",
+            "evidence_status": "confirmed",
+            "note": "Supports the proposed template wording change.",
+        }
+        completed = service.upsert_certification_project_checklist_execution(
+            project_id,
+            project_checklist_id,
+            source_item_id,
+            owner="EMC owner",
+            planned_date="2026-08-08",
+            status="completed",
+            execution_note="The item was completed and reviewed on the project sample.",
+            deviation_status="none",
+            deviation_summary="",
+            evidence_refs=[evidence],
+            expected_project_updated_at=created["project"]["updated_at"],
+            expected_execution_version=0,
+            actor="project coordinator",
+            reason="complete the item before proposing a reusable improvement",
+            confirm_item_scope_and_evidence_reviewed=True,
+            acknowledge_execution_not_ncr_signoff_or_gate=True,
+        )
+        execution = completed["executions"][0]
+        suggestion_kwargs = {
+            "execution_version_id": execution["versions"][-1]["execution_version_id"],
+            "expected_execution_version": 1,
+            "suggestion_type": "update_item",
+            "proposed_domain": "整机",
+            "proposed_module": "送测准备",
+            "proposed_check_item": "核对送测样机、受控资料版本和最差工况记录。",
+            "proposal_note": "项目复盘发现原检查项未明确要求保留最差工况记录。",
+            "evidence_refs": [evidence],
+            "expected_project_updated_at": completed["project_updated_at"],
+            "actor": "project coordinator",
+            "reason": "propose one evidence-backed checklist wording improvement",
+            "confirm_execution_and_evidence_reviewed": True,
+            "acknowledge_suggestion_does_not_change_template": True,
+        }
+        with self.assertRaisesRegex(ValueError, "实质变化"):
+            service.create_checklist_retrospective_suggestion(
+                project_id,
+                project_checklist_id,
+                **{
+                    **suggestion_kwargs,
+                    "proposed_domain": project_copy["items"][0]["domain"],
+                    "proposed_module": project_copy["items"][0]["module"],
+                    "proposed_check_item": project_copy["items"][0]["check_item"],
+                },
+            )
+        ChecklistRetrospectiveSuggestionCreateAction.model_validate(suggestion_kwargs)
+        suggestion = service.create_checklist_retrospective_suggestion(
+            project_id,
+            project_checklist_id,
+            **suggestion_kwargs,
+        )
+        self.assertEqual(suggestion["review_status"], "unreviewed")
+        self.assertEqual(suggestion["template_version_no"], 1)
+        self.assertFalse(suggestion["boundary"]["automatic_template_change"])
+        self.assertIsNone(suggestion["consumed_draft_id"])
+        ChecklistRetrospectiveSuggestionResponse.model_validate(suggestion)
+        replayed = service.create_checklist_retrospective_suggestion(
+            project_id,
+            project_checklist_id,
+            **suggestion_kwargs,
+        )
+        self.assertEqual(replayed, suggestion)
+
+        with self.assertRaisesRegex(
+            sqlite3.IntegrityError,
+            "substantive_change_required",
+        ):
+            with service.database.transaction() as connection:
+                connection.execute(
+                    """
+                    INSERT INTO checklist_template_retrospective_suggestions(
+                        suggestion_id,project_id,project_checklist_id,execution_id,
+                        execution_version_id,execution_version_no,template_id,
+                        template_version_id,template_version_no,
+                        original_source_item_id,original_source_position,
+                        original_domain,original_module,original_check_item,
+                        suggestion_type,proposed_domain,proposed_module,
+                        proposed_check_item,proposal_note,evidence_refs_json,
+                        content_hash,request_hash,created_by,reason,created_at
+                    )
+                    SELECT ?,project_id,project_checklist_id,execution_id,
+                           execution_version_id,execution_version_no,template_id,
+                           template_version_id,template_version_no,
+                           original_source_item_id,original_source_position,
+                           original_domain,original_module,original_check_item,
+                           'update_item',original_domain,original_module,
+                           original_check_item,proposal_note,evidence_refs_json,
+                           ?,?,created_by,reason,created_at
+                    FROM checklist_template_retrospective_suggestions
+                    WHERE suggestion_id=?
+                    """,
+                    (
+                        "cwcheckretro_" + "e" * 20,
+                        "e" * 64,
+                        "d" * 64,
+                        suggestion["suggestion_id"],
+                    ),
+                )
+
+        with self.assertRaisesRegex(
+            sqlite3.IntegrityError,
+            "revision_draft_scope_invalid",
+        ):
+            with service.database.transaction() as connection:
+                connection.execute(
+                    """
+                    INSERT INTO checklist_template_drafts(
+                        draft_id,source_asset_id,source_asset_title,request_hash,
+                        source_content_fingerprint,title,purpose,intended_stage,
+                        scope_note,maintainer_role,items_json,item_count,content_hash,
+                        status,created_by,reason,current_version,created_at,updated_at,
+                        draft_kind,revision_of_template_id,base_template_version_id,
+                        base_template_content_hash,applied_suggestion_ids_json
+                    )
+                    SELECT ?,source_asset_id,source_asset_title,?,
+                           source_content_fingerprint,title,purpose,intended_stage,
+                           scope_note,maintainer_role,items_json,item_count,?,
+                           status,created_by,reason,current_version,created_at,updated_at,
+                           'retrospective_revision',?,?,?,?
+                    FROM checklist_template_drafts
+                    WHERE draft_id=?
+                    """,
+                    (
+                        "cwcheckdraft_" + "e" * 20,
+                        "c" * 64,
+                        "b" * 64,
+                        published["template"]["template_id"],
+                        published["template"]["template_version_id"],
+                        published["template"]["content_hash"],
+                        json_dump([suggestion["suggestion_id"]]),
+                        published["template"]["origin_draft_id"],
+                    ),
+                )
+
+        candidate_evidence_json = json_dump(
+            [
+                {
+                    **evidence,
+                    "source_url": "https://example.com/checklist-retrospective/candidate",
+                    "evidence_status": "candidate",
+                }
+            ]
+        )
+        with self.assertRaisesRegex(
+            sqlite3.IntegrityError,
+            "confirmed_https_evidence_required",
+        ):
+            with service.database.transaction() as connection:
+                connection.execute(
+                    """
+                    INSERT INTO checklist_template_retrospective_suggestions(
+                        suggestion_id,project_id,project_checklist_id,execution_id,
+                        execution_version_id,execution_version_no,template_id,
+                        template_version_id,template_version_no,
+                        original_source_item_id,original_source_position,
+                        original_domain,original_module,original_check_item,
+                        suggestion_type,proposed_domain,proposed_module,
+                        proposed_check_item,proposal_note,evidence_refs_json,
+                        content_hash,request_hash,created_by,reason,created_at
+                    )
+                    SELECT ?,project_id,project_checklist_id,execution_id,
+                           execution_version_id,execution_version_no,template_id,
+                           template_version_id,template_version_no,
+                           original_source_item_id,original_source_position,
+                           original_domain,original_module,original_check_item,
+                           suggestion_type,proposed_domain,proposed_module,
+                           proposed_check_item,proposal_note,?,content_hash,?,
+                           created_by,reason,created_at
+                    FROM checklist_template_retrospective_suggestions
+                    WHERE suggestion_id=?
+                    """,
+                    (
+                        "cwcheckretro_" + "f" * 20,
+                        candidate_evidence_json,
+                        "f" * 64,
+                        suggestion["suggestion_id"],
+                    ),
+                )
+
+        review_kwargs = {
+            "suggestion_content_hash": suggestion["content_hash"],
+            "decision": "approved",
+            "reviewer": "template owner",
+            "reviewer_role": "认证模板责任人",
+            "reason": "执行事实与 confirmed 证据支持这项检查项措辞更新。",
+            "confirm_suggestion_and_evidence_reviewed": True,
+            "acknowledge_review_does_not_publish_template": True,
+        }
+        ChecklistRetrospectiveReviewAction.model_validate(review_kwargs)
+        approved = service.review_checklist_retrospective_suggestion(
+            suggestion["suggestion_id"],
+            **review_kwargs,
+        )
+        self.assertEqual(approved["review_status"], "approved")
+        self.assertFalse(approved["boundary"]["automatic_project_copy_update"])
+        listing = service.checklist_template_retrospective_suggestions(
+            published["template"]["template_id"]
+        )
+        self.assertEqual(listing["summary"]["approved"], 1)
+        self.assertEqual(listing["summary"]["available_for_revision"], 1)
+        ChecklistRetrospectiveListResponse.model_validate(listing)
+
+        revision_kwargs = {
+            "base_template_version_id": published["template"]["template_version_id"],
+            "approved_suggestion_ids": [suggestion["suggestion_id"]],
+            "actor": "template maintainer",
+            "reason": "apply the reviewed project lesson in a manual revision draft",
+            "confirm_approved_suggestions_and_result_reviewed": True,
+            "acknowledge_existing_project_copies_unchanged": True,
+        }
+        ChecklistTemplateRevisionDraftCreateAction.model_validate(revision_kwargs)
+        revision = service.create_checklist_template_revision_draft(
+            published["template"]["template_id"],
+            **revision_kwargs,
+        )
+        self.assertEqual(revision["draft"]["draft_kind"], "retrospective_revision")
+        self.assertEqual(revision["draft"]["base_template_version_no"], 1)
+        self.assertEqual(revision["draft"]["applied_suggestion_count"], 1)
+        self.assertEqual(
+            revision["items"][0]["origin_kind"],
+            "retrospective_update",
+        )
+        self.assertEqual(
+            revision["items"][0]["origin_suggestion_id"],
+            suggestion["suggestion_id"],
+        )
+        self.assertTrue(revision["boundary"]["retrospective_revision"])
+        self.assertFalse(revision["boundary"]["automatic_template_change"])
+        ChecklistTemplateDraftDetailResponse.model_validate(revision)
+        consumed = service.checklist_template_retrospective_suggestions(
+            published["template"]["template_id"]
+        )
+        self.assertEqual(consumed["summary"]["available_for_revision"], 0)
+        with self.assertRaisesRegex(ValueError, "已进入修订草稿"):
+            service.create_checklist_template_revision_draft(
+                published["template"]["template_id"],
+                **revision_kwargs,
+            )
+
+        published_v2 = service.review_checklist_template_draft(
+            revision["draft"]["draft_id"],
+            draft_version_id=revision["review_state"]["draft_version_id"],
+            draft_content_hash=revision["review_state"]["draft_content_hash"],
+            decision="approved",
+            reviewer="template owner",
+            reviewer_role="认证模板责任人",
+            reason="已核对基线、已批准建议和完整修订结果，发布连续 v2。",
+            confirm_content_and_scope_reviewed=True,
+            acknowledge_publication_boundary=True,
+        )
+        self.assertEqual(published_v2["publication"]["version_no"], 2)
+        self.assertEqual(
+            published_v2["publication"]["template_id"],
+            published["template"]["template_id"],
+        )
+        v2 = service.checklist_template_version(
+            published_v2["publication"]["template_version_id"]
+        )
+        self.assertEqual(v2["items"][0]["check_item"], suggestion_kwargs["proposed_check_item"])
+        ChecklistTemplateDetailResponse.model_validate(v2)
+        self.assertEqual(
+            service.checklist_templates()["items"][0]["template_version_id"],
+            v2["template"]["template_version_id"],
+        )
+
+        frozen_project = service.certification_project_detail(project_id)
+        self.assertEqual(frozen_project["project_checklists"][0]["template_version_no"], 1)
+        self.assertEqual(frozen_project["project_checklists"][0]["items"], original_items)
+        self.assertEqual(
+            service.checklist_template_version(
+                published["template"]["template_version_id"]
+            )["items"],
+            original_items,
+        )
+        with self.assertRaisesRegex(sqlite3.IntegrityError, "immutable"):
+            with service.database.transaction() as connection:
+                connection.execute(
+                    """
+                    UPDATE checklist_template_retrospective_reviews
+                    SET reason=reason WHERE suggestion_id=?
+                    """,
+                    (suggestion["suggestion_id"],),
+                )
+
     def test_project_work_plan_tracks_manual_next_actions_with_immutable_history(self) -> None:
         service, established = self._seed_certification_project()
         project_id = established["project"]["project_id"]
@@ -9567,6 +9886,8 @@ class ComplianceWatchTests(unittest.TestCase):
             "/api/v1/certification-projects/{project_id}/checklists",
             "/api/v1/certification-projects/{project_id}/checklists/{project_checklist_id}",
             "/api/v1/certification-projects/{project_id}/checklists/{project_checklist_id}/items/{source_item_id}/execution",
+            "/api/v1/certification-projects/{project_id}/checklists/{project_checklist_id}/retrospective-suggestions",
+            "/api/v1/checklist-retrospective-suggestions/{suggestion_id}/review",
             "/api/v1/certification-projects/{project_id}/evidence-links",
             "/api/v1/certification-projects/{project_id}/record-evidence/{snapshot_id}/review",
             "/api/v1/certification-projects/{project_id}/record-evidence/duplicate-candidates",
@@ -9590,6 +9911,8 @@ class ComplianceWatchTests(unittest.TestCase):
             "/api/v1/checklist-template-drafts/{draft_id}",
             "/api/v1/checklist-template-drafts/{draft_id}/review",
             "/api/v1/checklist-templates",
+            "/api/v1/checklist-templates/{template_id}/retrospective-suggestions",
+            "/api/v1/checklist-templates/{template_id}/revision-drafts",
             "/api/v1/checklist-template-versions/{template_version_id}",
             "/api/v1/knowledge/search",
             "/api/v1/source-candidates",
@@ -9645,6 +9968,7 @@ class ComplianceWatchTests(unittest.TestCase):
             "/api/v1/certification-projects",
             "/api/v1/certification-projects/{project_id}",
             "/api/v1/certification-projects/{project_id}/record-evidence/duplicate-candidates",
+            "/api/v1/checklist-templates/{template_id}/retrospective-suggestions",
             "/api/v1/notification-outbox/{outbox_id}",
             "/api/v1/system/runs",
             "/api/v1/system/runs/{run_id}",
@@ -9762,6 +10086,18 @@ class ComplianceWatchTests(unittest.TestCase):
             (
                 "/api/v1/certification-projects/{project_id}/configuration-baselines/{baseline_id}/change-assessment",
                 "put",
+            ),
+            (
+                "/api/v1/certification-projects/{project_id}/checklists/{project_checklist_id}/retrospective-suggestions",
+                "post",
+            ),
+            (
+                "/api/v1/checklist-retrospective-suggestions/{suggestion_id}/review",
+                "post",
+            ),
+            (
+                "/api/v1/checklist-templates/{template_id}/revision-drafts",
+                "post",
             ),
             ("/api/v1/certification-projects/{project_id}/risks", "post"),
             (
