@@ -2401,6 +2401,8 @@ td strong { display: block; color: #15263c; font-size: 12px; }
   .intake-readiness dl { grid-template-columns: 1fr; }
   .intake-compare-panel__actions { width: 100%; justify-content: space-between; }
   .intake-compare-card footer { align-items: stretch; flex-direction: column; }
+  .intake-review-grid .form-actions > div { align-items: stretch; flex-direction: column; }
+  .intake-review-grid .form-actions .button { width: 100%; justify-content: center; }
   .intake-pagination { align-items: stretch; flex-direction: column; }
   .intake-pagination .button { width: 100%; }
   .intake-detail-side { grid-template-columns: 1fr; }
