@@ -122,6 +122,53 @@ class KnowledgeSearchHit:
         return asdict(self)
 
 
+SYSTEM_WORK_RECORD_TITLE_PREFIX = "Codex 对话 ·"
+
+
+def _is_system_work_record(hit: KnowledgeSearchHit) -> bool:
+    return hit.title.strip().startswith(SYSTEM_WORK_RECORD_TITLE_PREFIX)
+
+
+def _deduplicate_knowledge_hits(
+    hits: Iterable[KnowledgeSearchHit], limit: int
+) -> list[KnowledgeSearchHit]:
+    grouped: list[KnowledgeSearchHit] = []
+    grouped_index: dict[str, int] = {}
+    for hit in hits:
+        key = f"{hit.source_system}\x1f{hit.title}".casefold()
+        existing_index = grouped_index.get(key)
+        if existing_index is None:
+            grouped_index[key] = len(grouped)
+            grouped.append(hit)
+            continue
+        current = grouped[existing_index]
+        current_quality = (
+            not current.excerpt.startswith("该命中仅提供来源卡定位"),
+            bool(current.source_url),
+            len(current.excerpt),
+        )
+        candidate_quality = (
+            not hit.excerpt.startswith("该命中仅提供来源卡定位"),
+            bool(hit.source_url),
+            len(hit.excerpt),
+        )
+        if candidate_quality > current_quality:
+            grouped[existing_index] = hit
+
+    deduplicated: list[KnowledgeSearchHit] = []
+    seen_urls: set[str] = set()
+    for hit in grouped:
+        url_key = hit.source_url.casefold() if hit.source_url else ""
+        if url_key and url_key in seen_urls:
+            continue
+        if url_key:
+            seen_urls.add(url_key)
+        deduplicated.append(hit)
+        if len(deduplicated) >= limit:
+            break
+    return deduplicated
+
+
 class ReadOnlyConnector(Protocol):
     connector_id: str
     connector_type: str
@@ -767,7 +814,7 @@ def search_knowledge(paths: RuntimePaths, query: str, limit: int = 20) -> dict[s
         try:
             health = provider.health()
             provider_hits = (
-                provider.search(query, limit)
+                provider.search(query, min(limit * 2, 100))
                 if health.status in {"healthy", "degraded"}
                 else []
             )
@@ -794,48 +841,31 @@ def search_knowledge(paths: RuntimePaths, query: str, limit: int = 20) -> dict[s
                 }
             )
 
-    grouped: list[KnowledgeSearchHit] = []
-    grouped_index: dict[str, int] = {}
-    for hit in hits:
-        key = f"{hit.source_system}\x1f{hit.title}".casefold()
-        existing_index = grouped_index.get(key)
-        if existing_index is None:
-            grouped_index[key] = len(grouped)
-            grouped.append(hit)
-            continue
-        current = grouped[existing_index]
-        current_quality = (
-            not current.excerpt.startswith("该命中仅提供来源卡定位"),
-            bool(current.source_url),
-            len(current.excerpt),
-        )
-        candidate_quality = (
-            not hit.excerpt.startswith("该命中仅提供来源卡定位"),
-            bool(hit.source_url),
-            len(hit.excerpt),
-        )
-        if candidate_quality > current_quality:
-            grouped[existing_index] = hit
-
-    deduplicated: list[KnowledgeSearchHit] = []
-    seen_urls: set[str] = set()
-    for hit in grouped:
-        url_key = hit.source_url.casefold() if hit.source_url else ""
-        if url_key and url_key in seen_urls:
-            continue
-        if url_key:
-            seen_urls.add(url_key)
-        deduplicated.append(hit)
-        if len(deduplicated) >= limit:
-            break
+    business_items = _deduplicate_knowledge_hits(
+        (hit for hit in hits if not _is_system_work_record(hit)),
+        limit,
+    )
+    system_work_records = _deduplicate_knowledge_hits(
+        (hit for hit in hits if _is_system_work_record(hit)),
+        min(limit, 10),
+    )
 
     statuses = {item["status"] for item in provider_results}
     result_counts = {
-        provider_id: sum(hit.source_system == provider_id for hit in deduplicated)
+        provider_id: sum(hit.source_system == provider_id for hit in business_items)
+        for provider_id in ("knowledge_hub", "work_management")
+    }
+    system_record_counts = {
+        provider_id: sum(
+            hit.source_system == provider_id for hit in system_work_records
+        )
         for provider_id in ("knowledge_hub", "work_management")
     }
     for provider in provider_results:
         provider["result_count"] = result_counts.get(provider["provider_id"], 0)
+        provider["system_work_record_count"] = system_record_counts.get(
+            provider["provider_id"], 0
+        )
     coverage_status = (
         "unavailable"
         if statuses <= {"unavailable"}
@@ -845,8 +875,10 @@ def search_knowledge(paths: RuntimePaths, query: str, limit: int = 20) -> dict[s
     )
     return {
         "query": query,
-        "items": [hit.as_dict() for hit in deduplicated],
-        "total": len(deduplicated),
+        "items": [hit.as_dict() for hit in business_items],
+        "system_work_records": [hit.as_dict() for hit in system_work_records],
+        "total": len(business_items),
+        "system_work_record_total": len(system_work_records),
         "limit": limit,
         "providers": provider_results,
         "coverage_status": coverage_status,

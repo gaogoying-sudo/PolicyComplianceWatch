@@ -6907,6 +6907,8 @@ export interface components {
             coverage_status: "available" | "partial" | "missing";
             /** Result Count */
             result_count: number;
+            /** System Work Record Count */
+            system_work_record_count: number;
             /** Reason Code */
             reason_code?: string | null;
         };
@@ -6916,8 +6918,12 @@ export interface components {
             query: string;
             /** Items */
             items: components["schemas"]["KnowledgeSearchResultResponse"][];
+            /** System Work Records */
+            system_work_records: components["schemas"]["KnowledgeSearchResultResponse"][];
             /** Total */
             total: number;
+            /** System Work Record Total */
+            system_work_record_total: number;
             /** Limit */
             limit: number;
             /** Providers */

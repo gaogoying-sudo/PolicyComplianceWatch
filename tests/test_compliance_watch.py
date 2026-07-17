@@ -4337,6 +4337,64 @@ class ComplianceWatchTests(unittest.TestCase):
             0,
         )
 
+    def test_knowledge_search_separates_system_work_records_from_business_results(self) -> None:
+        with sqlite3.connect(self.paths.work_management_db) as connection:
+            connection.executescript(
+                """
+                CREATE TABLE documents(
+                    doc_token TEXT PRIMARY KEY,title TEXT NOT NULL,doc_type TEXT NOT NULL,
+                    source_url TEXT NOT NULL,update_time TEXT NOT NULL
+                );
+                CREATE TABLE document_chunks(
+                    chunk_id TEXT PRIMARY KEY,doc_token TEXT NOT NULL,chunk_index INTEGER NOT NULL,
+                    heading_path TEXT NOT NULL,content TEXT NOT NULL,source_path TEXT NOT NULL,
+                    source_url TEXT NOT NULL
+                );
+                """
+            )
+            rows = (
+                (
+                    "business-doc",
+                    "EMC 测试复盘会议",
+                    "meeting_summary",
+                    "https://example.feishu.cn/wiki/business",
+                    "2026-07-16T10:00:00+08:00",
+                    "business-chunk",
+                    "总结",
+                    "EMC 测试发现与整改经验。",
+                ),
+                (
+                    "system-doc",
+                    "Codex 对话 · 不停-认证工作管理2 · 2026-07-17T10:00:00+08:00",
+                    "obsidian",
+                    "",
+                    "2026-07-17T10:00:00+08:00",
+                    "system-chunk",
+                    "公开过程与证据轨迹",
+                    "系统整理了 EMC 测试资料。",
+                ),
+            )
+            for doc_token, title, doc_type, source_url, updated_at, chunk_id, heading, content in rows:
+                connection.execute(
+                    "INSERT INTO documents VALUES(?,?,?,?,?)",
+                    (doc_token, title, doc_type, source_url, updated_at),
+                )
+                connection.execute(
+                    "INSERT INTO document_chunks VALUES(?,?,?,?,?,?,?)",
+                    (chunk_id, doc_token, 0, heading, content, "", source_url),
+                )
+            connection.commit()
+
+        result = ComplianceWatchService(self.paths).search_knowledge("EMC 测试", limit=1)
+
+        self.assertEqual(result["total"], 1)
+        self.assertEqual(result["items"][0]["title"], "EMC 测试复盘会议")
+        self.assertEqual(result["system_work_record_total"], 1)
+        self.assertTrue(result["system_work_records"][0]["title"].startswith("Codex 对话 ·"))
+        providers = {item["provider_id"]: item for item in result["providers"]}
+        self.assertEqual(providers["work_management"]["result_count"], 1)
+        self.assertEqual(providers["work_management"]["system_work_record_count"], 1)
+
     def test_connector_config_is_fail_closed_and_local_files_honor_exclusions(self) -> None:
         root = self.paths.private_root.parent / "local-files"
         root.mkdir(parents=True)

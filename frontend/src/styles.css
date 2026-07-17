@@ -976,6 +976,11 @@ td strong { display: block; color: #15263c; font-size: 12px; }
 .knowledge-related-results > summary { padding: 13px 16px; color: #315570; font-size: 10px; font-weight: 800; cursor: pointer; }
 .knowledge-related-results > div { padding: 0 12px 1px; }
 .knowledge-related-results .knowledge-result { box-shadow: none; }
+.knowledge-system-results { margin-top: 18px; border: 1px solid #d8dee5; border-radius: 6px; background: #f6f7f9; }
+.knowledge-system-results > summary { padding: 13px 16px; color: #526170; font-size: 10px; font-weight: 800; cursor: pointer; }
+.knowledge-system-results > div { padding: 0 12px 1px; }
+.knowledge-system-results > div > p { margin: 0 4px 12px; color: var(--ink-faint); font-size: 9px; line-height: 1.6; }
+.knowledge-system-results .knowledge-result { box-shadow: none; }
 .knowledge-result { margin-bottom: 12px; padding: 18px 20px; border: 1px solid var(--line); border-radius: 6px; background: white; box-shadow: var(--shadow-sm); transition: border-color .15s ease, box-shadow .15s ease; }
 .knowledge-result:hover { border-color: #adbfce; box-shadow: var(--shadow-md); }
 .knowledge-result__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; color: var(--ink-faint); font-size: 8px; text-transform: uppercase; }

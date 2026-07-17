@@ -315,6 +315,7 @@ class KnowledgeSearchProviderResponse(BaseModel):
     status: Literal["healthy", "degraded", "unavailable"]
     coverage_status: Literal["available", "partial", "missing"]
     result_count: int
+    system_work_record_count: int
     reason_code: Optional[str] = None
 
 
@@ -339,7 +340,9 @@ class KnowledgeSearchResponse(BaseModel):
 
     query: str
     items: list[KnowledgeSearchResultResponse]
+    system_work_records: list[KnowledgeSearchResultResponse]
     total: int
+    system_work_record_total: int
     limit: int
     providers: list[KnowledgeSearchProviderResponse]
     coverage_status: Literal["available", "partial", "unavailable"]

@@ -19501,6 +19501,10 @@
             "type": "integer",
             "title": "Result Count"
           },
+          "system_work_record_count": {
+            "type": "integer",
+            "title": "System Work Record Count"
+          },
           "reason_code": {
             "anyOf": [
               {
@@ -19520,7 +19524,8 @@
           "label",
           "status",
           "coverage_status",
-          "result_count"
+          "result_count",
+          "system_work_record_count"
         ],
         "title": "KnowledgeSearchProviderResponse"
       },
@@ -19537,9 +19542,20 @@
             "type": "array",
             "title": "Items"
           },
+          "system_work_records": {
+            "items": {
+              "$ref": "#/components/schemas/KnowledgeSearchResultResponse"
+            },
+            "type": "array",
+            "title": "System Work Records"
+          },
           "total": {
             "type": "integer",
             "title": "Total"
+          },
+          "system_work_record_total": {
+            "type": "integer",
+            "title": "System Work Record Total"
           },
           "limit": {
             "type": "integer",
@@ -19575,7 +19591,9 @@
         "required": [
           "query",
           "items",
+          "system_work_records",
           "total",
+          "system_work_record_total",
           "limit",
           "providers",
           "coverage_status",

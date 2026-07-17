@@ -19,7 +19,9 @@ import { useResource } from "../../hooks/useResource";
 const EMPTY_SEARCH: KnowledgeSearchResponse = {
   query: "",
   items: [],
+  system_work_records: [],
   total: 0,
+  system_work_record_total: 0,
   limit: 20,
   providers: [],
   coverage_status: "unavailable",
@@ -93,14 +95,22 @@ const experienceEntries = [
 
 type KnowledgeItem = KnowledgeSearchResponse["items"][number];
 
-function KnowledgeResultCard({ item, query }: { item: KnowledgeItem; query: string }) {
+function KnowledgeResultCard({
+  item,
+  query,
+  systemRecord = false,
+}: {
+  item: KnowledgeItem;
+  query: string;
+  systemRecord?: boolean;
+}) {
   const titleMatch = item.title.toLocaleLowerCase().includes(query.toLocaleLowerCase());
   return (
     <article className="knowledge-result" key={item.result_id}>
       <div className="knowledge-result__meta">
         <span><BookOpen size={13} />{providerLabels[item.source_system] ?? item.source_system}</span>
         <span>{sourceTypeLabels[item.source_type] ?? "资料"}</span>
-        <span>{titleMatch ? "标题直接匹配" : "正文中提到"}</span>
+        <span>{systemRecord ? "系统工作记录" : titleMatch ? "标题直接匹配" : "正文中提到"}</span>
       </div>
       <h2>{item.title}</h2>
       {readableHeading(item.heading, item.title) ? <h3>{readableHeading(item.heading, item.title)}</h3> : null}
@@ -230,7 +240,8 @@ export function KnowledgeSearchPage() {
               <article key={provider.provider_id}>
                 <div>
                   <strong>{providerLabels[provider.provider_id] ?? provider.label}</strong>
-                  <small>{provider.result_count} 条当前结果</small>
+                  <small>{provider.result_count} 条业务资料</small>
+                  {provider.system_work_record_count ? <small>另有 {provider.system_work_record_count} 条系统记录</small> : null}
                 </div>
                 <SearchStatus value={provider.status} />
                 <SearchStatus value={provider.coverage_status} />
@@ -246,7 +257,7 @@ export function KnowledgeSearchPage() {
                 <strong>
                   {isChecklistQuery
                     ? `${directItems.length} 份 Checklist 原件，另有 ${relatedItems.length} 条相关经验提及`
-                    : `找到 ${data.total} 份可继续核对的资料`}
+                    : `找到 ${data.total} 份可继续核对的业务资料`}
                 </strong>
               </div>
               <SearchStatus value={data.coverage_status} />
@@ -285,6 +296,22 @@ export function KnowledgeSearchPage() {
                 body={requestedQuery ? "可换用产品、市场、测试项目、整改问题或报告类型继续搜索；也可以回到法规检索查当前要求。" : "可输入 Checklist 名称、产品或试产阶段继续查找；系统不会用示例内容冒充真实资料。"}
               />
             )}
+            {data.system_work_records.length ? (
+              <details className="knowledge-system-results">
+                <summary>系统工作记录（{data.system_work_record_total}）</summary>
+                <div>
+                  <p>自动沉淀的 Codex 工作过程保留供追溯，不计入上方业务资料数量。</p>
+                  {data.system_work_records.map((item) => (
+                    <KnowledgeResultCard
+                      item={item}
+                      query={data.query}
+                      systemRecord
+                      key={item.result_id}
+                    />
+                  ))}
+                </div>
+              </details>
+            ) : null}
           </section>
         </div>
       )}

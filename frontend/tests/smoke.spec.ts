@@ -698,6 +698,38 @@ test("knowledge search returns minimal real evidence and live provider health", 
   await expect(page.getByRole("link", { name: /打开原始来源/ }).first()).toBeVisible();
 });
 
+test("experience search keeps system work records out of business results", async ({ page }) => {
+  const searchResponse = page.waitForResponse((response) => {
+    const url = new URL(response.url());
+    return url.pathname === "/api/v1/knowledge/search" && url.searchParams.get("q") === "EMC 测试";
+  });
+  await openProductRoute(page, "/compliance-watch/knowledge?q=EMC%20%E6%B5%8B%E8%AF%95");
+  const response = await searchResponse;
+  expect(response.ok()).toBeTruthy();
+  const payload = (await response.json()) as {
+    total: number;
+    items: Array<{ title: string }>;
+    system_work_records: Array<{ title: string }>;
+    system_work_record_total: number;
+  };
+  expect(payload.total).toBeGreaterThan(0);
+  expect(payload.items.every((item) => !item.title.startsWith("Codex 对话 ·"))).toBe(true);
+  expect(payload.system_work_record_total).toBeGreaterThan(0);
+  expect(payload.system_work_records.every((item) => item.title.startsWith("Codex 对话 ·"))).toBe(true);
+  await expect(page.getByText(`找到 ${payload.total} 份可继续核对的业务资料`, { exact: true })).toBeVisible();
+  await expect(page.getByText(`系统工作记录（${payload.system_work_record_total}）`, { exact: true })).toBeVisible();
+  await expect(page.locator(".knowledge-system-results")).not.toHaveAttribute("open", "");
+  await expect(page.locator(".knowledge-system-results .knowledge-result:visible")).toHaveCount(0);
+  await page.locator(".knowledge-system-results > summary").click();
+  await expect(page.locator(".knowledge-system-results .knowledge-result:visible")).toHaveCount(
+    payload.system_work_record_total,
+  );
+  await expect(page.getByText("自动沉淀的 Codex 工作过程保留供追溯，不计入上方业务资料数量。", { exact: true })).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator(".knowledge-system-results > summary")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+});
+
 test("Checklist and experience entry shows real Checklist assets without a search step", async ({ page }) => {
   const searchResponse = page.waitForResponse((response) =>
     response.url().includes("/api/v1/knowledge/search?q=Checklist"),
