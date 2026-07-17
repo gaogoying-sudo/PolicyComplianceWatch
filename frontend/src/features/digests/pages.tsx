@@ -197,7 +197,7 @@ function WeeklyMonitoringReviewPanel({
         <article><small>当前监控范围</small><strong>{snapshot.scope.active_target_count} 个目标</strong><span>{snapshot.scope.active_source_count} 个法规来源</span></article>
         <article><small>最新真实运行</small><strong>{latestRun ? formatDate(latestRun.completed_at) : "尚无"}</strong><span>{latestRun ? `${latestRun.fetch_success}/${latestRun.targets_planned} 个目标成功` : "需要先完成真实只读监控"}</span></article>
         <article><small>本周变化</small><strong>{snapshot.changes.change_events} 个</strong><span>仍可进入回顾 {snapshot.changes.eligible_change_events} 个</span></article>
-        <article><small>外部写入</small><strong>{snapshot.external_write_runs ? "已检测" : "未检测"}</strong><span>复核动作本身始终不发送</span></article>
+        <article><small>对外发送</small><strong>{snapshot.external_write_runs ? "检测到记录" : "未发送"}</strong><span>复核动作本身也不会发送</span></article>
       </div>
 
       {existing ? (

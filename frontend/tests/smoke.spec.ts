@@ -339,6 +339,8 @@ test("weekly digest keeps curation manual and generates only a hash-bound local 
   await expect(page.getByRole("button", { name: /发布广播/ })).toHaveCount(0);
 
   const monitoringReview = page.getByTestId("weekly-monitoring-review");
+  await expect(monitoringReview.getByText("对外发送", { exact: true })).toBeVisible();
+  await expect(monitoringReview.getByText("外部写入", { exact: true })).toHaveCount(0);
   await expect(monitoringReview.getByText("为什么现在不能记录“未发现需处理变化”")).toBeVisible();
   await monitoringReview.getByLabel("人工复核结论 *").selectOption("followup_required");
   await monitoringReview.getByLabel("复核人 *").fill("weekly reviewer");
