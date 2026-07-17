@@ -89,7 +89,7 @@ Slice 5c 已把通知控制推进为 schema v26 的本地 Outbox 与零副作用
 - 2 个 `active_test` 来源、2 个 `active_test` 监控目标；另有 1 个机构来源及其目标因真实抓取返回 HTTP 403 而暂停，没有绕过站点反自动化；
 - 3 份快照（2 份真实 last-good + 1 份受控模拟）、1 个受控变化事件、1 条人工研判、1 份本地通知预览；
 - 47 条领域库运行 receipt；新增 TÜV Rheinland 真实抓取成功，连续复跑 `snapshot_created=false`；TÜV SÜD 失败 receipt 明确保留；2026-07-16 15:52 的结构化来源实时复跑以“仅一个合法子表”规则安全发现 1 个 Sheet locator，新增 1 个映射版本和 1 份字段快照，0 失败；16:01 再次复跑为 12 个 unchanged、0 新映射版本、0 新字段快照；20:19 的最新盘点 receipt 为 `partial` 且无错误，20:42 通过唯一入口执行 `compliance-watch run --no-send`，2/2 目标抓取成功、0 新快照、0 新变化、0 通知预览、0 外部写入，证明本周期为真实“无变化”而不是监控失败；当前共有 9 条备份、8 条独立校验和 8 条隔离恢复演练真实运行记录，其中独立校验/演练只落 owner-only 文件 receipt、不写 live SQLite，所有 receipt 的外部写入数为 0；
-- 2026-07-17 09:14 再次通过唯一入口执行 `compliance-watch run --no-send`：2/2 现有目标抓取成功，0 失败、0 新快照、0 新变化、0 通知预览、0 外部写入；`dispatch_available=false`、`dispatch_attempted=false`、`readback_status=not_attempted`。这是当前最新的真实无变化周期，覆盖上文 20:42 的监控时点，不改变任何业务状态。
+- 2026-07-17 09:46 再次通过唯一入口执行 `compliance-watch run --no-send`：2/2 现有目标抓取成功，0 失败、0 新快照、0 新变化、0 通知预览、0 外部写入；`dispatch_available=false`、`dispatch_attempted=false`、`readback_status=not_attempted`。这是当前最新的真实无变化周期，覆盖上文 09:14 和 20:42 的监控时点，不改变任何业务状态。
 - 09:16 隐私与依赖复核：Git 跟踪的 `data/private/` / `reports/private/` 文件为 0，私有目录/文件权限漂移均为 0，当前提交中的凭据形状命中为 0；生产与开发依赖审计均为 0 vulnerabilities。
 - `compliance_watch.sqlite` 当前 schema v39，真实 Checklist 草稿、审核决定、模板身份、发布版本、项目副本、执行记录、复盘建议和复盘审核均为 0，私有目录/文件保持 `0700/0600`，上游写入和外部发送均关闭；法规目录当前为 5 个官方对象、10 个版本、42 个有来源别名和 11 条官方来源证据，具体产品适用性仍全部未评估。
 - 结构化来源注册现保存 16 个真实入口；其中 11 个当前为 `api_verified / records_sampled`，5 个保持 `metadata_only / screen_observed`，不可变历史共 33 个映射版本。新增的 Checklist/DVT 来源仍只保存字段合同、版本和有限样本形状，业务值持久化为 0；既有映射与字段快照审计历史未删除。
