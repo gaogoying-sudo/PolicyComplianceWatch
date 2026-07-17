@@ -30,6 +30,23 @@ const connectorKinds: Record<string, string> = {
   local_files: "本地白名单",
 };
 
+function connectorAttention(connector: Record<string, unknown>) {
+  const reason = asText(connector.attention_reason, "");
+  if (reason === "upstream_health_critical") {
+    const count = asNumber(connector.critical_check_count);
+    return count > 0
+      ? `上游健康检查仍有 ${count} 项需处理；请在上游处置并重新生成健康报告。`
+      : "上游健康检查仍有需处理项；请在上游处置并重新生成健康报告。";
+  }
+  if (reason === "upstream_health_report_invalid") return "上游健康报告无法读取；请先修复报告再刷新。";
+  if (reason === "database_missing") return "只读事实库当前不可用；请核对本机数据入口。";
+  if (reason === "connector_unavailable") return "该只读入口当前不可用；请核对本机路径或服务。";
+  if (reason === "connector_coverage_partial") return "仅有部分配置范围可读；未覆盖部分不会计为健康。";
+  if (reason === "connector_health_check_failed") return "本次实时检查失败；请查看运行回放后重试。";
+  if (reason === "connector_health_degraded") return "该入口当前降级；请核对上游健康状态。";
+  return "";
+}
+
 function percent(value: number, total: number) {
   return total ? Math.round((value / total) * 100) : 0;
 }
@@ -156,15 +173,18 @@ export function OperationsHealthPage() {
             <table className="operations-connectors-table">
               <thead><tr><th>资源名称</th><th>入口类型</th><th>覆盖</th><th>状态</th><th>可见对象</th></tr></thead>
               <tbody>
-                {connectors.map((connector) => (
-                  <tr key={asText(connector.connector_id)}>
-                    <td data-label="资源名称"><span className="operations-mobile-label">资源名称</span><span className="operations-resource"><Database size={16} /><span><strong>{asText(connector.label)}</strong><small>最新内容 {formatDate(connector.latest_item_at)}</small></span></span></td>
-                    <td data-label="入口类型"><span className="operations-mobile-label">入口类型</span><span className="operations-cell-value">{connectorKinds[asText(connector.connector_id, "")] ?? "只读入口"}</span></td>
-                    <td data-label="覆盖"><span className="operations-mobile-label">覆盖</span><span className="operations-cell-value"><StatusBadge value={connector.coverage_status} /></span></td>
-                    <td data-label="状态"><span className="operations-mobile-label">状态</span><span className="operations-cell-value"><StatusBadge value={connector.status} /></span></td>
-                    <td data-label="可见对象"><span className="operations-mobile-label">可见对象</span><span className="operations-cell-value"><strong>{asNumber(connector.item_count).toLocaleString("zh-CN")}</strong><small>检查 {formatDate(connector.checked_at)}</small></span></td>
-                  </tr>
-                ))}
+                {connectors.map((connector) => {
+                  const attention = connectorAttention(connector);
+                  return (
+                    <tr key={asText(connector.connector_id)}>
+                      <td data-label="资源名称"><span className="operations-mobile-label">资源名称</span><span className="operations-resource"><Database size={16} /><span><strong>{asText(connector.label)}</strong><small>最新内容 {formatDate(connector.latest_item_at)}</small></span></span></td>
+                      <td data-label="入口类型"><span className="operations-mobile-label">入口类型</span><span className="operations-cell-value">{connectorKinds[asText(connector.connector_id, "")] ?? "只读入口"}</span></td>
+                      <td data-label="覆盖"><span className="operations-mobile-label">覆盖</span><span className="operations-cell-value"><StatusBadge value={connector.coverage_status} /></span></td>
+                      <td data-label="状态"><span className="operations-mobile-label">状态</span><span className="operations-cell-value"><StatusBadge value={connector.status} />{attention ? <small className="operations-connector-attention">{attention}</small> : null}</span></td>
+                      <td data-label="可见对象"><span className="operations-mobile-label">可见对象</span><span className="operations-cell-value"><strong>{asNumber(connector.item_count).toLocaleString("zh-CN")}</strong><small>检查 {formatDate(connector.checked_at)}</small></span></td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </section>

@@ -781,21 +781,40 @@ class Orchestrator:
         for connector in build_connectors(self.paths):
             try:
                 live = connector.health().as_dict()
-                connectors.append(
-                    {
-                        "connector_id": live["connector_id"],
-                        "label": live["label"],
-                        "status": live["status"],
-                        "coverage_status": live["coverage_status"],
-                        "item_count": live["item_count"],
-                        "latest_item_at": live["latest_item_at"],
-                        "checked_at": generated_at,
-                        "inventory_checked_at": registry.get(
-                            live["connector_id"], {}
-                        ).get("checked_at", ""),
-                    }
-                )
-            except Exception as error:  # health stays available when one connector is malformed
+                item = {
+                    "connector_id": live["connector_id"],
+                    "label": live["label"],
+                    "status": live["status"],
+                    "coverage_status": live["coverage_status"],
+                    "item_count": live["item_count"],
+                    "latest_item_at": live["latest_item_at"],
+                    "checked_at": generated_at,
+                    "inventory_checked_at": registry.get(
+                        live["connector_id"], {}
+                    ).get("checked_at", ""),
+                }
+                if live["status"] != "healthy" or live["coverage_status"] != "available":
+                    detail = live.get("detail") if isinstance(live.get("detail"), dict) else {}
+                    raw_reason = detail.get("reason_code")
+                    reason = raw_reason if isinstance(raw_reason, str) else ""
+                    if reason not in {
+                        "database_missing",
+                        "upstream_health_critical",
+                        "upstream_health_report_invalid",
+                    }:
+                        reason = (
+                            "connector_unavailable"
+                            if live["status"] == "unavailable"
+                            else "connector_coverage_partial"
+                            if live["coverage_status"] == "partial"
+                            else "connector_health_degraded"
+                        )
+                    item["attention_reason"] = reason
+                    critical_count = detail.get("critical_check_count")
+                    if isinstance(critical_count, int) and not isinstance(critical_count, bool):
+                        item["critical_check_count"] = max(0, min(critical_count, 1000))
+                connectors.append(item)
+            except Exception:  # health stays available when one connector is malformed
                 connectors.append(
                     {
                         "connector_id": connector.connector_id,
@@ -808,7 +827,7 @@ class Orchestrator:
                         "inventory_checked_at": registry.get(
                             connector.connector_id, {}
                         ).get("checked_at", ""),
-                        "reason_code": safe_excerpt(type(error).__name__, 80),
+                        "attention_reason": "connector_health_check_failed",
                     }
                 )
         latest_run = self.database.one(

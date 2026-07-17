@@ -1796,7 +1796,7 @@ test("operations health adapts the infrastructure frame to real local evidence",
 
   await openProductRoute(page, "/compliance-watch/system/operations");
   const health = (await (await healthResponse).json()) as {
-    connectors?: Array<{ label?: string }>;
+    connectors?: Array<{ label?: string; attention_reason?: string }>;
     upstream_write?: boolean;
     external_delivery_enabled?: boolean;
   };
@@ -1806,6 +1806,12 @@ test("operations health adapts the infrastructure frame to real local evidence",
   await expect(page.getByRole("heading", { level: 2, name: "数据入口连接状态" })).toBeVisible();
   for (const connector of health.connectors ?? []) {
     await expect(page.getByText(connector.label ?? "", { exact: true })).toBeVisible();
+    if (connector.attention_reason) {
+      await expect(
+        page.locator(".operations-connectors-table tr", { hasText: connector.label ?? "" })
+          .locator(".operations-connector-attention"),
+      ).toBeVisible();
+    }
   }
   await expect(page.getByText("上游写入", { exact: true })).toBeVisible();
   await expect(page.getByText("外部发送", { exact: true })).toBeVisible();

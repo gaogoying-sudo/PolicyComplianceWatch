@@ -249,14 +249,31 @@ class WorkManagementConnector:
             latest = connection.execute("SELECT MAX(update_time) FROM documents").fetchone()[0] or ""
         upstream_status = "unknown"
         health_generated = ""
+        critical_check_count = 0
         if self.paths.work_management_health.is_file():
             try:
                 payload = json.loads(self.paths.work_management_health.read_text(encoding="utf-8"))
                 upstream_status = str(payload.get("status") or "unknown")
                 health_generated = str(payload.get("generated_at") or "")
+                checks = payload.get("checks")
+                if isinstance(checks, list):
+                    critical_check_count = sum(
+                        isinstance(item, dict) and item.get("level") == "critical"
+                        for item in checks
+                    )
             except (OSError, json.JSONDecodeError):
                 upstream_status = "invalid"
         status = "degraded" if upstream_status in {"critical", "invalid"} else "healthy"
+        detail = {
+            "documents": documents,
+            "chunks": chunks,
+            "upstream_status": upstream_status,
+        }
+        if upstream_status == "critical":
+            detail["reason_code"] = "upstream_health_critical"
+            detail["critical_check_count"] = critical_check_count
+        elif upstream_status == "invalid":
+            detail["reason_code"] = "upstream_health_report_invalid"
         return ConnectorHealth(
             self.connector_id,
             self.connector_type,
@@ -269,7 +286,7 @@ class WorkManagementConnector:
                 "database_mtime_ns": self.paths.work_management_db.stat().st_mtime_ns,
                 "health_generated_at": health_generated,
             },
-            {"documents": documents, "chunks": chunks, "upstream_status": upstream_status},
+            detail,
         )
 
     def inventory(self) -> Iterator[SourceRecord]:

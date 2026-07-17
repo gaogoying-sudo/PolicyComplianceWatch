@@ -14,6 +14,8 @@ P4 首批官方法规目录已于 2026-07-17 09:01 完成：schema v38 在既有
 
 P6/P7 的周度运行留痕已于 2026-07-17 10:28 推进到 schema v40：`/compliance-watch/digests/weekly` 在不改变临时周摘要的前提下新增独立“监控覆盖复核”。服务端把周窗口、当前激活来源/目标及版本、同周最新非演练真实运行、逐目标抓取、变化数和外部写入数绑定为稳定快照；只有完整覆盖、范围在运行后未变化、变化为 0、外部写入为 0 时，人工才可选择“本周范围内未发现需处理变化”。同周新运行或范围变化后旧版本自动显示过期。10:56 的 schema v41 加固进一步把排序后的变化事实指纹纳入快照，表单任一业务字段变更都会立即撤销双确认，数据库镜像结论/周窗口/ID 约束，审计只保留结论与正文/原因哈希；历史列表不再批量传输完整内部快照，周窗口查询也已使用对齐索引。当前周有 1 个已记录的受控误报事件、0 个可选回顾项，因此只能记录“需要后续跟进”，不能把零可选项冒充无变化。复核仍不发送、不确认法规适用性、不完成签字或 Gate，完整决定见 [ADR-032](decisions/ADR-032-versioned-weekly-monitoring-coverage-review.md)。
 
+11:16 的 P7 接入诊断加固让“系统运营健康”页直接说明降级原因和操作者下一步：上游健康 JSON 只被归纳为本仓库固定的 `attention_reason` 与有界 critical 数量，任意检查详情、路径和值都不会进入系统健康 API 或浏览器。当前真实回放仍忠实显示工作管理 `degraded / partial`，并说明需在上游处置后重新生成健康报告；本仓库没有把自命中告警忽略、改绿或跨仓库修复。
+
 ## 产品方向纠偏
 
 用户已再次明确：问题不是页面格式或视觉风格，而是前端文字内容与交互仍偏向机器。法规检索和 Checklist/认证经验沉淀必须成为系统最先可见、最容易使用的核心能力；证据链、哈希、receipt、locator、API 和编排只能退到后台管理、诊断或按需展开区域。普通页面必须先展示真实资料、下一步和缺口，而不是展示系统如何证明自己可靠。
@@ -44,7 +46,7 @@ P6/P7 的周度运行留痕已于 2026-07-17 10:28 推进到 schema v40：`/comp
 - 修复了单一入口在进入 `compliance-watch` 分派前强制加载旧工作管理脱敏器的问题；旧依赖缺失时，新产品命令不再被无关模块提前阻断。
 - 连接器现在实际执行 `enabled + read_only` 配置门；本地白名单扫描落实排除规则，并拒绝文件或目录符号链接及解析后越界路径。
 - loopback 前端不再因浏览器报告“无互联网”而提前拒绝本机 API；实际可达性由同源请求结果决定。
-- 当前回归为 77 个 Python 测试、TypeScript/生产构建与 bundle 预算、29 个 Playwright 场景；入口包 258,450 字节，低于 327,680 字节预算。浏览器回归覆盖周度复核阻断、编辑后确认失效、保存回执及 390px 页面级无横向溢出，`git diff --check` 通过。
+- 当前回归为 78 个 Python 测试、TypeScript/生产构建与 bundle 预算、29 个 Playwright 场景；入口包 258,450 字节，低于 327,680 字节预算。浏览器回归覆盖周度复核阻断、编辑后确认失效、保存回执、系统健康降级下一步及 390px 页面级无横向溢出，`git diff --check` 通过。
 - 当前 OpenAPI 为 91 个 path，`design/handoff/route-map.yaml` 仍为 v31/41 条映射，技术基线为 schema v41；最近一次 SQLite `quick_check=ok`、外键检查 0 项。
 - 10:53 唯一入口真实健康回放仍为 `degraded / partial`：工作管理 3,209、Obsidian 5,365、Knowledge Hub 4,056、本地白名单 600；结构化来源 16 个，其中 11 个 API 已核验；数据库 schema v41，上游写入和外部发送关闭。
 - 11:05 经占用检查确认 advisory run lock 未被持有后，再次通过唯一入口执行 `compliance-watch inventory`：4 个连接器共扫描 13,230 条文档，运行 `partial`、错误 0、外部写入 0；随后 `compliance-watch health` 把四个连接器的 `inventory_checked_at` 刷新到当前时点。工作管理仍为 `degraded / partial`，不是本次运行失败，而是忠实继承 2026-07-16 18:28 上游健康报告的 `critical`。只读核对确认该报告唯一 critical 项为凭据扫描器自命中 `scripts/credential_safety.py:19` 的类别常量，报告只记录路径和行号，没有凭据值；本仓库不跨边界改写上游或把它伪装为健康，需由上游按自身入口修复排除规则并重跑健康报告后再刷新。
@@ -116,7 +118,7 @@ Slice 6b 已把 Stitch `standard_version_comparison` 承接为 `/compliance-watc
 
 Slice 9 运行审计现已将 Stitch `system_run_details_log` 从列表内联展开升级为 `GET /api/v1/system/runs/{run_id}` 与 `/compliance-watch/system/runs/:runId` 独立回放页。页面将数据库中的运行事实、固定计数、阶段错误、允许的稳定产物 ID 和副作用边界分开展示；receipt 进入 API 前受递归深度/数量上限、敏感键脱敏和本机路径遮蔽。详情路由只读，不提供重跑或外部发送按钮；运行 ID 只接受固定 `cwrun_[0-9a-f]{20}` 形状，查询使用参数化 SQL。
 
-Stitch `internal_infrastructure_health` 已承接为 `/compliance-watch/system/operations`：页面并行只读健康、运行和备份保留 API，把连接器完整覆盖、结构化来源 API 核验、最近十次运行成功率、备份强制保护覆盖和上游/外部副作用边界放在同一证据面。原稿中的 uptime、云实例、AI token 吞吐和数据库连接数因无本机事实源而删除，Export Report 因无证据化端点而不开放；页面只提供刷新、运行回放和保留策略入口。桌面/390px 页面级横向溢出为 0，控制台错误为 0，私有截图与并排 QA 位于 `reports/private/compliance-watch/operations-health-*.png`，设计 QA 见根目录 `design-qa.md`。
+Stitch `internal_infrastructure_health` 已承接为 `/compliance-watch/system/operations`：页面并行只读健康、运行和备份保留 API，把连接器完整覆盖、结构化来源 API 核验、最近十次运行成功率、备份强制保护覆盖和上游/外部副作用边界放在同一证据面。降级入口只显示服务端固定原因码对应的人用处置建议和有界数量，不回传上游自由文本、扫描内容或本机路径。原稿中的 uptime、云实例、AI token 吞吐和数据库连接数因无本机事实源而删除，Export Report 因无证据化端点而不开放；页面只提供刷新、运行回放和保留策略入口。桌面/390px 页面级横向溢出为 0，控制台错误为 0，私有截图与并排 QA 位于 `reports/private/compliance-watch/operations-health-*.png`，设计 QA 见根目录 `design-qa.md`。
 
 Slice 7b 已开放强类型 `GET /api/v1/knowledge/search` 与 `/compliance-watch/knowledge`：查询词和结果数有硬上限，SQLite 查询参数化，Knowledge Hub 与工作管理事实层均以 immutable/read-only 模式读取；只返回文档级去重后的标题、最小脱敏摘录、更新时间和 HTTPS 原始链接。YAML/JSON 来源元数据不进入摘录，`GROUP_MESSAGES:START/END` 私有区 fail-closed 排除，查询只命中私有区时返回 0。2026-07-15 真实 `EMC` 烟雾查询在两个入口均可用时返回 10 条去重线索，总覆盖仍因工作管理健康门为 `partial`；命中不等于正式事实、法规适用性或技术结论。
 

@@ -62,6 +62,7 @@ from src.compliance_watch.config import PROJECT_ROOT, RuntimePaths
 from src.compliance_watch.connectors import (
     LocalFileConnector,
     ObsidianConnector,
+    WorkManagementConnector,
     build_connectors,
     open_immutable,
     search_knowledge,
@@ -4185,6 +4186,55 @@ class ComplianceWatchTests(unittest.TestCase):
         with open_immutable(self.paths.work_management_db) as connection:
             with self.assertRaises(sqlite3.OperationalError):
                 connection.execute("INSERT INTO documents VALUES('forbidden')")
+
+    def test_system_health_exposes_fixed_attention_without_upstream_details(self) -> None:
+        with sqlite3.connect(self.paths.work_management_db) as connection:
+            connection.executescript(
+                """
+                CREATE TABLE documents(
+                    doc_token TEXT PRIMARY KEY,
+                    update_time TEXT NOT NULL
+                );
+                CREATE TABLE document_chunks(chunk_id TEXT PRIMARY KEY);
+                INSERT INTO documents VALUES(
+                    'doc-health-check',
+                    '2026-07-16T18:00:00+08:00'
+                );
+                INSERT INTO document_chunks VALUES('chunk-health-check');
+                """
+            )
+        self.paths.work_management_health.write_text(
+            json.dumps(
+                {
+                    "status": "critical",
+                    "generated_at": "2026-07-16T18:28:30+08:00",
+                    "checks": [
+                        {
+                            "key": "secret_scan",
+                            "level": "critical",
+                            "detail": "PRIVATE_HEALTH_DETAIL_MUST_NOT_LEAK",
+                            "value": {"path": "/private/upstream/path"},
+                        }
+                    ],
+                }
+            ),
+            encoding="utf-8",
+        )
+        orchestrator = Orchestrator(self.paths)
+        with patch(
+            "src.compliance_watch.orchestration.build_connectors",
+            return_value=[WorkManagementConnector(self.paths)],
+        ):
+            health = orchestrator.health()
+
+        connector = health["connectors"][0]
+        self.assertEqual(connector["status"], "degraded")
+        self.assertEqual(connector["coverage_status"], "partial")
+        self.assertEqual(connector["attention_reason"], "upstream_health_critical")
+        self.assertEqual(connector["critical_check_count"], 1)
+        serialized = json.dumps(health, ensure_ascii=False)
+        self.assertNotIn("PRIVATE_HEALTH_DETAIL_MUST_NOT_LEAK", serialized)
+        self.assertNotIn("/private/upstream/path", serialized)
 
     def test_knowledge_search_is_read_only_bounded_and_redacted(self) -> None:
         with sqlite3.connect(self.paths.work_management_db) as connection:

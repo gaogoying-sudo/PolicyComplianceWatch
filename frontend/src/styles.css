@@ -2957,6 +2957,7 @@ td strong { display: block; color: #15263c; font-size: 12px; }
 .operations-connectors-table td:last-child small { margin-top: 3px; color: var(--ink-faint); font-size: 8px; }
 .operations-mobile-label { display: none; }
 .operations-cell-value { min-width: 0; }
+.operations-connector-attention { display: block; max-width: 260px; margin-top: 6px; color: #8a4b15; font-size: 9px; line-height: 1.45; }
 .operations-resource { display: flex; align-items: center; gap: 10px; }
 .operations-resource > svg { color: var(--ink-faint); }
 .operations-resource > span { display: grid; gap: 3px; }
