@@ -349,8 +349,44 @@ def decode_interpretation(row: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
-def decode_normative_document(row: dict[str, Any]) -> dict[str, Any]:
+def normalize_normative_search_term(value: Any) -> str:
+    normalized = unicodedata.normalize("NFKC", str(value or "")).casefold()
+    return "".join(character for character in normalized if character.isalnum())[:200]
+
+
+def normative_version_temporal_status(
+    version: dict[str, Any],
+    *,
+    current_version_id: Optional[str],
+    today: Optional[date] = None,
+) -> str:
+    if version.get("status") == "withdrawn":
+        return "withdrawn"
+    if version.get("status") == "superseded":
+        return "historical"
+    effective_from = str(version.get("effective_from") or "")
+    reference_date = today or datetime.now().astimezone().date()
+    if effective_from:
+        try:
+            if date.fromisoformat(effective_from) > reference_date:
+                return "upcoming"
+        except ValueError:
+            pass
+    return "current" if version.get("version_id") == current_version_id else "historical"
+
+
+def _literal_like_pattern(value: str) -> str:
+    escaped = value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return f"%{escaped}%"
+
+
+def decode_normative_document(
+    row: dict[str, Any], *, today: Optional[date] = None
+) -> dict[str, Any]:
     result = dict(row)
+    resolved_current_version_id = result.pop("resolved_current_version_id", None)
+    result.pop("search_rank", None)
+    result["current_version_id"] = resolved_current_version_id
     current_version_id = result.get("current_version_id")
     current_version_fields = {
         field: result.pop(f"current_version_{field}", None)
@@ -365,8 +401,19 @@ def decode_normative_document(row: dict[str, Any]) -> dict[str, Any]:
             "interpretation_count": int(result.get("interpretation_count") or 0),
             **current_version_fields,
         }
+        current_version["temporal_status"] = normative_version_temporal_status(
+            current_version,
+            current_version_id=current_version_id,
+            today=today,
+        )
     result["current_version"] = current_version
-    for field in ("version_count", "clause_count", "interpretation_count", "evidence_count"):
+    for field in (
+        "version_count",
+        "upcoming_version_count",
+        "clause_count",
+        "interpretation_count",
+        "evidence_count",
+    ):
         result[field] = int(result.get(field) or 0)
     return result
 
@@ -13549,19 +13596,40 @@ class ComplianceWatchService:
         limit: int = 100,
         offset: int = 0,
         document_id: Optional[str] = None,
+        as_of_date: Optional[date] = None,
+        include_aliases: bool = True,
     ) -> dict[str, Any]:
         conditions: list[str] = []
         parameters: list[Any] = []
+        cleaned_query = safe_excerpt(query, 160).strip() if query else ""
+        normalized_query = normalize_normative_search_term(cleaned_query)
+        text_search_enabled = len(normalized_query) >= 4
         if document_id:
             conditions.append("d.document_id=?")
             parameters.append(document_id)
-        if query:
+        if cleaned_query:
+            search_conditions = [
+                "EXISTS(SELECT 1 FROM normative_document_aliases alias "
+                "WHERE alias.document_id=d.document_id "
+                "AND alias.evidence_status IN ('corroborated','confirmed') "
+                "AND alias.normalized_alias=?)"
+            ]
+            parameters.append(normalized_query)
+            if text_search_enabled:
+                search_conditions.extend(
+                    (
+                        "d.identifier LIKE ? ESCAPE '\\'",
+                        "d.title LIKE ? ESCAPE '\\'",
+                        "d.short_title LIKE ? ESCAPE '\\'",
+                        "d.issuing_body LIKE ? ESCAPE '\\'",
+                        "d.jurisdiction LIKE ? ESCAPE '\\'",
+                    )
+                )
+                value = _literal_like_pattern(cleaned_query)
+                parameters.extend((value, value, value, value, value))
             conditions.append(
-                "(d.identifier LIKE ? OR d.title LIKE ? OR d.short_title LIKE ? "
-                "OR d.issuing_body LIKE ? OR d.jurisdiction LIKE ?)"
+                "(" + " OR ".join(search_conditions) + ")"
             )
-            value = f"%{query}%"
-            parameters.extend((value, value, value, value, value))
         if document_type:
             conditions.append("d.document_type=?")
             parameters.append(document_type)
@@ -13572,9 +13640,21 @@ class ComplianceWatchService:
         total = self.database.scalar(
             f"SELECT COUNT(*) FROM normative_documents d{where}", parameters
         )
+        search_rank_sql = (
+            "CASE WHEN EXISTS(SELECT 1 FROM normative_document_aliases ranked_alias "
+            "WHERE ranked_alias.document_id=d.document_id "
+            "AND ranked_alias.evidence_status IN ('corroborated','confirmed') "
+            "AND ranked_alias.normalized_alias=?) THEN 0 ELSE 1 END AS search_rank,"
+            if cleaned_query
+            else "0 AS search_rank,"
+        )
+        reference_date = as_of_date or datetime.now().astimezone().date()
+        reference_day = reference_date.isoformat()
         rows = self.database.query(
             f"""
             SELECT d.*,
+                   {search_rank_sql}
+                   v.version_id AS resolved_current_version_id,
                    v.version_label AS current_version_version_label,
                    v.edition AS current_version_edition,
                    v.publication_date AS current_version_publication_date,
@@ -13588,23 +13668,116 @@ class ComplianceWatchService:
                    v.created_at AS current_version_created_at,
                    (SELECT COUNT(*) FROM normative_document_versions versions
                     WHERE versions.document_id=d.document_id) AS version_count,
+                   (SELECT COUNT(*) FROM normative_document_versions upcoming
+                    WHERE upcoming.document_id=d.document_id
+                      AND upcoming.status IN ('current','original')
+                      AND upcoming.evidence_status IN ('corroborated','confirmed')
+                      AND upcoming.effective_from>?)
+                       AS upcoming_version_count,
                    (SELECT COUNT(*) FROM normative_clauses clauses
-                    WHERE clauses.version_id=d.current_version_id) AS clause_count,
+                    WHERE clauses.version_id=v.version_id) AS clause_count,
                    (SELECT COUNT(*) FROM clause_interpretations interpretations
                     JOIN normative_clauses clauses ON clauses.clause_id=interpretations.clause_id
-                    WHERE clauses.version_id=d.current_version_id) AS interpretation_count,
+                    WHERE clauses.version_id=v.version_id) AS interpretation_count,
                    (SELECT COUNT(*) FROM normative_evidence_refs evidence
                     WHERE evidence.document_id=d.document_id) AS evidence_count
             FROM normative_documents d
-            LEFT JOIN normative_document_versions v ON v.version_id=d.current_version_id
+            LEFT JOIN normative_document_versions v ON v.version_id=COALESCE(
+                (
+                    SELECT effective.version_id
+                    FROM normative_document_versions effective
+                    WHERE effective.document_id=d.document_id
+                      AND effective.status IN ('current','original')
+                      AND effective.evidence_status IN ('corroborated','confirmed')
+                      AND (
+                          effective.effective_from IS NULL
+                          OR effective.effective_from<=?
+                      )
+                    ORDER BY COALESCE(
+                               effective.effective_from,
+                               effective.publication_date,
+                               ''
+                             ) DESC,
+                             effective.created_at DESC,
+                             effective.version_id DESC
+                    LIMIT 1
+                ),
+                (
+                    SELECT fallback.version_id
+                    FROM normative_document_versions fallback
+                    WHERE fallback.version_id=d.current_version_id
+                      AND fallback.status IN ('current','original')
+                      AND fallback.evidence_status IN ('corroborated','confirmed')
+                    LIMIT 1
+                )
+            )
             {where}
-            ORDER BY d.jurisdiction,d.identifier
+            ORDER BY search_rank,d.jurisdiction,d.identifier
             LIMIT ? OFFSET ?
             """,
-            (*parameters, limit, offset),
+            (
+                *((normalized_query,) if cleaned_query else ()),
+                reference_day,
+                reference_day,
+                *parameters,
+                limit,
+                offset,
+            ),
         )
+        decoded = [decode_normative_document(row, today=reference_date) for row in rows]
+        for item in decoded:
+            item["aliases"] = []
+            item["matched_aliases"] = []
+        aliases_by_document: dict[str, list[dict[str, str]]] = {}
+        if include_aliases and decoded:
+            placeholders = ",".join("?" for _ in decoded)
+            matched_alias_filter = " OR normalized_alias=?" if cleaned_query else ""
+            alias_rows = self.database.query(
+                f"""
+                WITH ranked_aliases AS (
+                    SELECT document_id,alias,normalized_alias,
+                           ROW_NUMBER() OVER (
+                               PARTITION BY document_id
+                               ORDER BY CASE alias_type
+                                          WHEN 'identifier' THEN 0
+                                          WHEN 'standard_number' THEN 1
+                                          WHEN 'abbreviation' THEN 2
+                                          WHEN 'certification' THEN 3
+                                          WHEN 'common_name' THEN 4
+                                          WHEN 'language_variant' THEN 5
+                                          WHEN 'market' THEN 6
+                                          ELSE 7
+                                        END,
+                                        alias
+                           ) AS alias_rank
+                    FROM normative_document_aliases
+                    WHERE document_id IN ({placeholders})
+                      AND evidence_status IN ('corroborated','confirmed')
+                )
+                SELECT document_id,alias,normalized_alias,alias_rank
+                FROM ranked_aliases
+                WHERE alias_rank<=4{matched_alias_filter}
+                ORDER BY document_id,alias_rank
+                """,
+                (
+                    *(item["document_id"] for item in decoded),
+                    *((normalized_query,) if cleaned_query else ()),
+                ),
+            )
+            for alias in alias_rows:
+                aliases_by_document.setdefault(alias["document_id"], []).append(alias)
+        for item in decoded:
+            aliases = aliases_by_document.get(item["document_id"], [])
+            item["aliases"] = [
+                alias["alias"] for alias in aliases if int(alias["alias_rank"]) <= 4
+            ]
+            item["matched_aliases"] = [
+                alias["alias"]
+                for alias in aliases
+                if cleaned_query and alias["normalized_alias"] == normalized_query
+            ]
         return {
-            "items": [decode_normative_document(row) for row in rows],
+            "items": decoded,
             "total": int(total or 0),
             "limit": limit,
             "offset": offset,
@@ -13612,9 +13785,18 @@ class ComplianceWatchService:
         }
 
     def normative_document_detail(
-        self, document_id: str, *, version_id: Optional[str] = None
+        self,
+        document_id: str,
+        *,
+        version_id: Optional[str] = None,
+        as_of_date: Optional[date] = None,
     ) -> dict[str, Any]:
-        documents = self.list_normative_documents(document_id=document_id, limit=1)
+        documents = self.list_normative_documents(
+            document_id=document_id,
+            limit=1,
+            as_of_date=as_of_date,
+            include_aliases=False,
+        )
         if not documents["items"]:
             raise KeyError("normative_document_not_found")
         document = documents["items"][0]
@@ -13628,19 +13810,50 @@ class ComplianceWatchService:
                     WHERE clauses.version_id=v.version_id) AS interpretation_count
             FROM normative_document_versions v
             WHERE v.document_id=?
+              AND v.evidence_status IN ('corroborated','confirmed')
             ORDER BY CASE v.status WHEN 'current' THEN 0 WHEN 'original' THEN 1 ELSE 2 END,
                      COALESCE(v.effective_from,v.publication_date) DESC,v.created_at DESC
             """,
             (document_id,),
         )
-        normalized_versions = [
-            {
+        normalized_versions = []
+        for row in versions:
+            normalized = {
                 **row,
                 "clause_count": int(row.get("clause_count") or 0),
                 "interpretation_count": int(row.get("interpretation_count") or 0),
             }
-            for row in versions
-        ]
+            normalized["temporal_status"] = normative_version_temporal_status(
+                normalized,
+                current_version_id=document.get("current_version_id"),
+                today=as_of_date,
+            )
+            normalized_versions.append(normalized)
+        temporal_rank = {
+            "current": 0,
+            "upcoming": 1,
+            "historical": 2,
+            "withdrawn": 3,
+        }
+
+        def temporal_sort_key(item: dict[str, Any]) -> tuple[int, int, str]:
+            raw_date = str(item.get("effective_from") or item.get("publication_date") or "")
+            try:
+                ordinal = date.fromisoformat(raw_date).toordinal()
+            except ValueError:
+                ordinal = 0
+            chronological_order = (
+                ordinal if item["temporal_status"] == "upcoming" else -ordinal
+            )
+            return (
+                temporal_rank.get(item["temporal_status"], 4),
+                chronological_order,
+                str(item.get("version_id") or ""),
+            )
+
+        normalized_versions.sort(
+            key=temporal_sort_key
+        )
         selected_version_id = version_id or document.get("current_version_id")
         selected_version = next(
             (item for item in normalized_versions if item["version_id"] == selected_version_id),

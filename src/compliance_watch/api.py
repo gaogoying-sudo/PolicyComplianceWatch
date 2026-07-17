@@ -4111,6 +4111,7 @@ class NormativeVersionResponse(BaseModel):
     publication_date: Optional[str] = None
     effective_from: Optional[str] = None
     status: str
+    temporal_status: Literal["current", "upcoming", "historical", "withdrawn"]
     legal_effect: str
     source_url: HttpsUrl
     amendment_summary: str
@@ -4194,9 +4195,12 @@ class NormativeDocumentResponse(BaseModel):
     created_at: str
     updated_at: str
     version_count: int = 0
+    upcoming_version_count: int = 0
     clause_count: int = 0
     interpretation_count: int = 0
     evidence_count: int = 0
+    aliases: list[str] = Field(default_factory=list, max_length=4)
+    matched_aliases: list[str] = Field(default_factory=list, max_length=1)
     current_version: Optional[NormativeVersionResponse] = None
 
 

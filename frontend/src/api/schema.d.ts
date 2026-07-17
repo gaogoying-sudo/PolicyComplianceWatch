@@ -7124,6 +7124,11 @@ export interface components {
              */
             version_count: number;
             /**
+             * Upcoming Version Count
+             * @default 0
+             */
+            upcoming_version_count: number;
+            /**
              * Clause Count
              * @default 0
              */
@@ -7138,6 +7143,10 @@ export interface components {
              * @default 0
              */
             evidence_count: number;
+            /** Aliases */
+            aliases?: string[];
+            /** Matched Aliases */
+            matched_aliases?: string[];
             current_version?: components["schemas"]["NormativeVersionResponse"] | null;
         };
         /** NormativeEvidenceResponse */
@@ -7184,6 +7193,11 @@ export interface components {
             effective_from?: string | null;
             /** Status */
             status: string;
+            /**
+             * Temporal Status
+             * @enum {string}
+             */
+            temporal_status: "current" | "upcoming" | "historical" | "withdrawn";
             /** Legal Effect */
             legal_effect: string;
             /**

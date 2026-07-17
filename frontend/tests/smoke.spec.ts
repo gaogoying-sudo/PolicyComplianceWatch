@@ -1374,13 +1374,15 @@ test("standard library keeps official evidence separate from product applicabili
   expect(response.ok()).toBeTruthy();
   const listing = (await response.json()) as {
     total?: number;
-    items?: Array<{ applicability_status?: string; clause_count?: number }>;
+    items?: Array<{ identifier?: string; applicability_status?: string; clause_count?: number }>;
   };
+  const lvd = listing.items?.find((item) => item.identifier === "2014/35/EU");
   expect(listing.total).toBeGreaterThan(0);
-  expect(listing.items?.[0]?.applicability_status).toBe("unassessed");
-  expect(listing.items?.[0]?.clause_count).toBe(5);
+  expect(lvd?.applicability_status).toBe("unassessed");
+  expect(lvd?.clause_count).toBe(5);
   await expect(page.getByText("先查法规，再判断产品是否适用")).toBeVisible();
-  await page.getByRole("link", { name: /查看法规详情/ }).first().click();
+  await page.locator(".normative-document-card").filter({ hasText: "2014/35/EU" })
+    .getByRole("link", { name: /查看法规详情/ }).click();
   await expect(page.getByRole("heading", { level: 1, name: "EU Low Voltage Directive" })).toBeVisible();
   await expect(page.locator(".normative-clause-row")).toHaveCount(5);
   await expect(page.getByText("产品适用性").last()).toBeVisible();
@@ -1404,6 +1406,42 @@ test("standard library keeps official evidence separate from product applicabili
   await expect(page.getByRole("heading", { level: 2, name: "工程解释草稿" })).toBeVisible();
   await expect(page.getByText("解释草稿", { exact: true })).toBeVisible();
   await expect(page.getByText("当前页面仅供查阅，不会修改官方来源。")).toBeVisible();
+});
+
+test("standard search resolves official aliases and keeps comparison direction chronological", async ({ page }) => {
+  const aliasResponse = page.waitForResponse((response) =>
+    response.url().includes("/api/v1/normative-documents?q=3C"),
+  );
+  await openProductRoute(page, "/compliance-watch/standards?q=3C");
+  const aliasPayload = (await (await aliasResponse).json()) as {
+    total?: number;
+    items?: Array<{ identifier?: string; matched_aliases?: string[] }>;
+  };
+  expect(aliasPayload.total).toBe(1);
+  expect(aliasPayload.items?.[0]?.identifier).toBe("CNCA-C07-01:2024");
+  expect(aliasPayload.items?.[0]?.matched_aliases).toEqual(["3C"]);
+  await expect(page.getByText("本次命中", { exact: true })).toBeVisible();
+  await expect(page.getByText("3C", { exact: true })).toBeVisible();
+
+  const detailResponse = page.waitForResponse((response) =>
+    response.url().includes("/api/v1/normative-documents/cwstd_cn_gb_4706_1"),
+  );
+  await openProductRoute(page, "/compliance-watch/standards/cwstd_cn_gb_4706_1");
+  const detail = (await (await detailResponse).json()) as {
+    document: { current_version_id?: string };
+    versions: Array<{ version_id: string; temporal_status: string }>;
+  };
+  const compareLink = page.getByRole("link", { name: /比较版本/ });
+  const compareUrl = new URL((await compareLink.getAttribute("href"))!, "http://127.0.0.1");
+  const upcoming = detail.versions.find((version) => version.temporal_status === "upcoming");
+  const historical = detail.versions.find((version) => version.temporal_status === "historical");
+  if (upcoming) {
+    expect(compareUrl.searchParams.get("from")).toBe(detail.document.current_version_id);
+    expect(compareUrl.searchParams.get("to")).toBe(upcoming.version_id);
+  } else {
+    expect(compareUrl.searchParams.get("from")).toBe(historical?.version_id);
+    expect(compareUrl.searchParams.get("to")).toBe(detail.document.current_version_id);
+  }
 });
 
 test("structured source registry exposes real private metadata without promoting business facts", async ({ page }) => {

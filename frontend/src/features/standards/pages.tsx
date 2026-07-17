@@ -20,23 +20,13 @@ import {
   type NormativeClauseDetailResponse,
   type NormativeDocumentDetailResponse,
 } from "../../api/client";
-import { EmptyState, ErrorState, LoadingState, PageHeader, StatusBadge } from "../../components/ui";
+import { EmptyState, ErrorState, LoadingState, PageHeader, StatusBadge, statusLabel } from "../../components/ui";
 import { useResource } from "../../hooks/useResource";
 
 const statusLabels: Record<string, string> = {
-  active: "现行",
-  original: "正式公报",
-  current: "当前查阅版",
-  superseded: "已替代",
-  corroborated: "已佐证",
-  confirmed: "已确认",
-  candidate: "候选",
   unassessed: "未评估",
-  documentation_only: "仅供查阅",
   authentic: "正式法律文本",
   draft: "解释草稿",
-  reviewed: "已复核",
-  needs_review: "待复核",
   regulation: "法规",
   standard: "标准",
   guidance: "指南",
@@ -46,7 +36,7 @@ const statusLabels: Record<string, string> = {
 };
 
 function label(value: string) {
-  return statusLabels[value] ?? value;
+  return statusLabels[value] ?? statusLabel(value);
 }
 
 function dateOnly(value?: string | null) {
@@ -105,7 +95,7 @@ export function StandardsPage() {
       <BoundaryNotice compact />
       <div className="normative-summary" aria-label="标准条款库统计">
         <span><Library size={17} />已收录法规<strong>{data.total}</strong></span>
-        <span><History size={17} />历史版本<strong>{data.items.reduce((sum, item) => sum + item.version_count, 0)}</strong></span>
+        <span><History size={17} />版本记录<strong>{data.items.reduce((sum, item) => sum + item.version_count, 0)}</strong></span>
         <span><Gavel size={17} />条款目录<strong>{data.items.reduce((sum, item) => sum + item.clause_count, 0)}</strong></span>
         <span><FileCheck2 size={17} />官方来源<strong>{data.items.reduce((sum, item) => sum + item.evidence_count, 0)}</strong></span>
       </div>
@@ -125,17 +115,29 @@ export function StandardsPage() {
 
       {data.items.length ? (
         <div className="normative-document-list">
-          {data.items.map((document) => (
-            <article className="normative-document-card" key={document.document_id}>
+          {data.items.map((document) => {
+            const aliases = document.aliases ?? [];
+            const matchedAliases = document.matched_aliases ?? [];
+            return (
+              <article className="normative-document-card" key={document.document_id}>
               <div className="normative-document-card__mark"><BookOpenCheck size={22} /></div>
               <div className="normative-document-card__body">
                 <div className="normative-document-card__title">
                   <span>{document.identifier}</span>
                   <StatusBadge value={document.lifecycle_status} />
                   <span className="badge badge--warning">适用性：{label(document.applicability_status)}</span>
+                  {document.upcoming_version_count ? <span className="badge badge--warning">有即将实施版本</span> : null}
                 </div>
                 <h2>{document.short_title || document.title}</h2>
                 <p>{document.title}</p>
+                {aliases.length ? (
+                  <div className="normative-document-card__aliases">
+                    <small>{matchedAliases.length ? "本次命中" : "可用检索词"}</small>
+                    {(matchedAliases.length ? matchedAliases : aliases).map((alias) => (
+                      <span key={alias}>{alias}</span>
+                    ))}
+                  </div>
+                ) : null}
                 <div className="normative-document-card__meta">
                   <span>{document.jurisdiction}</span>
                   <span>{document.issuing_body}</span>
@@ -143,7 +145,7 @@ export function StandardsPage() {
                 </div>
               </div>
               <div className="normative-document-card__version">
-                <small>当前版本</small>
+                <small>{document.current_version?.temporal_status === "upcoming" ? "下一版本" : "当前版本"}</small>
                 <strong>{document.current_version?.version_label ?? "未指定"}</strong>
                 <span>{document.clause_count} 条款 · {document.interpretation_count} 份解释草稿</span>
               </div>
@@ -154,8 +156,9 @@ export function StandardsPage() {
               ) : (
                 <button className="button button--secondary" type="button" disabled>等待版本证据</button>
               )}
-            </article>
-          ))}
+              </article>
+            );
+          })}
         </div>
       ) : (
         <EmptyState title="没有找到匹配的法规或标准" body="可换用国家、市场、认证名称、标准号或签发机构继续查找。" />
@@ -165,6 +168,7 @@ export function StandardsPage() {
 }
 
 type NormativeClause = NormativeDocumentDetailResponse["clauses"][number];
+type NormativeVersion = NormativeDocumentDetailResponse["versions"][number];
 
 type ClauseComparisonRow = {
   key: string;
@@ -176,6 +180,39 @@ type ClauseComparisonRow = {
 function comparisonHref(documentId: string, fromId: string, toId: string) {
   const params = new URLSearchParams({ from: fromId, to: toId });
   return `/compliance-watch/standards/${encodeURIComponent(documentId)}/compare?${params.toString()}`;
+}
+
+function versionRoleLabel(status: string) {
+  if (status === "original") return "原始发布版";
+  if (status === "current") return "当前收录版";
+  return label(status);
+}
+
+function defaultVersionComparison(
+  versions: NormativeVersion[],
+  currentVersionId?: string | null,
+) {
+  const resolvedCurrent = versions.find((version) => version.temporal_status === "current")
+    ?? versions.find((version) => version.version_id === currentVersionId)
+    ?? versions[0];
+  if (!resolvedCurrent) throw new Error("至少需要一个法规版本才能生成比较链接");
+  const upcoming = versions
+    .filter(
+      (version) => version.temporal_status === "upcoming" && version.version_id !== resolvedCurrent.version_id,
+    )
+    .sort((left, right) => (left.effective_from ?? "").localeCompare(right.effective_from ?? ""))[0];
+  if (resolvedCurrent.temporal_status === "current" && upcoming) {
+    return { fromId: resolvedCurrent.version_id, toId: upcoming.version_id };
+  }
+  const historical = versions
+    .filter(
+      (version) => version.temporal_status === "historical" && version.version_id !== resolvedCurrent.version_id,
+    )
+    .sort((left, right) => (right.effective_from ?? "").localeCompare(left.effective_from ?? ""))[0];
+  const other = historical ?? upcoming
+    ?? versions.find((version) => version.version_id !== resolvedCurrent.version_id)
+    ?? resolvedCurrent;
+  return { fromId: other.version_id, toId: resolvedCurrent.version_id };
 }
 
 function compareIndexedClauses(left: NormativeClause[], right: NormativeClause[]) {
@@ -378,12 +415,11 @@ export function StandardComparisonPage() {
   }
 
   const validIds = new Set(versions.map((version) => version.version_id));
-  const fallbackTo = versions.find((version) => version.version_id === document.current_version_id) ?? versions[0];
-  const fallbackFrom = [...versions].reverse().find((version) => version.version_id !== fallbackTo.version_id) ?? versions[0];
+  const fallback = defaultVersionComparison(versions, document.current_version_id);
   const requestedFrom = params.get("from") ?? "";
   const requestedTo = params.get("to") ?? "";
-  const toId = validIds.has(requestedTo) ? requestedTo : fallbackTo.version_id;
-  let fromId = validIds.has(requestedFrom) ? requestedFrom : fallbackFrom.version_id;
+  const toId = validIds.has(requestedTo) ? requestedTo : fallback.toId;
+  let fromId = validIds.has(requestedFrom) ? requestedFrom : fallback.fromId;
   if (fromId === toId) {
     fromId = versions.find((version) => version.version_id !== toId)?.version_id ?? fromId;
   }
@@ -419,6 +455,9 @@ export function StandardDetailPage() {
   if (resource.error || !resource.data) return <Page><ErrorState error={resource.error} onRetry={resource.refresh} /></Page>;
 
   const { document, selected_version: selectedVersion, versions, clauses, evidence } = resource.data;
+  const defaultComparison = versions.length >= 2
+    ? defaultVersionComparison(versions, document.current_version_id)
+    : null;
   return (
     <Page className="page--wide">
       <Link className="back-link" to="/compliance-watch/standards"><ArrowLeft size={15} />返回法规检索</Link>
@@ -433,8 +472,8 @@ export function StandardDetailPage() {
                 className="button button--primary"
                 to={comparisonHref(
                   document.document_id,
-                  [...versions].reverse().find((version) => version.version_id !== document.current_version_id)?.version_id ?? versions[0].version_id,
-                  document.current_version_id ?? selectedVersion.version_id,
+                  defaultComparison!.fromId,
+                  defaultComparison!.toId,
                 )}
               >
                 比较版本 <History size={15} />
@@ -461,8 +500,8 @@ export function StandardDetailPage() {
                   to={`?version=${encodeURIComponent(version.version_id)}`}
                   aria-current={selected ? "page" : undefined}
                 >
-                  <span><strong>{version.version_label}</strong><StatusBadge value={version.status} /></span>
-                  <small>{label(version.legal_effect)}</small>
+                  <span><strong>{version.version_label}</strong><StatusBadge value={version.temporal_status} /></span>
+                  <small>{versionRoleLabel(version.status)} · {label(version.legal_effect)}</small>
                   <small>{dateOnly(version.effective_from)} · {version.clause_count} 条款</small>
                 </Link>
               );
@@ -473,7 +512,7 @@ export function StandardDetailPage() {
         <section className="normative-clause-panel">
           <header className="normative-clause-panel__header">
             <div>
-              <span>{label(selectedVersion.status)} · {label(selectedVersion.legal_effect)}</span>
+              <span>{versionRoleLabel(selectedVersion.status)} · {label(selectedVersion.temporal_status)} · {label(selectedVersion.legal_effect)}</span>
               <h2>{selectedVersion.version_label}</h2>
               <p>{selectedVersion.amendment_summary}</p>
             </div>

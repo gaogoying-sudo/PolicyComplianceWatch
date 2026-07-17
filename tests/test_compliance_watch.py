@@ -8,6 +8,7 @@ import stat
 import tempfile
 import unittest
 from dataclasses import replace
+from datetime import date
 from pathlib import Path
 from unittest.mock import patch
 
@@ -111,7 +112,7 @@ class ComplianceWatchTests(unittest.TestCase):
     def test_private_database_migrates_owner_only(self) -> None:
         database = Database(self.paths)
         database.initialize()
-        self.assertEqual(database.scalar("SELECT MAX(version) FROM schema_migrations"), 37)
+        self.assertEqual(database.scalar("SELECT MAX(version) FROM schema_migrations"), 39)
         indexes = {
             row["name"] for row in database.query("PRAGMA index_list('fetch_runs')")
         }
@@ -309,11 +310,12 @@ class ComplianceWatchTests(unittest.TestCase):
         }
         self.assertIn("idx_notification_outbox_notification", outbox_indexes)
         self.assertIn("idx_notification_outbox_status", outbox_indexes)
-        self.assertEqual(database.scalar("SELECT COUNT(*) FROM normative_documents"), 1)
-        self.assertEqual(database.scalar("SELECT COUNT(*) FROM normative_document_versions"), 2)
+        self.assertEqual(database.scalar("SELECT COUNT(*) FROM normative_documents"), 5)
+        self.assertEqual(database.scalar("SELECT COUNT(*) FROM normative_document_versions"), 10)
         self.assertEqual(database.scalar("SELECT COUNT(*) FROM normative_clauses"), 5)
         self.assertEqual(database.scalar("SELECT COUNT(*) FROM clause_interpretations"), 5)
-        self.assertEqual(database.scalar("SELECT COUNT(*) FROM normative_evidence_refs"), 3)
+        self.assertEqual(database.scalar("SELECT COUNT(*) FROM normative_evidence_refs"), 11)
+        self.assertEqual(database.scalar("SELECT COUNT(*) FROM normative_document_aliases"), 42)
         self.assertEqual(
             database.scalar(
                 """
@@ -323,7 +325,7 @@ class ComplianceWatchTests(unittest.TestCase):
                   ON version.version_id = document.current_version_id
                 """
             ),
-            1,
+            5,
         )
         self.assertEqual(stat.S_IMODE(self.paths.private_root.stat().st_mode), 0o700)
         self.assertEqual(stat.S_IMODE(self.paths.database.stat().st_mode), 0o600)
@@ -3848,6 +3850,160 @@ class ComplianceWatchTests(unittest.TestCase):
         self.assertEqual(document["clause_count"], 5)
         self.assertEqual(document["interpretation_count"], 5)
         self.assertEqual(document["evidence_count"], 3)
+        self.assertIn("LVD", document["aliases"])
+        self.assertLessEqual(len(document["aliases"]), 4)
+        gb_2005_summary = service.database.scalar(
+            "SELECT amendment_summary FROM normative_document_versions WHERE version_id=?",
+            ("cwstdv_cn_gb4706_2005",),
+        )
+        self.assertIn("截至 2026-07-17", gb_2005_summary)
+        self.assertIn("2026-08-01", gb_2005_summary)
+        self.assertNotIn("平台当前标记", gb_2005_summary)
+
+        exact_alias_expectations = {
+            "EMC": "2014/30/EU",
+            "201430EU": "2014/30/EU",
+            "3C": "CNCA-C07-01:2024",
+            "中国强制性产品认证": "CNCA-C07-01:2024",
+            "IEC60335-1": "IEC 60335-1",
+            "GB/T4706.1-2024": "GB 4706.1 / GB/T 4706.1",
+        }
+        for search_term, expected_identifier in exact_alias_expectations.items():
+            result = service.list_normative_documents(query=search_term)
+            self.assertEqual(result["total"], 1, search_term)
+            self.assertEqual(result["items"][0]["identifier"], expected_identifier)
+            self.assertTrue(result["items"][0]["matched_aliases"], search_term)
+        eu_results = service.list_normative_documents(query="欧盟")
+        self.assertEqual(eu_results["total"], 2)
+        self.assertTrue(
+            all(item["matched_aliases"] == ["欧盟"] for item in eu_results["items"])
+        )
+        self.assertEqual(service.list_normative_documents(query="%")["total"], 0)
+        for short_word in ("and", "on", "of"):
+            self.assertEqual(
+                service.list_normative_documents(query=short_word)["total"],
+                0,
+                short_word,
+            )
+        self.assertEqual(
+            service.list_normative_documents(jurisdiction="CN")["total"],
+            2,
+        )
+
+        with service.database.transaction() as connection:
+            for clause_id, version_id, clause_ref, sort_order in (
+                ("cwclause_test_gb_2005", "cwstdv_cn_gb4706_2005", "test-old", 1),
+                ("cwclause_test_gbt_2024_a", "cwstdv_cn_gbt4706_2024", "test-new-a", 1),
+                ("cwclause_test_gbt_2024_b", "cwstdv_cn_gbt4706_2024", "test-new-b", 2),
+            ):
+                connection.execute(
+                    """
+                    INSERT INTO normative_clauses(
+                        clause_id,version_id,clause_ref,title,source_summary,clause_type,
+                        evidence_status,interpretation_status,sort_order,source_url,created_at
+                    ) VALUES(?,?,?,?,?,'other','candidate','not_started',?,?,?)
+                    """,
+                    (
+                        clause_id,
+                        version_id,
+                        clause_ref,
+                        "Temporal version count fixture",
+                        "Synthetic test-only index row.",
+                        sort_order,
+                        "https://std.samr.gov.cn/gb/search/gbDetailed?id=1E5A13A77FA1BC8DE06397BE0A0A87E8",
+                        "2026-07-17T00:00:00+08:00",
+                    ),
+                )
+            connection.execute(
+                """
+                INSERT INTO clause_interpretations(
+                    interpretation_id,clause_id,version_no,summary,facts_json,judgments_json,
+                    uncertainties_json,evidence_requirements_json,authored_by,review_status,created_at
+                ) VALUES(?,?,1,?,'[]','[]','[]','[]','test_fixture','draft',?)
+                """,
+                (
+                    "cwinterpretation_test_gbt_2024",
+                    "cwclause_test_gbt_2024_a",
+                    "Synthetic test-only interpretation.",
+                    "2026-07-17T00:00:00+08:00",
+                ),
+            )
+
+        before_changeover = date(2026, 7, 17)
+        gb_before = service.list_normative_documents(
+            query="GB 4706.1", as_of_date=before_changeover
+        )["items"][0]
+        gb_before_detail = service.normative_document_detail(
+            gb_before["document_id"], as_of_date=before_changeover
+        )
+        self.assertEqual(gb_before["current_version_id"], "cwstdv_cn_gb4706_2005")
+        self.assertEqual(gb_before["upcoming_version_count"], 1)
+        self.assertEqual(gb_before["clause_count"], 1)
+        self.assertEqual(gb_before["interpretation_count"], 0)
+        self.assertEqual(gb_before["current_version"]["temporal_status"], "current")
+        self.assertEqual(
+            [version["temporal_status"] for version in gb_before_detail["versions"]],
+            ["current", "upcoming"],
+        )
+        self.assertEqual(len(gb_before_detail["clauses"]), 1)
+
+        after_changeover = date(2026, 8, 1)
+        gb_after = service.list_normative_documents(
+            query="GB 4706.1", as_of_date=after_changeover
+        )["items"][0]
+        gb_after_detail = service.normative_document_detail(
+            gb_after["document_id"], as_of_date=after_changeover
+        )
+        self.assertEqual(gb_after["current_version_id"], "cwstdv_cn_gbt4706_2024")
+        self.assertEqual(gb_after["upcoming_version_count"], 0)
+        self.assertEqual(gb_after["clause_count"], 2)
+        self.assertEqual(gb_after["interpretation_count"], 1)
+        self.assertEqual(gb_after["current_version"]["temporal_status"], "current")
+        self.assertEqual(
+            [version["temporal_status"] for version in gb_after_detail["versions"]],
+            ["current", "historical"],
+        )
+        self.assertEqual(len(gb_after_detail["clauses"]), 2)
+
+        with service.database.transaction() as connection:
+            connection.execute(
+                "UPDATE normative_document_aliases SET evidence_status='rejected' WHERE alias_id=?",
+                ("cwalias_emc_abbreviation",),
+            )
+            connection.execute(
+                """
+                INSERT INTO normative_document_versions(
+                    version_id,document_id,version_label,edition,publication_date,effective_from,
+                    status,legal_effect,source_url,amendment_summary,evidence_status,retrieved_at,created_at
+                ) VALUES(?,?,?,?,?,?,'superseded','informative',?,?, 'corroborated',?,?)
+                """,
+                (
+                    "cwstdv_cn_gb4706_superseded_future_fixture",
+                    "cwstd_cn_gb_4706_1",
+                    "Superseded future test fixture",
+                    "test",
+                    "2026-07-18",
+                    "2026-07-20",
+                    "https://std.samr.gov.cn/gb/search/gbDetailed?id=71F772D77C99D3A7E05397BE0A0AB82A",
+                    "Synthetic test-only superseded version.",
+                    "2026-07-17T00:00:00+08:00",
+                    "2026-07-17T00:00:00+08:00",
+                ),
+            )
+        self.assertEqual(service.list_normative_documents(query="EMC")["total"], 0)
+        gb_with_superseded = service.list_normative_documents(
+            query="GB 4706.1", as_of_date=before_changeover
+        )["items"][0]
+        self.assertEqual(gb_with_superseded["upcoming_version_count"], 1)
+        superseded_detail = service.normative_document_detail(
+            gb_with_superseded["document_id"], as_of_date=before_changeover
+        )
+        superseded = next(
+            version
+            for version in superseded_detail["versions"]
+            if version["version_id"] == "cwstdv_cn_gb4706_superseded_future_fixture"
+        )
+        self.assertEqual(superseded["temporal_status"], "historical")
 
         detail = service.normative_document_detail(document["document_id"])
         self.assertEqual(detail["selected_version"]["status"], "current")
@@ -3911,6 +4067,39 @@ class ComplianceWatchTests(unittest.TestCase):
         self.assertIsNone(pending["current_version"])
         self.assertEqual(pending["version_count"], 0)
         self.assertEqual(pending["clause_count"], 0)
+        with service.database.transaction() as connection:
+            connection.execute(
+                """
+                INSERT INTO normative_document_versions(
+                    version_id,document_id,version_label,edition,publication_date,effective_from,
+                    status,legal_effect,source_url,amendment_summary,evidence_status,retrieved_at,created_at
+                ) VALUES(?,?,?,?,?,?,'current','informative',?,?,'rejected',?,?)
+                """,
+                (
+                    "cwstdv_pending_rejected",
+                    "cwstd_pending_version",
+                    "Rejected pending fixture",
+                    "test",
+                    "2026-07-15",
+                    "2026-07-15",
+                    "https://example.com/official-guidance",
+                    "Synthetic rejected version must not become current.",
+                    "2026-07-15T20:00:00+08:00",
+                    "2026-07-15T20:00:00+08:00",
+                ),
+            )
+            connection.execute(
+                "UPDATE normative_documents SET current_version_id=? WHERE document_id=?",
+                ("cwstdv_pending_rejected", "cwstd_pending_version"),
+            )
+        rejected_pointer = service.list_normative_documents(query="PENDING-VERSION")[
+            "items"
+        ][0]
+        self.assertIsNone(rejected_pointer["current_version_id"])
+        self.assertIsNone(rejected_pointer["current_version"])
+        self.assertEqual(rejected_pointer["version_count"], 1)
+        with self.assertRaisesRegex(KeyError, "normative_version_not_found"):
+            service.normative_document_detail("cwstd_pending_version")
 
     def test_run_lock_reuses_stale_file_and_excludes_live_holder(self) -> None:
         self.paths.ensure_private_directories()
@@ -10008,6 +10197,18 @@ class ComplianceWatchTests(unittest.TestCase):
             openapi["components"]["schemas"]["CertificationReadinessStageResponse"]
             ["properties"]["metrics"]["maxItems"],
             9,
+        )
+        normative_document = openapi["components"]["schemas"][
+            "NormativeDocumentResponse"
+        ]["properties"]
+        self.assertEqual(normative_document["aliases"]["maxItems"], 4)
+        self.assertEqual(normative_document["matched_aliases"]["maxItems"], 1)
+        normative_version = openapi["components"]["schemas"][
+            "NormativeVersionResponse"
+        ]["properties"]
+        self.assertEqual(
+            normative_version["temporal_status"]["enum"],
+            ["current", "upcoming", "historical", "withdrawn"],
         )
         readiness_counts = openapi["components"]["schemas"][
             "CertificationReadinessCountsResponse"

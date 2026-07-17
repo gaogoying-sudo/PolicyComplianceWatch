@@ -20066,6 +20066,11 @@
             "title": "Version Count",
             "default": 0
           },
+          "upcoming_version_count": {
+            "type": "integer",
+            "title": "Upcoming Version Count",
+            "default": 0
+          },
           "clause_count": {
             "type": "integer",
             "title": "Clause Count",
@@ -20080,6 +20085,22 @@
             "type": "integer",
             "title": "Evidence Count",
             "default": 0
+          },
+          "aliases": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 4,
+            "title": "Aliases"
+          },
+          "matched_aliases": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 1,
+            "title": "Matched Aliases"
           },
           "current_version": {
             "anyOf": [
@@ -20237,6 +20258,16 @@
             "type": "string",
             "title": "Status"
           },
+          "temporal_status": {
+            "type": "string",
+            "enum": [
+              "current",
+              "upcoming",
+              "historical",
+              "withdrawn"
+            ],
+            "title": "Temporal Status"
+          },
           "legal_effect": {
             "type": "string",
             "title": "Legal Effect"
@@ -20283,6 +20314,7 @@
           "version_label",
           "edition",
           "status",
+          "temporal_status",
           "legal_effect",
           "source_url",
           "amendment_summary",
