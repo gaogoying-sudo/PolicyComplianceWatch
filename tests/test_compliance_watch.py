@@ -10,6 +10,7 @@ import unittest
 from dataclasses import replace
 from datetime import date
 from pathlib import Path
+from typing import Optional
 from unittest.mock import patch
 
 from src.compliance_watch import backups as backup_module
@@ -112,11 +113,26 @@ class ComplianceWatchTests(unittest.TestCase):
     def test_private_database_migrates_owner_only(self) -> None:
         database = Database(self.paths)
         database.initialize()
-        self.assertEqual(database.scalar("SELECT MAX(version) FROM schema_migrations"), 39)
+        self.assertEqual(database.scalar("SELECT MAX(version) FROM schema_migrations"), 41)
         indexes = {
             row["name"] for row in database.query("PRAGMA index_list('fetch_runs')")
         }
         self.assertIn("idx_fetch_runs_target_status_completed", indexes)
+        self.assertIn("idx_fetch_runs_run_target_status", indexes)
+        self.assertIn(
+            "idx_ingest_runs_mode_started",
+            {
+                row["name"]
+                for row in database.query("PRAGMA index_list('ingest_runs')")
+            },
+        )
+        self.assertIn(
+            "idx_change_events_created",
+            {
+                row["name"]
+                for row in database.query("PRAGMA index_list('change_events')")
+            },
+        )
         evidence_indexes = {
             row["name"]
             for row in database.query(
@@ -9393,6 +9409,488 @@ class ComplianceWatchTests(unittest.TestCase):
             )
         return database, target_id
 
+    def _seed_weekly_monitor_run(
+        self,
+        database: Database,
+        target_ids: list[str],
+        *,
+        run_hex: str,
+        started_at: str,
+        status: str = "success",
+        failed_target_ids: Optional[set[str]] = None,
+        external_writes: int = 0,
+    ) -> str:
+        failed = failed_target_ids or set()
+        run_id = "cwrun_" + run_hex * 20
+        success_count = len(target_ids) - len(failed)
+        receipt = {
+            "schema": "compliance-watch-run-receipt/v1",
+            "run_id": run_id,
+            "mode": "monitor",
+            "execution_mode": "monitor",
+            "started_at": started_at,
+            "completed_at": started_at,
+            "status": status,
+            "targets_planned": len(target_ids),
+            "targets_checked": len(target_ids),
+            "fetch_success": success_count,
+            "fetch_failed": len(failed),
+            "changes_created": 0,
+            "simulate_change_requested": False,
+            "external_writes": external_writes,
+            "upstream_write": False,
+            "errors": [],
+        }
+        with database.transaction() as connection:
+            connection.execute(
+                """
+                INSERT INTO ingest_runs(
+                    run_id,mode,started_at,completed_at,status,receipt_json
+                ) VALUES(?,?,?,?,?,?)
+                """,
+                (
+                    run_id,
+                    "monitor",
+                    started_at,
+                    started_at,
+                    status,
+                    json_dump(receipt),
+                ),
+            )
+            for index, target_id in enumerate(target_ids):
+                fetch_status = "failed" if target_id in failed else "success"
+                connection.execute(
+                    """
+                    INSERT INTO fetch_runs(
+                        fetch_run_id,run_id,target_id,started_at,completed_at,status,
+                        error_code
+                    ) VALUES(?,?,?,?,?,?,?)
+                    """,
+                    (
+                        f"cwfetch_{run_hex * 12}{index:08x}",
+                        run_id,
+                        target_id,
+                        started_at,
+                        started_at,
+                        fetch_status,
+                        "fixture_failure" if fetch_status == "failed" else "",
+                    ),
+                )
+        return run_id
+
+    def _seed_weekly_change_event(
+        self,
+        database: Database,
+        target_id: str,
+        *,
+        event_hex: str,
+        created_at: str,
+        status: str,
+    ) -> str:
+        event_id = "cwevent_" + event_hex * 20
+        old_snapshot_id = "cwsnapshot_" + event_hex * 20
+        new_snapshot_id = "cwsnapshot_" + chr(ord(event_hex) + 1) * 20
+        with database.transaction() as connection:
+            for index, snapshot_id in enumerate(
+                (old_snapshot_id, new_snapshot_id), start=1
+            ):
+                connection.execute(
+                    """
+                    INSERT INTO snapshots(
+                        snapshot_id,target_id,content_hash,raw_path,
+                        normalized_path,title,fetched_at,parser_version
+                    ) VALUES(?,?,?,?,?,?,?,?)
+                    """,
+                    (
+                        snapshot_id,
+                        target_id,
+                        str(index) * 64,
+                        f"fixture-{index}.raw",
+                        f"fixture-{index}.txt",
+                        f"Fixture snapshot {index}",
+                        created_at,
+                        "fixture-v1",
+                    ),
+                )
+            connection.execute(
+                """
+                INSERT INTO change_events(
+                    event_id,event_key,target_id,old_snapshot_id,new_snapshot_id,
+                    change_type,severity,summary,status,simulation,created_at
+                ) VALUES(?,?,?,?,?,?,?,?,?,?,?)
+                """,
+                (
+                    event_id,
+                    "fixture-" + event_hex * 20,
+                    target_id,
+                    old_snapshot_id,
+                    new_snapshot_id,
+                    "content_change",
+                    "P2",
+                    "Fixture weekly regulation change",
+                    status,
+                    0,
+                    created_at,
+                ),
+            )
+        return event_id
+
+    def test_weekly_monitoring_review_binds_current_scope_and_stales_on_new_run(
+        self,
+    ) -> None:
+        database, target_id = self._seed_target()
+        first_run_id = self._seed_weekly_monitor_run(
+            database,
+            [target_id],
+            run_hex="a",
+            started_at="2026-07-15T21:00:00+08:00",
+        )
+        service = ComplianceWatchService(self.paths)
+
+        before = service.weekly_monitoring_review("2026-07-13")
+        self.assertTrue(
+            before["coverage_snapshot"]["eligibility"]["no_change_allowed"]
+        )
+        self.assertEqual(
+            before["coverage_snapshot"]["latest_real_run"]["run_id"],
+            first_run_id,
+        )
+        self.assertTrue(
+            before["coverage_snapshot"]["latest_real_run"][
+                "full_scope_coverage"
+            ]
+        )
+        saved = service.save_weekly_monitoring_review(
+            week_start="2026-07-13",
+            outcome="no_change_reviewed",
+            review_summary="已核对本周全部活跃监控目标与最新真实运行。",
+            coverage_gap="",
+            next_action="继续按周运行并复核后续变化。",
+            expected_version=None,
+            expected_coverage_snapshot_hash=before["coverage_snapshot_hash"],
+            reviewer="weekly reviewer",
+            reason="record the reviewed weekly monitoring result",
+            confirm_current_coverage_reviewed=True,
+            acknowledge_review_only_no_send_or_applicability=True,
+        )
+        self.assertEqual(saved["review"]["current_version"], 1)
+        self.assertEqual(saved["review"]["snapshot_status"], "current")
+        self.assertEqual(saved["review"]["outcome"], "no_change_reviewed")
+        self.assertFalse(saved["boundary"]["automatic_no_change"])
+        self.assertFalse(saved["boundary"]["dispatch_available"])
+
+        replayed = service.save_weekly_monitoring_review(
+            week_start="2026-07-13",
+            outcome="no_change_reviewed",
+            review_summary="已核对本周全部活跃监控目标与最新真实运行。",
+            coverage_gap="",
+            next_action="继续按周运行并复核后续变化。",
+            expected_version=None,
+            expected_coverage_snapshot_hash=before["coverage_snapshot_hash"],
+            reviewer="weekly reviewer",
+            reason="record the reviewed weekly monitoring result",
+            confirm_current_coverage_reviewed=True,
+            acknowledge_review_only_no_send_or_applicability=True,
+        )
+        self.assertEqual(replayed["review"]["current_version"], 1)
+        self.assertEqual(len(replayed["versions"]), 1)
+
+        second_run_id = self._seed_weekly_monitor_run(
+            database,
+            [target_id],
+            run_hex="b",
+            started_at="2026-07-16T21:00:00+08:00",
+        )
+        stale = service.weekly_monitoring_review("2026-07-13")
+        self.assertEqual(
+            stale["coverage_snapshot"]["latest_real_run"]["run_id"], second_run_id
+        )
+        self.assertNotEqual(
+            stale["coverage_snapshot_hash"], before["coverage_snapshot_hash"]
+        )
+        self.assertEqual(stale["review"]["snapshot_status"], "stale")
+        with self.assertRaisesRegex(ValueError, "已变化"):
+            service.save_weekly_monitoring_review(
+                week_start="2026-07-13",
+                outcome="no_change_reviewed",
+                review_summary="尝试使用已经过期的监控覆盖证据。",
+                coverage_gap="",
+                next_action="刷新后重新核对。",
+                expected_version=1,
+                expected_coverage_snapshot_hash=before["coverage_snapshot_hash"],
+                reviewer="weekly reviewer",
+                reason="exercise stale coverage rejection",
+                confirm_current_coverage_reviewed=True,
+                acknowledge_review_only_no_send_or_applicability=True,
+            )
+
+        revised = service.save_weekly_monitoring_review(
+            week_start="2026-07-13",
+            outcome="no_change_reviewed",
+            review_summary="已重新核对同周最新真实运行与全部活跃目标。",
+            coverage_gap="",
+            next_action="继续按周运行并复核后续变化。",
+            expected_version=1,
+            expected_coverage_snapshot_hash=stale["coverage_snapshot_hash"],
+            reviewer="weekly reviewer",
+            reason="recheck after the newer monitoring run",
+            confirm_current_coverage_reviewed=True,
+            acknowledge_review_only_no_send_or_applicability=True,
+        )
+        self.assertEqual(revised["review"]["current_version"], 2)
+        self.assertEqual(len(revised["versions"]), 2)
+        self.assertEqual(revised["versions"][1]["snapshot_status"], "stale")
+        self.assertEqual(
+            database.scalar(
+                "SELECT COUNT(*) FROM audit_log WHERE event_type='weekly_monitoring_review_saved'"
+            ),
+            2,
+        )
+        with database.transaction() as connection:
+            connection.execute(
+                """
+                UPDATE monitor_targets
+                SET current_version=2,updated_at='2026-07-17T08:00:00+08:00'
+                WHERE target_id=?
+                """,
+                (target_id,),
+            )
+        changed_scope = service.weekly_monitoring_review("2026-07-13")
+        self.assertFalse(
+            changed_scope["coverage_snapshot"]["latest_real_run"][
+                "scope_unchanged_since_run"
+            ]
+        )
+        self.assertFalse(
+            changed_scope["coverage_snapshot"]["eligibility"]["no_change_allowed"]
+        )
+        self.assertEqual(changed_scope["review"]["snapshot_status"], "stale")
+        with database.connect() as connection:
+            with self.assertRaisesRegex(
+                sqlite3.IntegrityError,
+                "weekly_monitoring_review_versions_are_immutable",
+            ):
+                connection.execute(
+                    "UPDATE weekly_monitoring_review_versions SET reason='changed'"
+                )
+
+    def test_weekly_monitoring_review_fails_closed_to_followup(self) -> None:
+        database, target_id = self._seed_target()
+        service = ComplianceWatchService(self.paths)
+        missing_run = service.weekly_monitoring_review("2026-07-13")
+        blocker_codes = {
+            blocker["code"]
+            for blocker in missing_run["coverage_snapshot"]["eligibility"][
+                "blockers"
+            ]
+        }
+        self.assertIn("real_monitor_run_missing", blocker_codes)
+        with self.assertRaisesRegex(ValueError, "当前不能记录"):
+            service.save_weekly_monitoring_review(
+                week_start="2026-07-13",
+                outcome="no_change_reviewed",
+                review_summary="没有真实运行时不能形成无变化结论。",
+                coverage_gap="",
+                next_action="先完成一次真实监控运行。",
+                expected_version=None,
+                expected_coverage_snapshot_hash=missing_run[
+                    "coverage_snapshot_hash"
+                ],
+                reviewer="weekly reviewer",
+                reason="exercise the missing run gate",
+                confirm_current_coverage_reviewed=True,
+                acknowledge_review_only_no_send_or_applicability=True,
+            )
+
+        followup = service.save_weekly_monitoring_review(
+            week_start="2026-07-13",
+            outcome="followup_required",
+            review_summary="本周缺少可以证明完整覆盖的真实监控运行。",
+            coverage_gap="尚无非演练真实运行",
+            next_action="通过唯一入口完成真实只读监控后重新复核",
+            expected_version=None,
+            expected_coverage_snapshot_hash=missing_run["coverage_snapshot_hash"],
+            reviewer="weekly reviewer",
+            reason="record the explicit monitoring coverage gap",
+            confirm_current_coverage_reviewed=True,
+            acknowledge_review_only_no_send_or_applicability=True,
+        )
+        self.assertEqual(followup["review"]["outcome"], "followup_required")
+
+        self._seed_weekly_monitor_run(
+            database,
+            [target_id],
+            run_hex="c",
+            started_at="2026-07-16T22:00:00+08:00",
+            external_writes=1,
+        )
+        external = service.weekly_monitoring_review("2026-07-13")
+        external_codes = {
+            blocker["code"]
+            for blocker in external["coverage_snapshot"]["eligibility"][
+                "blockers"
+            ]
+        }
+        self.assertIn("external_write_detected", external_codes)
+        self.assertEqual(external["review"]["snapshot_status"], "stale")
+
+    def test_weekly_monitoring_review_stales_when_change_facts_change(self) -> None:
+        database, target_id = self._seed_target()
+        self._seed_weekly_monitor_run(
+            database,
+            [target_id],
+            run_hex="a",
+            started_at="2026-07-15T21:00:00+08:00",
+        )
+        event_id = self._seed_weekly_change_event(
+            database,
+            target_id,
+            event_hex="d",
+            created_at="2026-07-16T09:00:00+08:00",
+            status="valid_update",
+        )
+        service = ComplianceWatchService(self.paths)
+        before = service.weekly_monitoring_review("2026-07-13")
+        saved = service.save_weekly_monitoring_review(
+            week_start="2026-07-13",
+            outcome="followup_required",
+            review_summary="已核对当前范围、真实运行和待处理变化事实。",
+            coverage_gap="本周变化仍需人工确认",
+            next_action="回到官方来源逐项完成研判",
+            expected_version=None,
+            expected_coverage_snapshot_hash=before["coverage_snapshot_hash"],
+            reviewer="weekly reviewer",
+            reason="record the current change facts",
+            confirm_current_coverage_reviewed=True,
+            acknowledge_review_only_no_send_or_applicability=True,
+        )
+        original_changes = saved["coverage_snapshot"]["changes"]
+        service.review_change(
+            event_id,
+            "watch",
+            "weekly reviewer",
+            "Keep watching without changing digest eligibility.",
+        )
+        changed = service.weekly_monitoring_review("2026-07-13")
+        self.assertEqual(
+            changed["coverage_snapshot"]["changes"]["change_events"],
+            original_changes["change_events"],
+        )
+        self.assertEqual(
+            changed["coverage_snapshot"]["changes"]["eligible_change_events"],
+            original_changes["eligible_change_events"],
+        )
+        self.assertNotEqual(
+            changed["coverage_snapshot"]["changes"]["change_facts_hash"],
+            original_changes["change_facts_hash"],
+        )
+        self.assertEqual(changed["review"]["snapshot_status"], "stale")
+        audit = database.one(
+            """
+            SELECT before_json,after_json,metadata_json FROM audit_log
+            WHERE event_type='weekly_monitoring_review_saved'
+            """
+        )
+        audit_text = json_dump(audit)
+        self.assertNotIn("已核对当前范围、真实运行和待处理变化事实", audit_text)
+        self.assertNotIn("record the current change facts", audit_text)
+
+    def test_weekly_monitoring_review_database_guards_invalid_history(self) -> None:
+        database, _ = self._seed_target()
+        service = ComplianceWatchService(self.paths)
+        before = service.weekly_monitoring_review("2026-07-13")
+        saved = service.save_weekly_monitoring_review(
+            week_start="2026-07-13",
+            outcome="followup_required",
+            review_summary="本周缺少可以证明完整覆盖的真实监控运行。",
+            coverage_gap="尚无非演练真实运行",
+            next_action="通过唯一入口完成真实只读监控后重新复核",
+            expected_version=None,
+            expected_coverage_snapshot_hash=before["coverage_snapshot_hash"],
+            reviewer="weekly reviewer",
+            reason="establish an integrity guard fixture",
+            confirm_current_coverage_reviewed=True,
+            acknowledge_review_only_no_send_or_applicability=True,
+        )
+        current = saved["review"]
+        stored_version = database.one(
+            """
+            SELECT coverage_snapshot_json FROM weekly_monitoring_review_versions
+            WHERE version_id=?
+            """,
+            (current["current_version_id"],),
+        )
+        base_values = (
+            current["review_id"],
+            99,
+            current["week_start"],
+            "followup_required",
+            "Database guard fixture summary.",
+            "",
+            "next",
+            current["coverage_snapshot_hash"],
+            stored_version["coverage_snapshot_json"],
+            "weekly reviewer",
+            "exercise immutable history constraints",
+            "2026-07-17T09:00:00+08:00",
+        )
+        insert_sql = """
+            INSERT INTO weekly_monitoring_review_versions(
+                version_id,review_id,version_no,week_start,outcome,
+                review_summary,coverage_gap,next_action,
+                coverage_snapshot_hash,coverage_snapshot_json,
+                changed_by,reason,created_at
+            ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)
+        """
+        with database.connect() as connection:
+            with self.assertRaisesRegex(
+                sqlite3.IntegrityError,
+                "weekly_monitoring_review_version_outcome_is_invalid",
+            ):
+                connection.execute(
+                    insert_sql,
+                    ("cwweekreviewv_" + "a" * 20, *base_values),
+                )
+            with self.assertRaisesRegex(
+                sqlite3.IntegrityError,
+                "weekly_monitoring_review_week_mismatch",
+            ):
+                week_mismatch = list(base_values)
+                week_mismatch[1] = 100
+                week_mismatch[2] = "2026-07-20"
+                week_mismatch[3] = "no_change_reviewed"
+                week_mismatch[5] = ""
+                week_mismatch[6] = ""
+                connection.execute(
+                    insert_sql,
+                    ("cwweekreviewv_" + "b" * 20, *week_mismatch),
+                )
+            with self.assertRaisesRegex(
+                sqlite3.IntegrityError,
+                "weekly_monitoring_review_version_id_is_invalid",
+            ):
+                valid_outcome = list(base_values)
+                valid_outcome[3] = "no_change_reviewed"
+                valid_outcome[5] = ""
+                valid_outcome[6] = ""
+                connection.execute(
+                    insert_sql,
+                    ("cwweekreviewv_" + "g" * 20, *valid_outcome),
+                )
+            with self.assertRaisesRegex(
+                sqlite3.IntegrityError,
+                "weekly_monitoring_review_outcome_is_invalid",
+            ):
+                connection.execute(
+                    """
+                    UPDATE weekly_monitoring_reviews
+                    SET outcome='no_change_reviewed',coverage_gap='invalid',
+                        current_version=current_version+1
+                    WHERE review_id=?
+                    """,
+                    (current["review_id"],),
+                )
+
     def test_monitor_defaults_to_local_preview_and_dry_run_is_preflight_only(self) -> None:
         _, target_id = self._seed_target()
         orchestrator = Orchestrator(self.paths)
@@ -10066,6 +10564,7 @@ class ComplianceWatchTests(unittest.TestCase):
             "/api/v1/overview",
             "/api/v1/digests/weekly",
             "/api/v1/digests/weekly/preview",
+            "/api/v1/digests/weekly/monitoring-review",
             "/api/v1/certification-intake",
             "/api/v1/certification-intake/{candidate_id}",
             "/api/v1/certification-intake/{candidate_id}/review",
@@ -10144,6 +10643,7 @@ class ComplianceWatchTests(unittest.TestCase):
         for route in (
             "/api/v1/overview",
             "/api/v1/digests/weekly",
+            "/api/v1/digests/weekly/monitoring-review",
             "/api/v1/structured-sources",
             "/api/v1/structured-sources/{source_id}",
             "/api/v1/structured-sources/{source_id}/records/{record_ref}/evidence-snapshots",
@@ -10245,6 +10745,14 @@ class ComplianceWatchTests(unittest.TestCase):
             "responses"
         ]["200"]["content"]["application/json"]["schema"]
         self.assertIn("$ref", weekly_preview_schema)
+        weekly_monitoring_review_route = routes[
+            "/api/v1/digests/weekly/monitoring-review"
+        ]
+        for method in ("get", "put"):
+            schema = weekly_monitoring_review_route[method]["responses"]["200"][
+                "content"
+            ]["application/json"]["schema"]
+            self.assertIn("$ref", schema)
         establish_schema = routes[
             "/api/v1/certification-intake/{candidate_id}/establish-project"
         ]["post"]["responses"]["200"]["content"]["application/json"]["schema"]

@@ -7,6 +7,8 @@ export type WeeklyDigestResponse =
   paths["/api/v1/digests/weekly"]["get"]["responses"]["200"]["content"]["application/json"];
 export type WeeklyDigestPreviewResponse =
   paths["/api/v1/digests/weekly/preview"]["post"]["responses"]["200"]["content"]["application/json"];
+export type WeeklyMonitoringReviewResponse =
+  paths["/api/v1/digests/weekly/monitoring-review"]["get"]["responses"]["200"]["content"]["application/json"];
 export type CertificationIntakeListResponse =
   paths["/api/v1/certification-intake"]["get"]["responses"]["200"]["content"]["application/json"];
 export type CertificationIntakeDetailResponse =
@@ -127,6 +129,7 @@ export type StructuredSourceRecordEvidenceCaptureBody = components["schemas"]["S
 export type StructuredSourceRecordEvidenceChainResponse = components["schemas"]["StructuredSourceRecordEvidenceChainResponse"];
 export type BackupRetentionPolicyBody = components["schemas"]["BackupRetentionPolicyUpsert"];
 export type WeeklyDigestPreviewBody = components["schemas"]["WeeklyDigestPreviewAction"];
+export type WeeklyMonitoringReviewBody = components["schemas"]["WeeklyMonitoringReviewAction"];
 export type ChecklistTemplateDraftCreateBody = components["schemas"]["ChecklistTemplateDraftCreateAction"];
 export type ChecklistTemplateReviewBody = components["schemas"]["ChecklistTemplateReviewAction"];
 export type ChecklistTemplateRevisionDraftCreateBody = components["schemas"]["ChecklistTemplateRevisionDraftCreateAction"];
@@ -167,6 +170,13 @@ export const api = {
   previewWeeklyDigest: (body: WeeklyDigestPreviewBody) =>
     request<WeeklyDigestPreviewResponse>("/api/v1/digests/weekly/preview", {
       method: "POST",
+      body: JSON.stringify(body),
+    }),
+  weeklyMonitoringReview: (search = "") =>
+    request<WeeklyMonitoringReviewResponse>(`/api/v1/digests/weekly/monitoring-review${search}`),
+  saveWeeklyMonitoringReview: (body: WeeklyMonitoringReviewBody) =>
+    request<WeeklyMonitoringReviewResponse>("/api/v1/digests/weekly/monitoring-review", {
+      method: "PUT",
       body: JSON.stringify(body),
     }),
   certificationIntake: (search = "") =>

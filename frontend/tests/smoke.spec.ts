@@ -173,7 +173,110 @@ test("weekly digest keeps curation manual and generates only a hash-bound local 
     ],
   };
   let previewRequest: { selected_event_ids?: string[] } | undefined;
+  let monitoringReviewRequest: Record<string, unknown> | undefined;
+  let monitoringReviewVersion = 0;
+  const monitoringSnapshotHash = "d".repeat(64);
+  const monitoringSnapshot = {
+    schema: "compliance-watch-weekly-monitoring-coverage-snapshot/v1",
+    window,
+    scope: {
+      active_source_count: 2,
+      active_target_count: 2,
+      source_ids: ["source-a", "source-b"],
+      targets: [
+        { target_id: "target-a", source_id: "source-a", target_version: 1, target_updated_at: "2026-07-15T08:00:00+08:00", source_updated_at: "2026-07-15T08:00:00+08:00" },
+        { target_id: "target-b", source_id: "source-b", target_version: 1, target_updated_at: "2026-07-15T08:00:00+08:00", source_updated_at: "2026-07-15T08:00:00+08:00" },
+      ],
+    },
+    latest_real_run: {
+      run_id: `cwrun_${"e".repeat(20)}`,
+      started_at: "2026-07-16T08:00:00+08:00",
+      completed_at: "2026-07-16T08:01:00+08:00",
+      status: "success",
+      targets_planned: 2,
+      targets_checked: 2,
+      fetch_success: 2,
+      fetch_failed: 0,
+      external_writes: 0,
+      fetched_target_ids: ["target-a", "target-b"],
+      successful_target_ids: ["target-a", "target-b"],
+      failed_target_ids: [],
+      scope_unchanged_since_run: true,
+      full_scope_coverage: true,
+    },
+    changes: { change_events: 3, eligible_change_events: 2, change_facts_hash: "c".repeat(64) },
+    external_write_runs: 0,
+    eligibility: {
+      no_change_allowed: false,
+      blockers: [
+        { code: "change_events_present", label: "本周已记录 3 个变化事件，需要逐项处理" },
+        { code: "eligible_changes_present", label: "其中 2 个变化仍可进入人工回顾" },
+      ],
+    },
+  };
+  const monitoringReviewResponse = () => {
+    const current = monitoringReviewVersion
+      ? {
+          review_id: `cwweekreview_${"f".repeat(20)}`,
+          week_start: "2026-07-13",
+          outcome: "followup_required",
+          review_summary: String(monitoringReviewRequest?.review_summary ?? ""),
+          coverage_gap: String(monitoringReviewRequest?.coverage_gap ?? ""),
+          next_action: String(monitoringReviewRequest?.next_action ?? ""),
+          reviewer: String(monitoringReviewRequest?.reviewer ?? ""),
+          reason: String(monitoringReviewRequest?.reason ?? ""),
+          coverage_snapshot_hash: monitoringSnapshotHash,
+          current_version_id: `cwweekreviewv_${"1".repeat(20)}`,
+          current_version: monitoringReviewVersion,
+          created_at: "2026-07-16T10:10:00+08:00",
+          updated_at: "2026-07-16T10:10:00+08:00",
+          snapshot_status: "current",
+        }
+      : null;
+    return {
+      schema: "compliance-watch-weekly-monitoring-review/v1",
+      generated_at: "2026-07-16T10:00:00+08:00",
+      coverage_snapshot_hash: monitoringSnapshotHash,
+      coverage_snapshot: monitoringSnapshot,
+      review: current,
+      versions: current ? [{
+        version_id: current.current_version_id,
+        review_id: current.review_id,
+        version_no: current.current_version,
+        week_start: current.week_start,
+        outcome: current.outcome,
+        review_summary: current.review_summary,
+        coverage_gap: current.coverage_gap,
+        next_action: current.next_action,
+        coverage_snapshot_hash: monitoringSnapshotHash,
+        changed_by: current.reviewer,
+        reason: current.reason,
+        created_at: current.created_at,
+        snapshot_status: "current",
+      }] : [],
+      boundary: {
+        automatic_no_change: false,
+        regulatory_applicability_confirmed: false,
+        dispatch_available: false,
+        actor_label_is_authentication: false,
+        persisted: true,
+        upstream_write: false,
+        external_write: false,
+      },
+    };
+  };
   await page.route("**/api/v1/digests/weekly**", async (route) => {
+    if (route.request().url().includes("/monitoring-review")) {
+      if (route.request().method() === "PUT") {
+        monitoringReviewRequest = route.request().postDataJSON() as Record<string, unknown>;
+        monitoringReviewVersion = 1;
+      }
+      await route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify(monitoringReviewResponse()),
+      });
+      return;
+    }
     if (route.request().url().endsWith("/preview")) {
       previewRequest = route.request().postDataJSON() as { selected_event_ids?: string[] };
       const selected = (previewRequest.selected_event_ids ?? []).map((eventId) =>
@@ -234,6 +337,37 @@ test("weekly digest keeps curation manual and generates only a hash-bound local 
   await expect(page.getByText(contentHash)).toHaveCount(0);
   await expect(page.getByText("这份预览不会保存或发送", { exact: false })).toBeVisible();
   await expect(page.getByRole("button", { name: /发布广播/ })).toHaveCount(0);
+
+  const monitoringReview = page.getByTestId("weekly-monitoring-review");
+  await expect(monitoringReview.getByText("为什么现在不能记录“未发现需处理变化”")).toBeVisible();
+  await monitoringReview.getByLabel("人工复核结论 *").selectOption("followup_required");
+  await monitoringReview.getByLabel("复核人 *").fill("weekly reviewer");
+  await monitoringReview.getByLabel("复核摘要 *").fill("已核对本周当前监控范围、最新真实运行和三条变化记录。");
+  await monitoringReview.getByLabel("覆盖缺口 *").fill("两条变化仍需人工完成内容研判");
+  await monitoringReview.getByLabel("下一步 *").fill("逐条回到官方来源完成复核并记录结论");
+  await monitoringReview.getByLabel("记录原因 *").fill("记录本周监控覆盖复核结果");
+  await monitoringReview.getByText("我已核对当前监控目标、最新真实运行和本周变化").click();
+  await monitoringReview.getByText("我确认本次只保存人工复核，不发送消息，也不确认法规适用性").click();
+  await expect(monitoringReview.getByRole("button", { name: "保存人工复核" })).toBeEnabled();
+  await monitoringReview.getByLabel("复核摘要 *").fill("已核对本周当前监控范围、最新真实运行和三条变化记录；内容已修订。");
+  await expect(monitoringReview.getByRole("checkbox").nth(0)).not.toBeChecked();
+  await expect(monitoringReview.getByRole("checkbox").nth(1)).not.toBeChecked();
+  await expect(monitoringReview.getByRole("button", { name: "保存人工复核" })).toBeDisabled();
+  await monitoringReview.getByText("我已核对当前监控目标、最新真实运行和本周变化").click();
+  await monitoringReview.getByText("我确认本次只保存人工复核，不发送消息，也不确认法规适用性").click();
+  const reviewResponse = page.waitForResponse((response) =>
+    response.url().includes("/api/v1/digests/weekly/monitoring-review")
+      && response.request().method() === "PUT",
+  );
+  await monitoringReview.getByRole("button", { name: "保存人工复核" }).click();
+  expect((await reviewResponse).ok()).toBeTruthy();
+  expect(monitoringReviewRequest?.outcome).toBe("followup_required");
+  expect(monitoringReviewRequest?.confirm_current_coverage_reviewed).toBe(true);
+  await expect(monitoringReview.getByText("覆盖复核已保存")).toBeVisible();
+  await expect(monitoringReview.getByLabel("记录原因 *")).toHaveValue("");
+  await expect(monitoringReview.getByRole("checkbox").nth(0)).not.toBeChecked();
+  await expect(monitoringReview.getByRole("checkbox").nth(1)).not.toBeChecked();
+  await expect(monitoringReview.getByRole("button", { name: "保存新版本" })).toBeDisabled();
 });
 
 test("notification scope separates content approval, target review, and blocked sending", async ({ page }) => {

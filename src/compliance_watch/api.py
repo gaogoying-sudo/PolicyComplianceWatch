@@ -291,6 +291,22 @@ class WeeklyDigestPreviewAction(BaseModel):
         return values
 
 
+class WeeklyMonitoringReviewAction(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    week_start: Optional[date] = None
+    outcome: Literal["no_change_reviewed", "followup_required"]
+    review_summary: str = Field(min_length=8, max_length=1000)
+    coverage_gap: str = Field(default="", max_length=1000)
+    next_action: str = Field(default="", max_length=1000)
+    expected_version: Optional[int] = Field(default=None, ge=1)
+    expected_coverage_snapshot_hash: str = Field(pattern=r"^[0-9a-f]{64}$")
+    reviewer: str = Field(min_length=2, max_length=120)
+    reason: str = Field(min_length=4, max_length=1000)
+    confirm_current_coverage_reviewed: bool
+    acknowledge_review_only_no_send_or_applicability: bool
+
+
 class KnowledgeSearchProviderResponse(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -2992,6 +3008,146 @@ class WeeklyDigestPreviewResponse(BaseModel):
     boundary: WeeklyDigestBoundaryResponse
 
 
+class WeeklyMonitoringTargetScopeResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    target_id: str = Field(max_length=160)
+    source_id: str = Field(max_length=160)
+    target_version: int = Field(ge=1)
+    target_updated_at: str
+    source_updated_at: str
+
+
+class WeeklyMonitoringScopeResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    active_source_count: int = Field(ge=0)
+    active_target_count: int = Field(ge=0)
+    source_ids: list[str]
+    targets: list[WeeklyMonitoringTargetScopeResponse]
+
+
+class WeeklyMonitoringLatestRunResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    run_id: str = Field(pattern=r"^cwrun_[0-9a-f]{20}$")
+    started_at: str
+    completed_at: str
+    status: str = Field(max_length=40)
+    targets_planned: int = Field(ge=0)
+    targets_checked: int = Field(ge=0)
+    fetch_success: int = Field(ge=0)
+    fetch_failed: int = Field(ge=0)
+    external_writes: int = Field(ge=0)
+    fetched_target_ids: list[str]
+    successful_target_ids: list[str]
+    failed_target_ids: list[str]
+    scope_unchanged_since_run: bool
+    full_scope_coverage: bool
+
+
+class WeeklyMonitoringChangeSummaryResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    change_events: int = Field(ge=0)
+    eligible_change_events: int = Field(ge=0)
+    change_facts_hash: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+
+class WeeklyMonitoringEligibilityBlockerResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    code: Literal[
+        "monitoring_scope_empty",
+        "real_monitor_run_missing",
+        "latest_run_incomplete",
+        "change_events_present",
+        "eligible_changes_present",
+        "external_write_detected",
+    ]
+    label: str
+
+
+class WeeklyMonitoringEligibilityResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    no_change_allowed: bool
+    blockers: list[WeeklyMonitoringEligibilityBlockerResponse]
+
+
+class WeeklyMonitoringCoverageSnapshotResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+
+    schema_version: Literal[
+        "compliance-watch-weekly-monitoring-coverage-snapshot/v1"
+    ] = Field(alias="schema")
+    window: WeeklyDigestWindowResponse
+    scope: WeeklyMonitoringScopeResponse
+    latest_real_run: Optional[WeeklyMonitoringLatestRunResponse] = None
+    changes: WeeklyMonitoringChangeSummaryResponse
+    external_write_runs: int = Field(ge=0)
+    eligibility: WeeklyMonitoringEligibilityResponse
+
+
+class WeeklyMonitoringReviewSnapshotResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    review_id: str = Field(pattern=r"^cwweekreview_[0-9a-f]{20}$")
+    week_start: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    outcome: Literal["no_change_reviewed", "followup_required"]
+    review_summary: str
+    coverage_gap: str
+    next_action: str
+    coverage_snapshot_hash: str = Field(pattern=r"^[0-9a-f]{64}$")
+    created_at: str
+    snapshot_status: Literal["current", "stale"]
+
+
+class WeeklyMonitoringReviewCurrentResponse(WeeklyMonitoringReviewSnapshotResponse):
+    model_config = ConfigDict(extra="forbid")
+
+    reviewer: str
+    reason: str
+    current_version_id: str = Field(pattern=r"^cwweekreviewv_[0-9a-f]{20}$")
+    current_version: int = Field(ge=1)
+    updated_at: str
+
+
+class WeeklyMonitoringReviewVersionResponse(WeeklyMonitoringReviewSnapshotResponse):
+    model_config = ConfigDict(extra="forbid")
+
+    version_id: str = Field(pattern=r"^cwweekreviewv_[0-9a-f]{20}$")
+    version_no: int = Field(ge=1)
+    changed_by: str
+    reason: str
+
+
+class WeeklyMonitoringReviewBoundaryResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    automatic_no_change: Literal[False]
+    regulatory_applicability_confirmed: Literal[False]
+    dispatch_available: Literal[False]
+    actor_label_is_authentication: Literal[False]
+    persisted: Literal[True]
+    upstream_write: Literal[False]
+    external_write: Literal[False]
+
+
+class WeeklyMonitoringReviewResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+
+    schema_version: Literal["compliance-watch-weekly-monitoring-review/v1"] = Field(
+        alias="schema"
+    )
+    generated_at: str
+    coverage_snapshot_hash: str = Field(pattern=r"^[0-9a-f]{64}$")
+    coverage_snapshot: WeeklyMonitoringCoverageSnapshotResponse
+    review: Optional[WeeklyMonitoringReviewCurrentResponse] = None
+    versions: list[WeeklyMonitoringReviewVersionResponse] = Field(max_length=50)
+    boundary: WeeklyMonitoringReviewBoundaryResponse
+
+
 class SystemRunListItemResponse(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -4317,6 +4473,52 @@ def create_app(paths: Optional[RuntimePaths] = None, include_frontend: bool = Tr
                 if payload.week_start is not None
                 else None,
                 payload.selected_event_ids,
+            )
+        except Exception as error:
+            _raise(error)
+
+    @app.get(
+        "/api/v1/digests/weekly/monitoring-review",
+        tags=["digests"],
+        response_model=WeeklyMonitoringReviewResponse,
+    )
+    def weekly_monitoring_review(week_start: Optional[date] = Query(default=None)):
+        try:
+            return service.weekly_monitoring_review(
+                week_start.isoformat() if week_start is not None else None
+            )
+        except Exception as error:
+            _raise(error)
+
+    @app.put(
+        "/api/v1/digests/weekly/monitoring-review",
+        tags=["digests"],
+        response_model=WeeklyMonitoringReviewResponse,
+    )
+    def save_weekly_monitoring_review(payload: WeeklyMonitoringReviewAction):
+        try:
+            return service.save_weekly_monitoring_review(
+                week_start=(
+                    payload.week_start.isoformat()
+                    if payload.week_start is not None
+                    else None
+                ),
+                outcome=payload.outcome,
+                review_summary=payload.review_summary,
+                coverage_gap=payload.coverage_gap,
+                next_action=payload.next_action,
+                expected_version=payload.expected_version,
+                expected_coverage_snapshot_hash=(
+                    payload.expected_coverage_snapshot_hash
+                ),
+                reviewer=payload.reviewer,
+                reason=payload.reason,
+                confirm_current_coverage_reviewed=(
+                    payload.confirm_current_coverage_reviewed
+                ),
+                acknowledge_review_only_no_send_or_applicability=(
+                    payload.acknowledge_review_only_no_send_or_applicability
+                ),
             )
         except Exception as error:
             _raise(error)

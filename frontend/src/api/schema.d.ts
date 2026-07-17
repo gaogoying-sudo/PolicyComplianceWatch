@@ -55,6 +55,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/digests/weekly/monitoring-review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Weekly Monitoring Review */
+        get: operations["weekly_monitoring_review_api_v1_digests_weekly_monitoring_review_get"];
+        /** Save Weekly Monitoring Review */
+        put: operations["save_weekly_monitoring_review_api_v1_digests_weekly_monitoring_review_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/certification-intake": {
         parameters: {
             query?: never;
@@ -8833,6 +8851,263 @@ export interface components {
             /** End At Exclusive */
             end_at_exclusive: string;
         };
+        /** WeeklyMonitoringChangeSummaryResponse */
+        WeeklyMonitoringChangeSummaryResponse: {
+            /** Change Events */
+            change_events: number;
+            /** Eligible Change Events */
+            eligible_change_events: number;
+            /** Change Facts Hash */
+            change_facts_hash: string;
+        };
+        /** WeeklyMonitoringCoverageSnapshotResponse */
+        WeeklyMonitoringCoverageSnapshotResponse: {
+            /**
+             * Schema
+             * @constant
+             */
+            schema: "compliance-watch-weekly-monitoring-coverage-snapshot/v1";
+            window: components["schemas"]["WeeklyDigestWindowResponse"];
+            scope: components["schemas"]["WeeklyMonitoringScopeResponse"];
+            latest_real_run?: components["schemas"]["WeeklyMonitoringLatestRunResponse"] | null;
+            changes: components["schemas"]["WeeklyMonitoringChangeSummaryResponse"];
+            /** External Write Runs */
+            external_write_runs: number;
+            eligibility: components["schemas"]["WeeklyMonitoringEligibilityResponse"];
+        };
+        /** WeeklyMonitoringEligibilityBlockerResponse */
+        WeeklyMonitoringEligibilityBlockerResponse: {
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "monitoring_scope_empty" | "real_monitor_run_missing" | "latest_run_incomplete" | "change_events_present" | "eligible_changes_present" | "external_write_detected";
+            /** Label */
+            label: string;
+        };
+        /** WeeklyMonitoringEligibilityResponse */
+        WeeklyMonitoringEligibilityResponse: {
+            /** No Change Allowed */
+            no_change_allowed: boolean;
+            /** Blockers */
+            blockers: components["schemas"]["WeeklyMonitoringEligibilityBlockerResponse"][];
+        };
+        /** WeeklyMonitoringLatestRunResponse */
+        WeeklyMonitoringLatestRunResponse: {
+            /** Run Id */
+            run_id: string;
+            /** Started At */
+            started_at: string;
+            /** Completed At */
+            completed_at: string;
+            /** Status */
+            status: string;
+            /** Targets Planned */
+            targets_planned: number;
+            /** Targets Checked */
+            targets_checked: number;
+            /** Fetch Success */
+            fetch_success: number;
+            /** Fetch Failed */
+            fetch_failed: number;
+            /** External Writes */
+            external_writes: number;
+            /** Fetched Target Ids */
+            fetched_target_ids: string[];
+            /** Successful Target Ids */
+            successful_target_ids: string[];
+            /** Failed Target Ids */
+            failed_target_ids: string[];
+            /** Scope Unchanged Since Run */
+            scope_unchanged_since_run: boolean;
+            /** Full Scope Coverage */
+            full_scope_coverage: boolean;
+        };
+        /** WeeklyMonitoringReviewAction */
+        WeeklyMonitoringReviewAction: {
+            /** Week Start */
+            week_start?: string | null;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "no_change_reviewed" | "followup_required";
+            /** Review Summary */
+            review_summary: string;
+            /**
+             * Coverage Gap
+             * @default
+             */
+            coverage_gap: string;
+            /**
+             * Next Action
+             * @default
+             */
+            next_action: string;
+            /** Expected Version */
+            expected_version?: number | null;
+            /** Expected Coverage Snapshot Hash */
+            expected_coverage_snapshot_hash: string;
+            /** Reviewer */
+            reviewer: string;
+            /** Reason */
+            reason: string;
+            /** Confirm Current Coverage Reviewed */
+            confirm_current_coverage_reviewed: boolean;
+            /** Acknowledge Review Only No Send Or Applicability */
+            acknowledge_review_only_no_send_or_applicability: boolean;
+        };
+        /** WeeklyMonitoringReviewBoundaryResponse */
+        WeeklyMonitoringReviewBoundaryResponse: {
+            /**
+             * Automatic No Change
+             * @constant
+             */
+            automatic_no_change: false;
+            /**
+             * Regulatory Applicability Confirmed
+             * @constant
+             */
+            regulatory_applicability_confirmed: false;
+            /**
+             * Dispatch Available
+             * @constant
+             */
+            dispatch_available: false;
+            /**
+             * Actor Label Is Authentication
+             * @constant
+             */
+            actor_label_is_authentication: false;
+            /**
+             * Persisted
+             * @constant
+             */
+            persisted: true;
+            /**
+             * Upstream Write
+             * @constant
+             */
+            upstream_write: false;
+            /**
+             * External Write
+             * @constant
+             */
+            external_write: false;
+        };
+        /** WeeklyMonitoringReviewCurrentResponse */
+        WeeklyMonitoringReviewCurrentResponse: {
+            /** Review Id */
+            review_id: string;
+            /** Week Start */
+            week_start: string;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "no_change_reviewed" | "followup_required";
+            /** Review Summary */
+            review_summary: string;
+            /** Coverage Gap */
+            coverage_gap: string;
+            /** Next Action */
+            next_action: string;
+            /** Coverage Snapshot Hash */
+            coverage_snapshot_hash: string;
+            /** Created At */
+            created_at: string;
+            /**
+             * Snapshot Status
+             * @enum {string}
+             */
+            snapshot_status: "current" | "stale";
+            /** Reviewer */
+            reviewer: string;
+            /** Reason */
+            reason: string;
+            /** Current Version Id */
+            current_version_id: string;
+            /** Current Version */
+            current_version: number;
+            /** Updated At */
+            updated_at: string;
+        };
+        /** WeeklyMonitoringReviewResponse */
+        WeeklyMonitoringReviewResponse: {
+            /**
+             * Schema
+             * @constant
+             */
+            schema: "compliance-watch-weekly-monitoring-review/v1";
+            /** Generated At */
+            generated_at: string;
+            /** Coverage Snapshot Hash */
+            coverage_snapshot_hash: string;
+            coverage_snapshot: components["schemas"]["WeeklyMonitoringCoverageSnapshotResponse"];
+            review?: components["schemas"]["WeeklyMonitoringReviewCurrentResponse"] | null;
+            /** Versions */
+            versions: components["schemas"]["WeeklyMonitoringReviewVersionResponse"][];
+            boundary: components["schemas"]["WeeklyMonitoringReviewBoundaryResponse"];
+        };
+        /** WeeklyMonitoringReviewVersionResponse */
+        WeeklyMonitoringReviewVersionResponse: {
+            /** Review Id */
+            review_id: string;
+            /** Week Start */
+            week_start: string;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "no_change_reviewed" | "followup_required";
+            /** Review Summary */
+            review_summary: string;
+            /** Coverage Gap */
+            coverage_gap: string;
+            /** Next Action */
+            next_action: string;
+            /** Coverage Snapshot Hash */
+            coverage_snapshot_hash: string;
+            /** Created At */
+            created_at: string;
+            /**
+             * Snapshot Status
+             * @enum {string}
+             */
+            snapshot_status: "current" | "stale";
+            /** Version Id */
+            version_id: string;
+            /** Version No */
+            version_no: number;
+            /** Changed By */
+            changed_by: string;
+            /** Reason */
+            reason: string;
+        };
+        /** WeeklyMonitoringScopeResponse */
+        WeeklyMonitoringScopeResponse: {
+            /** Active Source Count */
+            active_source_count: number;
+            /** Active Target Count */
+            active_target_count: number;
+            /** Source Ids */
+            source_ids: string[];
+            /** Targets */
+            targets: components["schemas"]["WeeklyMonitoringTargetScopeResponse"][];
+        };
+        /** WeeklyMonitoringTargetScopeResponse */
+        WeeklyMonitoringTargetScopeResponse: {
+            /** Target Id */
+            target_id: string;
+            /** Source Id */
+            source_id: string;
+            /** Target Version */
+            target_version: number;
+            /** Target Updated At */
+            target_updated_at: string;
+            /** Source Updated At */
+            source_updated_at: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -8913,6 +9188,70 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WeeklyDigestPreviewResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    weekly_monitoring_review_api_v1_digests_weekly_monitoring_review_get: {
+        parameters: {
+            query?: {
+                week_start?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeeklyMonitoringReviewResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_weekly_monitoring_review_api_v1_digests_weekly_monitoring_review_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WeeklyMonitoringReviewAction"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeeklyMonitoringReviewResponse"];
                 };
             };
             /** @description Validation Error */

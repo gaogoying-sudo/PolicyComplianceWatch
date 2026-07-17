@@ -57,6 +57,58 @@ def weekly_window(week_start: Optional[str] = None) -> tuple[date, datetime, dat
     return start_date, start, start + timedelta(days=7)
 
 
+WEEKLY_CHANGE_ELIGIBLE_STATUSES = (
+    "valid_update",
+    "needs_followup",
+    "watch",
+)
+
+
+def _weekly_change_summary(
+    connection: Any, start_iso: str, end_iso: str
+) -> tuple[int, int]:
+    row = connection.execute(
+        """
+        SELECT COUNT(*) AS total,
+               SUM(CASE WHEN simulation=0 AND status IN (?,?,?)
+                        THEN 1 ELSE 0 END) AS eligible
+        FROM change_events
+        WHERE created_at >= ? AND created_at < ?
+        """,
+        (*WEEKLY_CHANGE_ELIGIBLE_STATUSES, start_iso, end_iso),
+    ).fetchone()
+    return (
+        int(row["total"] or 0) if row else 0,
+        int(row["eligible"] or 0) if row else 0,
+    )
+
+
+def _weekly_change_facts_hash(
+    connection: Any, start_iso: str, end_iso: str
+) -> str:
+    digest = hashlib.sha256()
+    rows = connection.execute(
+        """
+        SELECT event.event_id,event.status,event.simulation,event.created_at,
+               COALESCE((
+                   SELECT review.review_id
+                   FROM event_reviews review
+                   WHERE review.event_id=event.event_id
+                   ORDER BY review.created_at DESC,review.review_id DESC
+                   LIMIT 1
+               ),'') AS latest_review_id
+        FROM change_events event
+        WHERE event.created_at >= ? AND event.created_at < ?
+        ORDER BY event.event_id
+        """,
+        (start_iso, end_iso),
+    )
+    for row in rows:
+        digest.update(json_dump(dict(row)).encode("utf-8"))
+        digest.update(b"\n")
+    return digest.hexdigest()
+
+
 RUN_METRIC_FIELDS = (
     "connectors_checked",
     "documents_scanned",
@@ -13966,7 +14018,6 @@ class ComplianceWatchService:
         start_date, start, end = weekly_window(week_start)
         start_iso = start.isoformat(timespec="seconds")
         end_iso = end.isoformat(timespec="seconds")
-        eligible_statuses = {"valid_update", "needs_followup", "watch"}
         rows = self.database.query(
             """
             WITH ranked_notifications AS (
@@ -13989,8 +14040,7 @@ class ComplianceWatchService:
             JOIN source_entities s ON s.source_id=t.source_id
             LEFT JOIN ranked_notifications n
               ON n.event_id=e.event_id AND n.row_number=1
-            WHERE julianday(e.created_at) >= julianday(?)
-              AND julianday(e.created_at) < julianday(?)
+            WHERE e.created_at >= ? AND e.created_at < ?
             ORDER BY e.created_at DESC,e.event_id
             LIMIT 201
             """,
@@ -14013,7 +14063,7 @@ class ComplianceWatchService:
                         "label": "变化事件尚未完成人工有效性研判",
                     }
                 )
-            elif row["status"] not in eligible_statuses:
+            elif row["status"] not in WEEKLY_CHANGE_ELIGIBLE_STATUSES:
                 blockers.append(
                     {
                         "code": "event_excluded_by_review",
@@ -14041,20 +14091,10 @@ class ComplianceWatchService:
                 }
             )
 
-        change_summary = self.database.one(
-            """
-            SELECT COUNT(*) AS total,
-                   SUM(CASE WHEN simulation=0 AND status IN (
-                       'valid_update','needs_followup','watch'
-                   ) THEN 1 ELSE 0 END) AS eligible
-            FROM change_events
-            WHERE julianday(created_at) >= julianday(?)
-              AND julianday(created_at) < julianday(?)
-            """,
-            (start_iso, end_iso),
-        ) or {"total": 0, "eligible": 0}
-        total_changes = int(change_summary["total"] or 0)
-        eligible_changes = int(change_summary["eligible"] or 0)
+        with self.database.connect() as connection:
+            total_changes, eligible_changes = _weekly_change_summary(
+                connection, start_iso, end_iso
+            )
         notification_summary = self.database.one(
             """
             SELECT COUNT(*) AS total,
@@ -14063,8 +14103,7 @@ class ComplianceWatchService:
                    SUM(CASE WHEN n.status='rejected' THEN 1 ELSE 0 END) AS rejected
             FROM notifications n
             JOIN change_events e ON e.event_id=n.event_id
-            WHERE julianday(e.created_at) >= julianday(?)
-              AND julianday(e.created_at) < julianday(?)
+            WHERE e.created_at >= ? AND e.created_at < ?
             """,
             (start_iso, end_iso),
         ) or {}
@@ -14079,8 +14118,7 @@ class ComplianceWatchService:
                                   AND COALESCE(json_extract(receipt_json,'$.external_writes'),0) > 0
                             THEN 1 ELSE 0 END) AS external_write_detected
             FROM ingest_runs
-            WHERE julianday(started_at) >= julianday(?)
-              AND julianday(started_at) < julianday(?)
+            WHERE started_at >= ? AND started_at < ?
             """,
             (start_iso, end_iso),
         ) or {}
@@ -14218,6 +14256,543 @@ class ComplianceWatchService:
             "selected_count": len(selected),
             "boundary": digest["boundary"],
         }
+
+    @staticmethod
+    def _weekly_monitoring_review_snapshot(
+        connection: Any, week_start: Optional[str]
+    ) -> tuple[dict[str, Any], str]:
+        start_date, start, end = weekly_window(week_start)
+        start_iso = start.isoformat(timespec="seconds")
+        end_iso = end.isoformat(timespec="seconds")
+        target_rows = [
+            dict(row)
+            for row in connection.execute(
+                """
+                SELECT t.target_id,t.source_id,t.current_version,t.updated_at,
+                       s.updated_at AS source_updated_at
+                FROM monitor_targets t
+                JOIN source_entities s ON s.source_id=t.source_id
+                WHERE t.status IN ('active_test','active')
+                  AND s.status IN ('active_test','active')
+                ORDER BY t.target_id
+                """
+            ).fetchall()
+        ]
+        source_ids = sorted({str(row["source_id"]) for row in target_rows})
+        target_ids = [str(row["target_id"]) for row in target_rows]
+
+        latest_run_row = connection.execute(
+            """
+            SELECT run_id,started_at,completed_at,status,receipt_json
+            FROM ingest_runs
+            WHERE mode='monitor'
+              AND completed_at<>''
+              AND started_at >= ? AND started_at < ?
+              AND json_valid(receipt_json)
+              AND json_extract(receipt_json,'$.execution_mode')='monitor'
+              AND COALESCE(json_extract(receipt_json,'$.simulate_change_requested'),0)=0
+            ORDER BY started_at DESC,run_id DESC
+            LIMIT 1
+            """,
+            (start_iso, end_iso),
+        ).fetchone()
+        latest_run: Optional[dict[str, Any]] = None
+        full_scope_coverage = False
+        if latest_run_row:
+            run_row = dict(latest_run_row)
+            receipt = json_load(run_row.pop("receipt_json"), {})
+            if not isinstance(receipt, dict):
+                receipt = {}
+            fetch_rows = [
+                dict(row)
+                for row in connection.execute(
+                    """
+                    SELECT target_id,status
+                    FROM fetch_runs
+                    WHERE run_id=?
+                    ORDER BY target_id
+                    """,
+                    (run_row["run_id"],),
+                ).fetchall()
+            ]
+            fetched_target_ids = sorted(
+                {str(row["target_id"]) for row in fetch_rows}
+            )
+            successful_target_ids = sorted(
+                {
+                    str(row["target_id"])
+                    for row in fetch_rows
+                    if row["status"] == "success"
+                }
+            )
+            failed_target_ids = sorted(
+                {
+                    str(row["target_id"])
+                    for row in fetch_rows
+                    if row["status"] != "success"
+                }
+            )
+            targets_planned = _bounded_run_integer(receipt.get("targets_planned"))
+            targets_checked = _bounded_run_integer(receipt.get("targets_checked"))
+            fetch_success = _bounded_run_integer(receipt.get("fetch_success"))
+            fetch_failed = _bounded_run_integer(receipt.get("fetch_failed"))
+            external_writes = _bounded_run_integer(receipt.get("external_writes"))
+            try:
+                run_completed_at = datetime.fromisoformat(
+                    str(run_row["completed_at"])
+                )
+                scope_unchanged_since_run = all(
+                    datetime.fromisoformat(str(row["updated_at"]))
+                    <= run_completed_at
+                    and datetime.fromisoformat(str(row["source_updated_at"]))
+                    <= run_completed_at
+                    for row in target_rows
+                )
+            except (TypeError, ValueError):
+                scope_unchanged_since_run = False
+            full_scope_coverage = bool(target_ids) and (
+                run_row["status"] == "success"
+                and targets_planned == len(target_ids)
+                and targets_checked == len(target_ids)
+                and fetch_success == len(target_ids)
+                and fetch_failed == 0
+                and fetched_target_ids == target_ids
+                and successful_target_ids == target_ids
+                and not failed_target_ids
+                and scope_unchanged_since_run
+            )
+            latest_run = {
+                **run_row,
+                "targets_planned": targets_planned,
+                "targets_checked": targets_checked,
+                "fetch_success": fetch_success,
+                "fetch_failed": fetch_failed,
+                "external_writes": external_writes,
+                "fetched_target_ids": fetched_target_ids,
+                "successful_target_ids": successful_target_ids,
+                "failed_target_ids": failed_target_ids,
+                "scope_unchanged_since_run": scope_unchanged_since_run,
+                "full_scope_coverage": full_scope_coverage,
+            }
+
+        change_events, eligible_change_events = _weekly_change_summary(
+            connection, start_iso, end_iso
+        )
+        change_facts_hash = _weekly_change_facts_hash(
+            connection, start_iso, end_iso
+        )
+        window_external_writes = int(
+            connection.execute(
+                """
+                SELECT COALESCE(SUM(
+                    CASE WHEN json_valid(receipt_json)
+                              AND COALESCE(json_extract(receipt_json,'$.external_writes'),0)>0
+                         THEN 1 ELSE 0 END
+                ),0)
+                FROM ingest_runs
+                WHERE started_at >= ? AND started_at < ?
+                """,
+                (start_iso, end_iso),
+            ).fetchone()[0]
+            or 0
+        )
+
+        blockers: list[dict[str, str]] = []
+        if not target_ids:
+            blockers.append(
+                {
+                    "code": "monitoring_scope_empty",
+                    "label": "当前没有已激活的法规监控目标",
+                }
+            )
+        if latest_run is None:
+            blockers.append(
+                {
+                    "code": "real_monitor_run_missing",
+                    "label": "本周尚无非演练的真实监控运行",
+                }
+            )
+        elif not full_scope_coverage:
+            blockers.append(
+                {
+                    "code": "latest_run_incomplete",
+                    "label": "本周最新真实运行未成功覆盖当前全部监控目标",
+                }
+            )
+        if change_events:
+            blockers.append(
+                {
+                    "code": "change_events_present",
+                    "label": f"本周已记录 {change_events} 个变化事件，需要逐项处理",
+                }
+            )
+        if eligible_change_events:
+            blockers.append(
+                {
+                    "code": "eligible_changes_present",
+                    "label": f"其中 {eligible_change_events} 个变化仍可进入人工回顾",
+                }
+            )
+        latest_external_writes = int(
+            (latest_run or {}).get("external_writes") or 0
+        )
+        if latest_external_writes or window_external_writes:
+            blockers.append(
+                {
+                    "code": "external_write_detected",
+                    "label": "本周运行记录中检测到外部写入，不能记录无变化结论",
+                }
+            )
+
+        snapshot = {
+            "schema": "compliance-watch-weekly-monitoring-coverage-snapshot/v1",
+            "window": {
+                "week_start": start_date.isoformat(),
+                "week_end": (end.date() - timedelta(days=1)).isoformat(),
+                "start_at": start_iso,
+                "end_at_exclusive": end_iso,
+            },
+            "scope": {
+                "active_source_count": len(source_ids),
+                "active_target_count": len(target_ids),
+                "source_ids": source_ids,
+                "targets": [
+                    {
+                        "target_id": str(row["target_id"]),
+                        "source_id": str(row["source_id"]),
+                        "target_version": int(row["current_version"]),
+                        "target_updated_at": str(row["updated_at"]),
+                        "source_updated_at": str(row["source_updated_at"]),
+                    }
+                    for row in target_rows
+                ],
+            },
+            "latest_real_run": latest_run,
+            "changes": {
+                "change_events": change_events,
+                "eligible_change_events": eligible_change_events,
+                "change_facts_hash": change_facts_hash,
+            },
+            "external_write_runs": window_external_writes,
+            "eligibility": {
+                "no_change_allowed": not blockers,
+                "blockers": blockers,
+            },
+        }
+        snapshot_hash = hashlib.sha256(
+            json_dump(snapshot).encode("utf-8")
+        ).hexdigest()
+        return snapshot, snapshot_hash
+
+    @staticmethod
+    def _weekly_monitoring_review_response(
+        connection: Any,
+        snapshot: dict[str, Any],
+        snapshot_hash: str,
+    ) -> dict[str, Any]:
+        review_row = connection.execute(
+            """
+            SELECT * FROM weekly_monitoring_reviews
+            WHERE week_start=?
+            """,
+            (snapshot["window"]["week_start"],),
+        ).fetchone()
+        review = dict(review_row) if review_row else None
+        version_rows = []
+        if review:
+            review["snapshot_status"] = (
+                "current"
+                if review["coverage_snapshot_hash"] == snapshot_hash
+                else "stale"
+            )
+            version_rows = connection.execute(
+                """
+                SELECT version_id,review_id,version_no,week_start,outcome,
+                       review_summary,coverage_gap,next_action,
+                       coverage_snapshot_hash,changed_by,reason,created_at
+                FROM weekly_monitoring_review_versions
+                WHERE review_id=?
+                ORDER BY version_no DESC
+                LIMIT 50
+                """,
+                (review["review_id"],),
+            ).fetchall()
+        versions: list[dict[str, Any]] = []
+        for raw in version_rows:
+            version = dict(raw)
+            version["snapshot_status"] = (
+                "current"
+                if version["coverage_snapshot_hash"] == snapshot_hash
+                else "stale"
+            )
+            versions.append(version)
+        return {
+            "schema": "compliance-watch-weekly-monitoring-review/v1",
+            "generated_at": now_iso(),
+            "coverage_snapshot_hash": snapshot_hash,
+            "coverage_snapshot": snapshot,
+            "review": review,
+            "versions": versions,
+            "boundary": {
+                "automatic_no_change": False,
+                "regulatory_applicability_confirmed": False,
+                "dispatch_available": False,
+                "actor_label_is_authentication": False,
+                "persisted": True,
+                "upstream_write": False,
+                "external_write": False,
+            },
+        }
+
+    def weekly_monitoring_review(
+        self, week_start: Optional[str] = None
+    ) -> dict[str, Any]:
+        with self.database.connect() as connection:
+            snapshot, snapshot_hash = self._weekly_monitoring_review_snapshot(
+                connection, week_start
+            )
+            return self._weekly_monitoring_review_response(
+                connection, snapshot, snapshot_hash
+            )
+
+    def save_weekly_monitoring_review(
+        self,
+        *,
+        week_start: Optional[str],
+        outcome: str,
+        review_summary: str,
+        coverage_gap: str,
+        next_action: str,
+        expected_version: Optional[int],
+        expected_coverage_snapshot_hash: str,
+        reviewer: str,
+        reason: str,
+        confirm_current_coverage_reviewed: bool,
+        acknowledge_review_only_no_send_or_applicability: bool,
+    ) -> dict[str, Any]:
+        reviewer, reason = clean_control_actor(reviewer, reason)
+        if outcome not in {"no_change_reviewed", "followup_required"}:
+            raise ValueError("周度监控覆盖复核结论无效")
+        summary = safe_excerpt(review_summary, 1000)
+        gap = safe_excerpt(coverage_gap, 1000)
+        action = safe_excerpt(next_action, 1000)
+        if len(summary) < 8:
+            raise ValueError("复核摘要至少需要 8 个字符")
+        if not (
+            confirm_current_coverage_reviewed
+            and acknowledge_review_only_no_send_or_applicability
+        ):
+            raise ValueError("保存前必须核对当前覆盖范围并确认本动作不发送或确认法规适用性")
+        if outcome == "followup_required" and (len(gap) < 4 or len(action) < 4):
+            raise ValueError("需要后续跟进时必须说明覆盖缺口和下一步")
+        if outcome == "no_change_reviewed" and gap:
+            raise ValueError("记录未发现需处理变化时不能同时声明覆盖缺口")
+        if not re.fullmatch(r"[0-9a-f]{64}", expected_coverage_snapshot_hash):
+            raise ValueError("覆盖快照已失效，请刷新后重新核对")
+
+        timestamp = now_iso()
+        week_value = weekly_window(week_start)[0].isoformat()
+        with self.database.transaction() as connection:
+            snapshot, snapshot_hash = self._weekly_monitoring_review_snapshot(
+                connection, week_value
+            )
+            if snapshot_hash != expected_coverage_snapshot_hash:
+                raise ValueError("监控范围或运行证据已变化，请刷新后重新核对")
+            if (
+                outcome == "no_change_reviewed"
+                and not snapshot["eligibility"]["no_change_allowed"]
+            ):
+                labels = "；".join(
+                    blocker["label"]
+                    for blocker in snapshot["eligibility"]["blockers"]
+                )
+                raise ValueError(f"当前不能记录未发现需处理变化：{labels}")
+
+            existing_row = connection.execute(
+                """
+                SELECT * FROM weekly_monitoring_reviews
+                WHERE week_start=?
+                """,
+                (week_value,),
+            ).fetchone()
+            existing = dict(existing_row) if existing_row else None
+            payload = {
+                "outcome": outcome,
+                "review_summary": summary,
+                "coverage_gap": gap,
+                "next_action": action,
+                "coverage_snapshot_hash": snapshot_hash,
+            }
+            if existing:
+                current_payload = {key: existing[key] for key in payload}
+                exact_retry = (
+                    current_payload == payload
+                    and existing["reviewer"] == reviewer
+                    and existing["reason"] == reason
+                )
+                if exact_retry:
+                    return self._weekly_monitoring_review_response(
+                        connection, snapshot, snapshot_hash
+                    )
+                if expected_version != int(existing["current_version"]):
+                    raise ValueError("周度监控复核版本已变化，请刷新后再保存")
+                review_id = str(existing["review_id"])
+                version_no = int(existing["current_version"]) + 1
+                created_at = str(existing["created_at"])
+                before = current_payload
+            else:
+                if expected_version is not None:
+                    raise ValueError("当前周尚无覆盖复核，不能提交历史版本")
+                review_id = stable_id("cwweekreview", week_value)
+                version_no = 1
+                created_at = timestamp
+                before = {}
+
+            version_id = stable_id(
+                "cwweekreviewv",
+                review_id,
+                version_no,
+                snapshot_hash,
+                json_dump(payload),
+                reviewer,
+                reason,
+            )
+            connection.execute(
+                """
+                INSERT INTO weekly_monitoring_review_versions(
+                    version_id,review_id,version_no,week_start,outcome,
+                    review_summary,coverage_gap,next_action,
+                    coverage_snapshot_hash,coverage_snapshot_json,
+                    changed_by,reason,created_at
+                ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)
+                """,
+                (
+                    version_id,
+                    review_id,
+                    version_no,
+                    week_value,
+                    outcome,
+                    summary,
+                    gap,
+                    action,
+                    snapshot_hash,
+                    json_dump(snapshot),
+                    reviewer,
+                    reason,
+                    timestamp,
+                ),
+            )
+            if existing:
+                connection.execute(
+                    """
+                    UPDATE weekly_monitoring_reviews SET
+                        outcome=?,review_summary=?,coverage_gap=?,next_action=?,
+                        reviewer=?,reason=?,coverage_snapshot_hash=?,
+                        current_version_id=?,current_version=?,updated_at=?
+                    WHERE review_id=? AND week_start=?
+                    """,
+                    (
+                        outcome,
+                        summary,
+                        gap,
+                        action,
+                        reviewer,
+                        reason,
+                        snapshot_hash,
+                        version_id,
+                        version_no,
+                        timestamp,
+                        review_id,
+                        week_value,
+                    ),
+                )
+            else:
+                connection.execute(
+                    """
+                    INSERT INTO weekly_monitoring_reviews(
+                        review_id,week_start,outcome,review_summary,coverage_gap,
+                        next_action,reviewer,reason,coverage_snapshot_hash,
+                        current_version_id,current_version,created_at,updated_at
+                    ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)
+                    """,
+                    (
+                        review_id,
+                        week_value,
+                        outcome,
+                        summary,
+                        gap,
+                        action,
+                        reviewer,
+                        reason,
+                        snapshot_hash,
+                        version_id,
+                        version_no,
+                        created_at,
+                        timestamp,
+                    ),
+                )
+            audit_before = (
+                {
+                    "outcome": before["outcome"],
+                    "coverage_snapshot_hash": before["coverage_snapshot_hash"],
+                    "content_hash": hashlib.sha256(
+                        json_dump(
+                            {
+                                key: before[key]
+                                for key in (
+                                    "review_summary",
+                                    "coverage_gap",
+                                    "next_action",
+                                )
+                            }
+                        ).encode("utf-8")
+                    ).hexdigest(),
+                }
+                if before
+                else {}
+            )
+            audit_after = {
+                "outcome": outcome,
+                "coverage_snapshot_hash": snapshot_hash,
+                "content_hash": hashlib.sha256(
+                    json_dump(
+                        {
+                            "review_summary": summary,
+                            "coverage_gap": gap,
+                            "next_action": action,
+                        }
+                    ).encode("utf-8")
+                ).hexdigest(),
+            }
+            self.database.audit(
+                stable_id(
+                    "cwaudit", "weekly_monitoring_review_saved", version_id
+                ),
+                "weekly_monitoring_review_saved",
+                reviewer,
+                "weekly_monitoring_review",
+                review_id,
+                audit_before,
+                audit_after,
+                {
+                    "reason_hash": hashlib.sha256(
+                        reason.encode("utf-8")
+                    ).hexdigest(),
+                    "week_start": week_value,
+                    "review_version": version_no,
+                    "coverage_snapshot_hash": snapshot_hash,
+                    "automatic_no_change": False,
+                    "regulatory_applicability_confirmed": False,
+                    "dispatch_available": False,
+                    "upstream_write": False,
+                    "external_write": False,
+                },
+                connection=connection,
+            )
+            response = self._weekly_monitoring_review_response(
+                connection, snapshot, snapshot_hash
+            )
+        return response
 
     def change_detail(self, event_id: str) -> dict[str, Any]:
         event = self.database.one(

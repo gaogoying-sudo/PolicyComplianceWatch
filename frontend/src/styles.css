@@ -2545,6 +2545,42 @@ td strong { display: block; color: #15263c; font-size: 12px; }
 .weekly-digest-metrics small { color: var(--ink-faint); font-size: 8px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
 .weekly-digest-metrics strong { color: #102e50; font-size: 21px; line-height: 1.15; }
 .weekly-digest-metrics em { overflow-wrap: anywhere; color: var(--ink-soft); font-size: 8px; font-style: normal; line-height: 1.4; }
+.weekly-monitoring-review { margin-bottom: 20px; overflow: hidden; }
+.weekly-monitoring-review__facts { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--line); gap: 1px; }
+.weekly-monitoring-review__facts article { display: grid; min-width: 0; gap: 4px; padding: 13px 15px; background: #f9fbfd; }
+.weekly-monitoring-review__facts small { color: var(--ink-faint); font-size: 8px; font-weight: 800; }
+.weekly-monitoring-review__facts strong { overflow-wrap: anywhere; color: #173c5f; font-size: 13px; }
+.weekly-monitoring-review__facts span { overflow-wrap: anywhere; color: var(--ink-soft); font-size: 9px; line-height: 1.45; }
+.weekly-monitoring-review__current { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: start; gap: 16px; margin: 14px; padding: 13px 14px; border: 1px solid #c9e1d3; border-left: 3px solid var(--green); border-radius: 4px; background: #f3faf6; }
+.weekly-monitoring-review__current.is-stale { border-color: #ead6b2; border-left-color: var(--amber); background: #fffaf1; }
+.weekly-monitoring-review__current > div:first-child { display: grid; min-width: 0; gap: 4px; }
+.weekly-monitoring-review__current > div:last-child { display: grid; justify-items: end; gap: 7px; }
+.weekly-monitoring-review__current strong { color: #244b3a; font-size: 11px; }
+.weekly-monitoring-review__current.is-stale strong { color: #714d19; }
+.weekly-monitoring-review__current span:not(.badge) { overflow-wrap: anywhere; color: var(--ink-soft); font-size: 10px; line-height: 1.5; }
+.weekly-monitoring-review__current small { overflow-wrap: anywhere; color: var(--ink-faint); font-size: 8px; line-height: 1.45; }
+.weekly-monitoring-review__empty { display: grid; gap: 3px; margin: 14px; padding: 12px 14px; border: 1px dashed #c6d5e2; border-radius: 4px; background: #f8fafc; }
+.weekly-monitoring-review__empty strong { color: #31516e; font-size: 10px; }
+.weekly-monitoring-review__empty span { color: var(--ink-soft); font-size: 9px; line-height: 1.5; }
+.weekly-monitoring-review__blockers { margin: 0 14px 14px; padding: 12px 14px; border: 1px solid #ead6b2; border-left: 3px solid var(--amber); border-radius: 4px; background: #fffaf1; }
+.weekly-monitoring-review__blockers strong { color: #714d19; font-size: 10px; }
+.weekly-monitoring-review__blockers ul { display: grid; gap: 5px; margin: 8px 0 0; padding-left: 17px; color: #7b6036; font-size: 9px; line-height: 1.45; }
+.weekly-monitoring-review__form { display: grid; gap: 12px; padding: 15px 18px 18px; border-top: 1px solid var(--line); background: #fbfcfd; }
+.weekly-monitoring-review__form .form-field { margin: 0; }
+.weekly-monitoring-review__form textarea { min-height: 74px; }
+.weekly-monitoring-review__form > footer { display: flex; justify-content: flex-end; }
+.weekly-monitoring-review__form > footer .button { min-width: 170px; }
+.weekly-monitoring-review__form .inline-receipt { margin: 0; }
+.weekly-monitoring-review__history { border-top: 1px solid var(--line); background: white; }
+.weekly-monitoring-review__history > summary { cursor: pointer; padding: 12px 18px; color: #355674; font-size: 9px; font-weight: 800; }
+.weekly-monitoring-review__history[open] > summary { border-bottom: 1px solid var(--line); background: #f7f9fb; }
+.weekly-monitoring-review__history > div { display: grid; }
+.weekly-monitoring-review__history article { display: grid; gap: 5px; padding: 12px 18px; border-bottom: 1px solid var(--line); }
+.weekly-monitoring-review__history article:last-child { border-bottom: 0; }
+.weekly-monitoring-review__history article > div { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.weekly-monitoring-review__history strong { color: #284a67; font-size: 10px; }
+.weekly-monitoring-review__history p { margin: 0; color: var(--ink-soft); font-size: 9px; line-height: 1.5; }
+.weekly-monitoring-review__history small { color: var(--ink-faint); font-size: 8px; line-height: 1.45; }
 .weekly-digest-layout { display: grid; grid-template-columns: minmax(0,1.7fr) minmax(330px,.8fr); align-items: start; gap: 20px; }
 .weekly-digest-pool, .weekly-digest-side, .weekly-digest-selection { min-width: 0; }
 .weekly-digest-candidates { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; padding: 14px; }
@@ -2606,6 +2642,9 @@ td strong { display: block; color: #15263c; font-size: 12px; }
   .weekly-digest-toolbar { align-items: stretch; flex-direction: column; }
   .weekly-digest-toolbar__actions { justify-content: flex-start; }
   .weekly-digest-candidates, .weekly-digest-side { grid-template-columns: 1fr; }
+  .weekly-monitoring-review__facts { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .weekly-monitoring-review__current { grid-template-columns: 1fr; }
+  .weekly-monitoring-review__current > div:last-child { justify-items: start; }
 }
 
 @media (max-width: 430px) {
@@ -2622,6 +2661,11 @@ td strong { display: block; color: #15263c; font-size: 12px; }
   .weekly-digest-selection > ol li { grid-template-columns: 25px minmax(0,1fr); }
   .weekly-digest-selection > ol li > div:last-child { grid-column: 2; }
   .weekly-digest-selection > footer .button { width: 100%; }
+  .weekly-monitoring-review__facts { grid-template-columns: 1fr; }
+  .weekly-monitoring-review__form { padding: 14px 12px; }
+  .weekly-monitoring-review__form .form-grid--two { grid-template-columns: 1fr; }
+  .weekly-monitoring-review__form > footer .button { width: 100%; }
+  .weekly-monitoring-review__history article > div { align-items: flex-start; flex-direction: column; }
 }
 
 @media (max-width: 760px) {

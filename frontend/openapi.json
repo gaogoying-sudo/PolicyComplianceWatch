@@ -118,6 +118,95 @@
         }
       }
     },
+    "/api/v1/digests/weekly/monitoring-review": {
+      "get": {
+        "tags": [
+          "digests"
+        ],
+        "summary": "Weekly Monitoring Review",
+        "operationId": "weekly_monitoring_review_api_v1_digests_weekly_monitoring_review_get",
+        "parameters": [
+          {
+            "name": "week_start",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Week Start"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeeklyMonitoringReviewResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "digests"
+        ],
+        "summary": "Save Weekly Monitoring Review",
+        "operationId": "save_weekly_monitoring_review_api_v1_digests_weekly_monitoring_review_put",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WeeklyMonitoringReviewAction"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeeklyMonitoringReviewResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/certification-intake": {
       "get": {
         "tags": [
@@ -24488,6 +24577,672 @@
           "end_at_exclusive"
         ],
         "title": "WeeklyDigestWindowResponse"
+      },
+      "WeeklyMonitoringChangeSummaryResponse": {
+        "properties": {
+          "change_events": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Change Events"
+          },
+          "eligible_change_events": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Eligible Change Events"
+          },
+          "change_facts_hash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Change Facts Hash"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "change_events",
+          "eligible_change_events",
+          "change_facts_hash"
+        ],
+        "title": "WeeklyMonitoringChangeSummaryResponse"
+      },
+      "WeeklyMonitoringCoverageSnapshotResponse": {
+        "properties": {
+          "schema": {
+            "type": "string",
+            "const": "compliance-watch-weekly-monitoring-coverage-snapshot/v1",
+            "title": "Schema"
+          },
+          "window": {
+            "$ref": "#/components/schemas/WeeklyDigestWindowResponse"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/WeeklyMonitoringScopeResponse"
+          },
+          "latest_real_run": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WeeklyMonitoringLatestRunResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "changes": {
+            "$ref": "#/components/schemas/WeeklyMonitoringChangeSummaryResponse"
+          },
+          "external_write_runs": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "External Write Runs"
+          },
+          "eligibility": {
+            "$ref": "#/components/schemas/WeeklyMonitoringEligibilityResponse"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "schema",
+          "window",
+          "scope",
+          "changes",
+          "external_write_runs",
+          "eligibility"
+        ],
+        "title": "WeeklyMonitoringCoverageSnapshotResponse"
+      },
+      "WeeklyMonitoringEligibilityBlockerResponse": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "monitoring_scope_empty",
+              "real_monitor_run_missing",
+              "latest_run_incomplete",
+              "change_events_present",
+              "eligible_changes_present",
+              "external_write_detected"
+            ],
+            "title": "Code"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "label"
+        ],
+        "title": "WeeklyMonitoringEligibilityBlockerResponse"
+      },
+      "WeeklyMonitoringEligibilityResponse": {
+        "properties": {
+          "no_change_allowed": {
+            "type": "boolean",
+            "title": "No Change Allowed"
+          },
+          "blockers": {
+            "items": {
+              "$ref": "#/components/schemas/WeeklyMonitoringEligibilityBlockerResponse"
+            },
+            "type": "array",
+            "title": "Blockers"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "no_change_allowed",
+          "blockers"
+        ],
+        "title": "WeeklyMonitoringEligibilityResponse"
+      },
+      "WeeklyMonitoringLatestRunResponse": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "pattern": "^cwrun_[0-9a-f]{20}$",
+            "title": "Run Id"
+          },
+          "started_at": {
+            "type": "string",
+            "title": "Started At"
+          },
+          "completed_at": {
+            "type": "string",
+            "title": "Completed At"
+          },
+          "status": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Status"
+          },
+          "targets_planned": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Targets Planned"
+          },
+          "targets_checked": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Targets Checked"
+          },
+          "fetch_success": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Fetch Success"
+          },
+          "fetch_failed": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Fetch Failed"
+          },
+          "external_writes": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "External Writes"
+          },
+          "fetched_target_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Fetched Target Ids"
+          },
+          "successful_target_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Successful Target Ids"
+          },
+          "failed_target_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Failed Target Ids"
+          },
+          "scope_unchanged_since_run": {
+            "type": "boolean",
+            "title": "Scope Unchanged Since Run"
+          },
+          "full_scope_coverage": {
+            "type": "boolean",
+            "title": "Full Scope Coverage"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "run_id",
+          "started_at",
+          "completed_at",
+          "status",
+          "targets_planned",
+          "targets_checked",
+          "fetch_success",
+          "fetch_failed",
+          "external_writes",
+          "fetched_target_ids",
+          "successful_target_ids",
+          "failed_target_ids",
+          "scope_unchanged_since_run",
+          "full_scope_coverage"
+        ],
+        "title": "WeeklyMonitoringLatestRunResponse"
+      },
+      "WeeklyMonitoringReviewAction": {
+        "properties": {
+          "week_start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Week Start"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "no_change_reviewed",
+              "followup_required"
+            ],
+            "title": "Outcome"
+          },
+          "review_summary": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 8,
+            "title": "Review Summary"
+          },
+          "coverage_gap": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Coverage Gap",
+            "default": ""
+          },
+          "next_action": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Next Action",
+            "default": ""
+          },
+          "expected_version": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Version"
+          },
+          "expected_coverage_snapshot_hash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Expected Coverage Snapshot Hash"
+          },
+          "reviewer": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Reviewer"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 4,
+            "title": "Reason"
+          },
+          "confirm_current_coverage_reviewed": {
+            "type": "boolean",
+            "title": "Confirm Current Coverage Reviewed"
+          },
+          "acknowledge_review_only_no_send_or_applicability": {
+            "type": "boolean",
+            "title": "Acknowledge Review Only No Send Or Applicability"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "outcome",
+          "review_summary",
+          "expected_coverage_snapshot_hash",
+          "reviewer",
+          "reason",
+          "confirm_current_coverage_reviewed",
+          "acknowledge_review_only_no_send_or_applicability"
+        ],
+        "title": "WeeklyMonitoringReviewAction"
+      },
+      "WeeklyMonitoringReviewBoundaryResponse": {
+        "properties": {
+          "automatic_no_change": {
+            "type": "boolean",
+            "const": false,
+            "title": "Automatic No Change"
+          },
+          "regulatory_applicability_confirmed": {
+            "type": "boolean",
+            "const": false,
+            "title": "Regulatory Applicability Confirmed"
+          },
+          "dispatch_available": {
+            "type": "boolean",
+            "const": false,
+            "title": "Dispatch Available"
+          },
+          "actor_label_is_authentication": {
+            "type": "boolean",
+            "const": false,
+            "title": "Actor Label Is Authentication"
+          },
+          "persisted": {
+            "type": "boolean",
+            "const": true,
+            "title": "Persisted"
+          },
+          "upstream_write": {
+            "type": "boolean",
+            "const": false,
+            "title": "Upstream Write"
+          },
+          "external_write": {
+            "type": "boolean",
+            "const": false,
+            "title": "External Write"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "automatic_no_change",
+          "regulatory_applicability_confirmed",
+          "dispatch_available",
+          "actor_label_is_authentication",
+          "persisted",
+          "upstream_write",
+          "external_write"
+        ],
+        "title": "WeeklyMonitoringReviewBoundaryResponse"
+      },
+      "WeeklyMonitoringReviewCurrentResponse": {
+        "properties": {
+          "review_id": {
+            "type": "string",
+            "pattern": "^cwweekreview_[0-9a-f]{20}$",
+            "title": "Review Id"
+          },
+          "week_start": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "title": "Week Start"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "no_change_reviewed",
+              "followup_required"
+            ],
+            "title": "Outcome"
+          },
+          "review_summary": {
+            "type": "string",
+            "title": "Review Summary"
+          },
+          "coverage_gap": {
+            "type": "string",
+            "title": "Coverage Gap"
+          },
+          "next_action": {
+            "type": "string",
+            "title": "Next Action"
+          },
+          "coverage_snapshot_hash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Coverage Snapshot Hash"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "snapshot_status": {
+            "type": "string",
+            "enum": [
+              "current",
+              "stale"
+            ],
+            "title": "Snapshot Status"
+          },
+          "reviewer": {
+            "type": "string",
+            "title": "Reviewer"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "current_version_id": {
+            "type": "string",
+            "pattern": "^cwweekreviewv_[0-9a-f]{20}$",
+            "title": "Current Version Id"
+          },
+          "current_version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Current Version"
+          },
+          "updated_at": {
+            "type": "string",
+            "title": "Updated At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "review_id",
+          "week_start",
+          "outcome",
+          "review_summary",
+          "coverage_gap",
+          "next_action",
+          "coverage_snapshot_hash",
+          "created_at",
+          "snapshot_status",
+          "reviewer",
+          "reason",
+          "current_version_id",
+          "current_version",
+          "updated_at"
+        ],
+        "title": "WeeklyMonitoringReviewCurrentResponse"
+      },
+      "WeeklyMonitoringReviewResponse": {
+        "properties": {
+          "schema": {
+            "type": "string",
+            "const": "compliance-watch-weekly-monitoring-review/v1",
+            "title": "Schema"
+          },
+          "generated_at": {
+            "type": "string",
+            "title": "Generated At"
+          },
+          "coverage_snapshot_hash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Coverage Snapshot Hash"
+          },
+          "coverage_snapshot": {
+            "$ref": "#/components/schemas/WeeklyMonitoringCoverageSnapshotResponse"
+          },
+          "review": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WeeklyMonitoringReviewCurrentResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "versions": {
+            "items": {
+              "$ref": "#/components/schemas/WeeklyMonitoringReviewVersionResponse"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Versions"
+          },
+          "boundary": {
+            "$ref": "#/components/schemas/WeeklyMonitoringReviewBoundaryResponse"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "schema",
+          "generated_at",
+          "coverage_snapshot_hash",
+          "coverage_snapshot",
+          "versions",
+          "boundary"
+        ],
+        "title": "WeeklyMonitoringReviewResponse"
+      },
+      "WeeklyMonitoringReviewVersionResponse": {
+        "properties": {
+          "review_id": {
+            "type": "string",
+            "pattern": "^cwweekreview_[0-9a-f]{20}$",
+            "title": "Review Id"
+          },
+          "week_start": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "title": "Week Start"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "no_change_reviewed",
+              "followup_required"
+            ],
+            "title": "Outcome"
+          },
+          "review_summary": {
+            "type": "string",
+            "title": "Review Summary"
+          },
+          "coverage_gap": {
+            "type": "string",
+            "title": "Coverage Gap"
+          },
+          "next_action": {
+            "type": "string",
+            "title": "Next Action"
+          },
+          "coverage_snapshot_hash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Coverage Snapshot Hash"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "snapshot_status": {
+            "type": "string",
+            "enum": [
+              "current",
+              "stale"
+            ],
+            "title": "Snapshot Status"
+          },
+          "version_id": {
+            "type": "string",
+            "pattern": "^cwweekreviewv_[0-9a-f]{20}$",
+            "title": "Version Id"
+          },
+          "version_no": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version No"
+          },
+          "changed_by": {
+            "type": "string",
+            "title": "Changed By"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "review_id",
+          "week_start",
+          "outcome",
+          "review_summary",
+          "coverage_gap",
+          "next_action",
+          "coverage_snapshot_hash",
+          "created_at",
+          "snapshot_status",
+          "version_id",
+          "version_no",
+          "changed_by",
+          "reason"
+        ],
+        "title": "WeeklyMonitoringReviewVersionResponse"
+      },
+      "WeeklyMonitoringScopeResponse": {
+        "properties": {
+          "active_source_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Active Source Count"
+          },
+          "active_target_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Active Target Count"
+          },
+          "source_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Source Ids"
+          },
+          "targets": {
+            "items": {
+              "$ref": "#/components/schemas/WeeklyMonitoringTargetScopeResponse"
+            },
+            "type": "array",
+            "title": "Targets"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "active_source_count",
+          "active_target_count",
+          "source_ids",
+          "targets"
+        ],
+        "title": "WeeklyMonitoringScopeResponse"
+      },
+      "WeeklyMonitoringTargetScopeResponse": {
+        "properties": {
+          "target_id": {
+            "type": "string",
+            "maxLength": 160,
+            "title": "Target Id"
+          },
+          "source_id": {
+            "type": "string",
+            "maxLength": 160,
+            "title": "Source Id"
+          },
+          "target_version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Target Version"
+          },
+          "target_updated_at": {
+            "type": "string",
+            "title": "Target Updated At"
+          },
+          "source_updated_at": {
+            "type": "string",
+            "title": "Source Updated At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "target_id",
+          "source_id",
+          "target_version",
+          "target_updated_at",
+          "source_updated_at"
+        ],
+        "title": "WeeklyMonitoringTargetScopeResponse"
       }
     }
   }

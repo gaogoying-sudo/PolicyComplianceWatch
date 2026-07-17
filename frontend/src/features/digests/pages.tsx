@@ -15,12 +15,13 @@ import {
   ShieldCheck,
   X,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
   api,
   formatDate,
   type WeeklyDigestPreviewResponse,
+  type WeeklyMonitoringReviewResponse,
 } from "../../api/client";
 import {
   EmptyState,
@@ -74,12 +75,223 @@ const statusLabels: Record<string, string> = {
   ready: "可人工选取摘要项",
 };
 
+type MonitoringReviewOutcome = "" | "no_change_reviewed" | "followup_required";
+
+const monitoringReviewOutcomeLabels: Record<Exclude<MonitoringReviewOutcome, "">, string> = {
+  no_change_reviewed: "本周范围内未发现需处理变化",
+  followup_required: "需要后续跟进",
+};
+
+function WeeklyMonitoringReviewPanel({
+  data,
+  loading,
+  error,
+  onRetry,
+  onSaved,
+}: {
+  data: WeeklyMonitoringReviewResponse | null;
+  loading: boolean;
+  error: unknown;
+  onRetry: () => void;
+  onSaved: (value: WeeklyMonitoringReviewResponse) => void;
+}) {
+  const [outcome, setOutcome] = useState<MonitoringReviewOutcome>("");
+  const [summary, setSummary] = useState("");
+  const [coverageGap, setCoverageGap] = useState("");
+  const [nextAction, setNextAction] = useState("");
+  const [reviewer, setReviewer] = useState("");
+  const [reason, setReason] = useState("");
+  const [coverageConfirmed, setCoverageConfirmed] = useState(false);
+  const [boundaryConfirmed, setBoundaryConfirmed] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [saveError, setSaveError] = useState<unknown>(null);
+  const [savedVersion, setSavedVersion] = useState<number | null>(null);
+
+  const snapshotHash = data?.coverage_snapshot_hash ?? "";
+  const reviewVersion = data?.review?.current_version ?? null;
+  useEffect(() => {
+    const review = data?.review;
+    setOutcome(review?.outcome ?? "");
+    setSummary(review?.review_summary ?? "");
+    setCoverageGap(review?.coverage_gap ?? "");
+    setNextAction(review?.next_action ?? "");
+    setReviewer(review?.reviewer ?? "");
+    setReason("");
+    setCoverageConfirmed(false);
+    setBoundaryConfirmed(false);
+    setSaveError(null);
+  }, [snapshotHash, reviewVersion]);
+  useEffect(() => setSavedVersion(null), [snapshotHash]);
+
+  if (loading) return <LoadingState label="正在核对本周监控范围与真实运行…" />;
+  if (error) return <ErrorState error={error} onRetry={onRetry} />;
+  if (!data) return null;
+
+  const snapshot = data.coverage_snapshot;
+  const latestRun = snapshot.latest_real_run;
+  const noChangeAllowed = snapshot.eligibility.no_change_allowed;
+  const existing = data.review;
+  const stale = existing?.snapshot_status === "stale";
+  const needsFollowup = outcome === "followup_required";
+  function invalidateConfirmations() {
+    setCoverageConfirmed(false);
+    setBoundaryConfirmed(false);
+    setSavedVersion(null);
+  }
+  const canSubmit = Boolean(
+    outcome
+    && summary.trim().length >= 8
+    && reviewer.trim().length >= 2
+    && reason.trim().length >= 4
+    && coverageConfirmed
+    && boundaryConfirmed
+    && (!needsFollowup || (coverageGap.trim().length >= 4 && nextAction.trim().length >= 4))
+    && (outcome !== "no_change_reviewed" || noChangeAllowed),
+  );
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (!canSubmit || !outcome) return;
+    setPending(true);
+    setSaveError(null);
+    setSavedVersion(null);
+    try {
+      const saved = await api.saveWeeklyMonitoringReview({
+        week_start: snapshot.window.week_start,
+        outcome,
+        review_summary: summary.trim(),
+        coverage_gap: outcome === "followup_required" ? coverageGap.trim() : "",
+        next_action: nextAction.trim(),
+        expected_version: existing?.current_version ?? null,
+        expected_coverage_snapshot_hash: snapshotHash,
+        reviewer: reviewer.trim(),
+        reason: reason.trim(),
+        confirm_current_coverage_reviewed: coverageConfirmed,
+        acknowledge_review_only_no_send_or_applicability: boundaryConfirmed,
+      });
+      onSaved(saved);
+      setSavedVersion(saved.review?.current_version ?? null);
+      setReason("");
+      setCoverageConfirmed(false);
+      setBoundaryConfirmed(false);
+    } catch (caught) {
+      setSaveError(caught);
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <section className="panel weekly-monitoring-review" data-testid="weekly-monitoring-review">
+      <header className="panel__header">
+        <div>
+          <h2>监控覆盖复核</h2>
+          <p>把本周监控范围、真实运行和变化情况核对后留痕；这不是法规适用性或放行结论。</p>
+        </div>
+        <span className={`badge badge--${noChangeAllowed ? "success" : "warning"}`}>
+          {noChangeAllowed ? "覆盖完整，可人工记录" : "需要后续跟进"}
+        </span>
+      </header>
+
+      <div className="weekly-monitoring-review__facts" aria-label="本周监控覆盖事实">
+        <article><small>当前监控范围</small><strong>{snapshot.scope.active_target_count} 个目标</strong><span>{snapshot.scope.active_source_count} 个法规来源</span></article>
+        <article><small>最新真实运行</small><strong>{latestRun ? formatDate(latestRun.completed_at) : "尚无"}</strong><span>{latestRun ? `${latestRun.fetch_success}/${latestRun.targets_planned} 个目标成功` : "需要先完成真实只读监控"}</span></article>
+        <article><small>本周变化</small><strong>{snapshot.changes.change_events} 个</strong><span>仍可进入回顾 {snapshot.changes.eligible_change_events} 个</span></article>
+        <article><small>外部写入</small><strong>{snapshot.external_write_runs ? "已检测" : "未检测"}</strong><span>复核动作本身始终不发送</span></article>
+      </div>
+
+      {existing ? (
+        <div className={`weekly-monitoring-review__current ${stale ? "is-stale" : ""}`}>
+          <div>
+            <strong>{monitoringReviewOutcomeLabels[existing.outcome]}</strong>
+            <span>{existing.review_summary}</span>
+            {existing.coverage_gap ? <small>覆盖缺口：{existing.coverage_gap}</small> : null}
+            {existing.next_action ? <small>下一步：{existing.next_action}</small> : null}
+          </div>
+          <div>
+            <span className={`badge badge--${stale ? "warning" : "success"}`}>{stale ? "证据已变化" : "当前证据"}</span>
+            <small>版本 {existing.current_version} · {existing.reviewer} · {formatDate(existing.updated_at)}</small>
+          </div>
+        </div>
+      ) : (
+        <div className="weekly-monitoring-review__empty">
+          <strong>本周尚未留下覆盖复核</strong>
+          <span>系统不会因为没有变化而自动形成“无变化”结论。</span>
+        </div>
+      )}
+
+      {!noChangeAllowed ? (
+        <div className="weekly-monitoring-review__blockers" role="note">
+          <strong>为什么现在不能记录“未发现需处理变化”</strong>
+          <ul>{snapshot.eligibility.blockers.map((blocker) => <li key={blocker.code}>{blocker.label}</li>)}</ul>
+        </div>
+      ) : null}
+
+      <form className="weekly-monitoring-review__form" onSubmit={submit}>
+        <div className="form-grid form-grid--two">
+          <label className="form-field">
+            <span>人工复核结论 *</span>
+            <select value={outcome} onChange={(event) => { setOutcome(event.target.value as MonitoringReviewOutcome); invalidateConfirmations(); }} required>
+              <option value="">请选择</option>
+              <option value="no_change_reviewed" disabled={!noChangeAllowed}>本周范围内未发现需处理变化</option>
+              <option value="followup_required">需要后续跟进</option>
+            </select>
+            <small>结论由复核人选择，系统只负责检查是否满足记录条件。</small>
+          </label>
+          <label className="form-field">
+            <span>复核人 *</span>
+            <input value={reviewer} onChange={(event) => { setReviewer(event.target.value); invalidateConfirmations(); }} minLength={2} maxLength={120} required placeholder="本机审计标签，不等于登录身份" />
+          </label>
+        </div>
+        <label className="form-field">
+          <span>复核摘要 *</span>
+          <textarea value={summary} onChange={(event) => { setSummary(event.target.value); invalidateConfirmations(); }} minLength={8} maxLength={1000} required placeholder="说明你核对了哪些监控范围、运行和变化事实" />
+        </label>
+        {needsFollowup ? (
+          <div className="form-grid form-grid--two">
+            <label className="form-field"><span>覆盖缺口 *</span><textarea value={coverageGap} onChange={(event) => { setCoverageGap(event.target.value); invalidateConfirmations(); }} minLength={4} maxLength={1000} required /></label>
+            <label className="form-field"><span>下一步 *</span><textarea value={nextAction} onChange={(event) => { setNextAction(event.target.value); invalidateConfirmations(); }} minLength={4} maxLength={1000} required /></label>
+          </div>
+        ) : (
+          <label className="form-field"><span>下一次检查安排</span><textarea value={nextAction} onChange={(event) => { setNextAction(event.target.value); invalidateConfirmations(); }} maxLength={1000} placeholder="例如：继续按周运行并复核后续变化" /></label>
+        )}
+        <label className="form-field">
+          <span>记录原因 *</span>
+          <textarea value={reason} onChange={(event) => { setReason(event.target.value); invalidateConfirmations(); }} minLength={4} maxLength={1000} required placeholder="为什么需要留下或修订这次复核" />
+        </label>
+        <label className="project-control-confirm"><input type="checkbox" checked={coverageConfirmed} onChange={(event) => setCoverageConfirmed(event.target.checked)} /><span><strong>我已核对当前监控目标、最新真实运行和本周变化</strong><small>同周出现新运行或监控范围变化后，这条记录会显示为证据已变化。</small></span></label>
+        <label className="project-control-confirm"><input type="checkbox" checked={boundaryConfirmed} onChange={(event) => setBoundaryConfirmed(event.target.checked)} /><span><strong>我确认本次只保存人工复核，不发送消息，也不确认法规适用性</strong><small>本机复核人文字不是组织身份认证、技术签字或 Gate 决定。</small></span></label>
+        {saveError ? <ErrorState error={saveError} /> : null}
+        {savedVersion === existing?.current_version ? <div className="inline-receipt"><CheckCircle2 /><div><strong>覆盖复核已保存</strong><span>当前为版本 {savedVersion}，后续证据变化时需要重新核对。</span></div></div> : null}
+        <footer><button className="button button--primary" disabled={!canSubmit || pending} type="submit"><ShieldCheck size={15} />{pending ? "正在保存…" : existing ? "保存新版本" : "保存人工复核"}</button></footer>
+      </form>
+
+      {data.versions.length ? (
+        <details className="weekly-monitoring-review__history">
+          <summary>查看复核历史（{data.versions.length} 个版本）</summary>
+          <div>{data.versions.map((version) => (
+            <article key={version.version_id}>
+              <div><strong>版本 {version.version_no} · {monitoringReviewOutcomeLabels[version.outcome]}</strong><span className={`badge badge--${version.snapshot_status === "current" ? "success" : "warning"}`}>{version.snapshot_status === "current" ? "对应当前证据" : "历史证据"}</span></div>
+              <p>{version.review_summary}</p>
+              <small>{version.changed_by} · {formatDate(version.created_at)} · {version.reason}</small>
+            </article>
+          ))}</div>
+        </details>
+      ) : null}
+    </section>
+  );
+}
+
 export function WeeklyDigestPage() {
   const [params, setParams] = useSearchParams();
   const week = mondayFor(params.get("week"));
   const selectedInUrl = useMemo(() => selectedFrom(params.get("selected")), [params]);
   const resource = useResource(
     () => api.weeklyDigest(`?week_start=${encodeURIComponent(week)}`),
+    [week],
+  );
+  const reviewResource = useResource(
+    () => api.weeklyMonitoringReview(`?week_start=${encodeURIComponent(week)}`),
     [week],
   );
   const [preview, setPreview] = useState<WeeklyDigestPreviewResponse | null>(null);
@@ -178,7 +390,7 @@ export function WeeklyDigestPage() {
           <button className="button button--ghost" onClick={() => changeWeek(shiftedWeek(week, -7))}><ArrowLeft size={15} />上一周</button>
           <button className="button button--ghost" onClick={() => changeWeek(mondayFor(null))}>本周</button>
           <button className="button button--ghost" onClick={() => changeWeek(shiftedWeek(week, 7))}>下一周<ArrowRight size={15} /></button>
-          <button className="button button--secondary" onClick={resource.refresh}><RefreshCw size={15} />刷新</button>
+          <button className="button button--secondary" onClick={() => { resource.refresh(); reviewResource.refresh(); }}><RefreshCw size={15} />刷新</button>
         </div>
       </section>
 
@@ -194,6 +406,14 @@ export function WeeklyDigestPage() {
             <article><ShieldCheck /><span><small>对外发送</small><strong>{(runs?.external_write_detected ?? 0) > 0 ? "已检测" : "未发送"}</strong><em>未授权时始终保持关闭</em></span></article>
             <article><FileText /><span><small>正在跟踪</small><strong>{monitoring?.active_targets ?? 0}</strong><em>来自 {monitoring?.active_sources ?? 0} 个法规来源</em></span></article>
           </section>
+
+          <WeeklyMonitoringReviewPanel
+            data={reviewResource.data}
+            loading={reviewResource.loading}
+            error={reviewResource.error}
+            onRetry={reviewResource.refresh}
+            onSaved={reviewResource.replace}
+          />
 
           <div className="weekly-digest-layout">
             <section className="panel weekly-digest-pool">
