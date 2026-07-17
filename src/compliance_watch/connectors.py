@@ -123,10 +123,37 @@ class KnowledgeSearchHit:
 
 
 SYSTEM_WORK_RECORD_TITLE_PREFIX = "Codex 对话 ·"
+MIRRORED_MEETING_SOURCE_TYPES = {
+    "knowledge_hub": {"obsidian"},
+    "work_management": {"meeting_summary", "meeting_verbatim"},
+}
+MIRRORED_MEETING_TITLE = re.compile(
+    r"^(?:智能纪要|文字记录)\s*[：:]\s*.+\s+\d{4}年\d{1,2}月\d{1,2}日$"
+)
 
 
 def _is_system_work_record(hit: KnowledgeSearchHit) -> bool:
     return hit.title.strip().startswith(SYSTEM_WORK_RECORD_TITLE_PREFIX)
+
+
+def _meeting_mirror_key(hit: KnowledgeSearchHit) -> str:
+    allowed_types = MIRRORED_MEETING_SOURCE_TYPES.get(hit.source_system, set())
+    normalized_title = re.sub(r"\s+", " ", hit.title).strip()
+    if (
+        hit.source_url
+        or hit.source_type not in allowed_types
+        or not MIRRORED_MEETING_TITLE.fullmatch(normalized_title)
+    ):
+        return ""
+    return normalized_title.casefold()
+
+
+def _meeting_mirror_preference(hit: KnowledgeSearchHit) -> tuple[bool, bool, int]:
+    return (
+        hit.source_system == "work_management",
+        not hit.excerpt.startswith("该命中仅提供来源卡定位"),
+        len(hit.excerpt),
+    )
 
 
 def _deduplicate_knowledge_hits(
@@ -157,16 +184,27 @@ def _deduplicate_knowledge_hits(
 
     deduplicated: list[KnowledgeSearchHit] = []
     seen_urls: set[str] = set()
+    meeting_mirror_indexes: dict[str, int] = {}
     for hit in grouped:
         url_key = hit.source_url.casefold() if hit.source_url else ""
         if url_key and url_key in seen_urls:
             continue
+        meeting_mirror_key = _meeting_mirror_key(hit)
+        existing_mirror_index = meeting_mirror_indexes.get(meeting_mirror_key)
+        if meeting_mirror_key and existing_mirror_index is not None:
+            existing = deduplicated[existing_mirror_index]
+            if existing.source_system != hit.source_system:
+                if _meeting_mirror_preference(hit) > _meeting_mirror_preference(existing):
+                    deduplicated[existing_mirror_index] = hit
+                continue
         if url_key:
             seen_urls.add(url_key)
+        if meeting_mirror_key:
+            meeting_mirror_indexes.setdefault(
+                meeting_mirror_key, len(deduplicated)
+            )
         deduplicated.append(hit)
-        if len(deduplicated) >= limit:
-            break
-    return deduplicated
+    return deduplicated[:limit]
 
 
 class ReadOnlyConnector(Protocol):

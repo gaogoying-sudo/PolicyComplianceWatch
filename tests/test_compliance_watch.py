@@ -4443,6 +4443,145 @@ class ComplianceWatchTests(unittest.TestCase):
                 "审厂 一致性", limit=10, match_mode="fuzzy"
             )
 
+    def test_knowledge_search_collapses_only_exact_cross_layer_meeting_mirrors(
+        self,
+    ) -> None:
+        with sqlite3.connect(self.paths.work_management_db) as connection:
+            connection.executescript(
+                """
+                CREATE TABLE documents(
+                    doc_token TEXT PRIMARY KEY,title TEXT NOT NULL,doc_type TEXT NOT NULL,
+                    source_url TEXT NOT NULL,update_time TEXT NOT NULL
+                );
+                CREATE TABLE document_chunks(
+                    chunk_id TEXT PRIMARY KEY,doc_token TEXT NOT NULL,chunk_index INTEGER NOT NULL,
+                    heading_path TEXT NOT NULL,content TEXT NOT NULL,source_path TEXT NOT NULL,
+                    source_url TEXT NOT NULL
+                );
+                """
+            )
+            work_rows = (
+                (
+                    "work-mirror",
+                    "智能纪要：认证例会 2026年7月16日",
+                    "meeting_summary",
+                    "work-mirror-chunk",
+                ),
+                (
+                    "work-same-title",
+                    "认证项目周会",
+                    "meeting_summary",
+                    "work-same-title-chunk",
+                ),
+                (
+                    "work-verbatim-mirror",
+                    "文字记录：送测复盘 2026年7月16日",
+                    "meeting_verbatim",
+                    "work-verbatim-mirror-chunk",
+                ),
+            )
+            for doc_token, title, doc_type, chunk_id in work_rows:
+                connection.execute(
+                    "INSERT INTO documents VALUES(?,?,?,?,?)",
+                    (doc_token, title, doc_type, "", "2026-07-17T09:00:00+08:00"),
+                )
+                connection.execute(
+                    "INSERT INTO document_chunks VALUES(?,?,?,?,?,?,?)",
+                    (
+                        chunk_id,
+                        doc_token,
+                        0,
+                        "总结",
+                        "EMC 测试事项需要回到会议原文核对。",
+                        "",
+                        "",
+                    ),
+                )
+            connection.commit()
+
+        with sqlite3.connect(self.paths.knowledge_hub_db) as connection:
+            connection.executescript(
+                """
+                CREATE TABLE documents(
+                    document_id TEXT PRIMARY KEY,title TEXT NOT NULL,
+                    source_type TEXT NOT NULL,doc_type TEXT NOT NULL,
+                    status TEXT NOT NULL,source_url TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                );
+                CREATE TABLE chunks(
+                    chunk_id TEXT PRIMARY KEY,document_id TEXT NOT NULL,
+                    heading_path TEXT NOT NULL,content TEXT NOT NULL,
+                    file_path TEXT NOT NULL,source_url TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                );
+                """
+            )
+            hub_rows = (
+                ("hub-mirror", "智能纪要：认证例会 2026年7月16日", "hub-mirror-chunk"),
+                ("hub-same-title", "认证项目周会", "hub-same-title-chunk"),
+                (
+                    "hub-verbatim-mirror",
+                    "文字记录：送测复盘 2026年7月16日",
+                    "hub-verbatim-mirror-chunk",
+                ),
+            )
+            for document_id, title, chunk_id in hub_rows:
+                connection.execute(
+                    "INSERT INTO documents VALUES(?,?,?,?,?,?,?)",
+                    (
+                        document_id,
+                        title,
+                        "obsidian",
+                        "raw_clip",
+                        "draft",
+                        "",
+                        "2026-07-17T08:00:00+08:00",
+                    ),
+                )
+                connection.execute(
+                    "INSERT INTO chunks VALUES(?,?,?,?,?,?,?)",
+                    (
+                        chunk_id,
+                        document_id,
+                        "总结",
+                        "EMC 测试事项需要回到会议原文核对。",
+                        "",
+                        "",
+                        "2026-07-17T08:00:00+08:00",
+                    ),
+                )
+            connection.commit()
+
+        result = ComplianceWatchService(self.paths).search_knowledge("EMC 测试", limit=10)
+
+        mirrored = [
+            item
+            for item in result["items"]
+            if item["title"] == "智能纪要：认证例会 2026年7月16日"
+        ]
+        same_title = [
+            item for item in result["items"] if item["title"] == "认证项目周会"
+        ]
+        verbatim_mirror = [
+            item
+            for item in result["items"]
+            if item["title"] == "文字记录：送测复盘 2026年7月16日"
+        ]
+        self.assertEqual(len(mirrored), 1)
+        self.assertEqual(mirrored[0]["source_system"], "work_management")
+        self.assertEqual(len(verbatim_mirror), 1)
+        self.assertEqual(verbatim_mirror[0]["source_system"], "work_management")
+        self.assertEqual(len(same_title), 2)
+        self.assertNotIn("mirror", json.dumps(result, ensure_ascii=False))
+        providers = {item["provider_id"]: item for item in result["providers"]}
+        self.assertEqual(providers["work_management"]["result_count"], 3)
+        self.assertEqual(providers["knowledge_hub"]["result_count"], 1)
+
+        limited = ComplianceWatchService(self.paths).search_knowledge(
+            "EMC 测试", limit=1
+        )
+        self.assertEqual(limited["items"][0]["source_system"], "work_management")
+
     def test_connector_config_is_fail_closed_and_local_files_honor_exclusions(self) -> None:
         root = self.paths.private_root.parent / "local-files"
         root.mkdir(parents=True)
