@@ -6916,6 +6916,11 @@ export interface components {
         KnowledgeSearchResponse: {
             /** Query */
             query: string;
+            /**
+             * Match Mode
+             * @enum {string}
+             */
+            match_mode: "phrase" | "any";
             /** Items */
             items: components["schemas"]["KnowledgeSearchResultResponse"][];
             /** System Work Records */
@@ -10537,6 +10542,7 @@ export interface operations {
             query: {
                 q: string;
                 limit?: number;
+                match?: "phrase" | "any";
             };
             header?: never;
             path?: never;

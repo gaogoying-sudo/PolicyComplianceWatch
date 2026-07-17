@@ -18,6 +18,7 @@ import { useResource } from "../../hooks/useResource";
 
 const EMPTY_SEARCH: KnowledgeSearchResponse = {
   query: "",
+  match_mode: "phrase",
   items: [],
   system_work_records: [],
   total: 0,
@@ -87,24 +88,35 @@ function readableExcerpt(value: string) {
 }
 
 const experienceEntries = [
-  { title: "设计 Checklist", description: "查认证要求、设计检查项和已评估做法", query: "Checklist", icon: ListChecks },
-  { title: "测试与整改", description: "查 EMC/安规测试条件、问题和整改经验", query: "EMC 测试", icon: TestTube2 },
-  { title: "报告与证书", description: "查报告审核、型号覆盖和证书交付经验", query: "报告 证书", icon: FileCheck2 },
-  { title: "审厂与一致性", description: "查审厂准备、量产一致性和关键件要求", query: "审厂 一致性", icon: Factory },
-];
+  { title: "设计 Checklist", description: "查认证要求、设计检查项和已评估做法", query: "Checklist", matchMode: "phrase", icon: ListChecks },
+  { title: "测试与整改", description: "查 EMC/安规测试条件、问题和整改经验", query: "EMC 测试", matchMode: "phrase", icon: TestTube2 },
+  { title: "报告与证书", description: "查报告审核、型号覆盖和证书交付经验", query: "报告 证书", matchMode: "any", icon: FileCheck2 },
+  { title: "审厂与一致性", description: "查审厂准备、量产一致性和关键件要求", query: "审厂 一致性", matchMode: "any", icon: Factory },
+] as const;
 
 type KnowledgeItem = KnowledgeSearchResponse["items"][number];
+type KnowledgeMatchMode = KnowledgeSearchResponse["match_mode"];
+
+function titleMatchesQuery(title: string, query: string, matchMode: KnowledgeMatchMode) {
+  const normalizedTitle = title.toLocaleLowerCase();
+  const terms = matchMode === "any"
+    ? query.split(/\s+/).filter((term) => term.length >= 2)
+    : [query];
+  return terms.some((term) => normalizedTitle.includes(term.toLocaleLowerCase()));
+}
 
 function KnowledgeResultCard({
   item,
   query,
+  matchMode,
   systemRecord = false,
 }: {
   item: KnowledgeItem;
   query: string;
+  matchMode: KnowledgeMatchMode;
   systemRecord?: boolean;
 }) {
-  const titleMatch = item.title.toLocaleLowerCase().includes(query.toLocaleLowerCase());
+  const titleMatch = titleMatchesQuery(item.title, query, matchMode);
   return (
     <article className="knowledge-result" key={item.result_id}>
       <div className="knowledge-result__meta">
@@ -139,6 +151,7 @@ function SearchStatus({ value }: { value: string }) {
 export function KnowledgeSearchPage() {
   const [params, setParams] = useSearchParams();
   const requestedQuery = (params.get("q") ?? "").trim().slice(0, 120);
+  const requestedMatchMode = params.get("match") === "any" ? "any" : "phrase";
   const query = requestedQuery || "Checklist";
   const [draft, setDraft] = useState(requestedQuery);
   useEffect(() => setDraft(requestedQuery), [requestedQuery]);
@@ -146,18 +159,22 @@ export function KnowledgeSearchPage() {
     const next = new URLSearchParams();
     next.set("q", query);
     next.set("limit", "20");
+    if (requestedMatchMode === "any") next.set("match", "any");
     return `?${next.toString()}`;
-  }, [query]);
+  }, [query, requestedMatchMode]);
   const resource = useResource(() => api.knowledgeSearch(search), [search]);
   const data = resource.data ?? EMPTY_SEARCH;
   const normalizedQuery = data.query.trim().toLocaleLowerCase();
   const isChecklistQuery = normalizedQuery === "checklist";
   const directItems = data.items.filter((item) =>
-    item.title.toLocaleLowerCase().includes(normalizedQuery),
+    titleMatchesQuery(item.title, normalizedQuery, data.match_mode),
   );
   const relatedItems = data.items.filter((item) =>
-    !item.title.toLocaleLowerCase().includes(normalizedQuery),
+    !titleMatchesQuery(item.title, normalizedQuery, data.match_mode),
   );
+  const relatedQueryLabel = data.match_mode === "any"
+    ? data.query.split(/\s+/).filter(Boolean).join("”或“")
+    : data.query;
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -167,9 +184,11 @@ export function KnowledgeSearchPage() {
     setParams(next);
   }
 
-  function useSuggestion(value: string) {
+  function useSuggestion(value: string, matchMode: "phrase" | "any" = "phrase") {
     setDraft(value);
-    setParams({ q: value });
+    const next = new URLSearchParams({ q: value });
+    if (matchMode === "any") next.set("match", "any");
+    setParams(next);
   }
 
   return (
@@ -206,7 +225,7 @@ export function KnowledgeSearchPage() {
       </form>
       <div className="knowledge-suggestions" aria-label="建议检索词">
         <span>建议：</span>
-        {["Checklist", "EMC 测试", "整改案例", "报告审核", "审厂准备"].map((item) => (
+        {["Checklist", "EMC 测试", "整改", "报告", "证书", "审厂"].map((item) => (
           <button type="button" onClick={() => useSuggestion(item)} key={item}>{item}</button>
         ))}
       </div>
@@ -217,8 +236,8 @@ export function KnowledgeSearchPage() {
           <h2>除了 Checklist，还可以找什么？</h2>
           <p>按工作场景继续查测试、整改、报告、证书和审厂经验；下面同时列出当前已经找到的 Checklist。</p>
           <div className="experience-entry-grid">
-            {experienceEntries.map(({ title, description, query: entryQuery, icon: Icon }) => (
-              <button type="button" key={title} onClick={() => useSuggestion(entryQuery)}>
+            {experienceEntries.map(({ title, description, query: entryQuery, matchMode, icon: Icon }) => (
+              <button type="button" key={title} onClick={() => useSuggestion(entryQuery, matchMode)}>
                 <Icon />
                 <span><strong>{title}</strong><small>{description}</small></span>
                 <ArrowUpRight />
@@ -274,7 +293,14 @@ export function KnowledgeSearchPage() {
                         </strong>
                       </div>
                     </header>
-                    {directItems.map((item) => <KnowledgeResultCard item={item} query={data.query} key={item.result_id} />)}
+                    {directItems.map((item) => (
+                      <KnowledgeResultCard
+                        item={item}
+                        query={data.query}
+                        matchMode={data.match_mode}
+                        key={item.result_id}
+                      />
+                    ))}
                   </section>
                 ) : null}
                 {relatedItems.length ? (
@@ -282,10 +308,17 @@ export function KnowledgeSearchPage() {
                     <summary>
                       {isChecklistQuery
                         ? `展开查看提到 Checklist 的相关经验（${relatedItems.length}）`
-                        : `查看正文中提到“${data.query}”的相关经验（${relatedItems.length}）`}
+                        : `查看正文中提到“${relatedQueryLabel}”的相关经验（${relatedItems.length}）`}
                     </summary>
                     <div>
-                      {relatedItems.map((item) => <KnowledgeResultCard item={item} query={data.query} key={item.result_id} />)}
+                      {relatedItems.map((item) => (
+                        <KnowledgeResultCard
+                          item={item}
+                          query={data.query}
+                          matchMode={data.match_mode}
+                          key={item.result_id}
+                        />
+                      ))}
                     </div>
                   </details>
                 ) : null}
@@ -305,6 +338,7 @@ export function KnowledgeSearchPage() {
                     <KnowledgeResultCard
                       item={item}
                       query={data.query}
+                      matchMode={data.match_mode}
                       systemRecord
                       key={item.result_id}
                     />

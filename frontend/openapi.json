@@ -2517,6 +2517,20 @@
               "default": 20,
               "title": "Limit"
             }
+          },
+          {
+            "name": "match",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "phrase",
+                "any"
+              ],
+              "type": "string",
+              "default": "phrase",
+              "title": "Match"
+            }
           }
         ],
         "responses": {
@@ -19535,6 +19549,14 @@
             "type": "string",
             "title": "Query"
           },
+          "match_mode": {
+            "type": "string",
+            "enum": [
+              "phrase",
+              "any"
+            ],
+            "title": "Match Mode"
+          },
           "items": {
             "items": {
               "$ref": "#/components/schemas/KnowledgeSearchResultResponse"
@@ -19590,6 +19612,7 @@
         "type": "object",
         "required": [
           "query",
+          "match_mode",
           "items",
           "system_work_records",
           "total",

@@ -801,7 +801,19 @@ def build_connectors(paths: RuntimePaths) -> list[ReadOnlyConnector]:
     ]
 
 
-def search_knowledge(paths: RuntimePaths, query: str, limit: int = 20) -> dict[str, Any]:
+def search_knowledge(
+    paths: RuntimePaths,
+    query: str,
+    limit: int = 20,
+    match_mode: str = "phrase",
+) -> dict[str, Any]:
+    search_terms = [query]
+    if match_mode == "any":
+        search_terms = list(
+            dict.fromkeys(term for term in query.split() if len(term) >= 2)
+        )[:5]
+        if not search_terms:
+            search_terms = [query]
     config = load_yaml(paths.connector_config)
     providers = [
         provider
@@ -809,16 +821,16 @@ def search_knowledge(paths: RuntimePaths, query: str, limit: int = 20) -> dict[s
         if _connector_enabled(config, provider.connector_id)
     ]
     provider_results: list[dict[str, Any]] = []
-    hits: list[KnowledgeSearchHit] = []
+    hits_by_term: list[list[KnowledgeSearchHit]] = [[] for _ in search_terms]
     for provider in providers:
         try:
             health = provider.health()
-            provider_hits = (
-                provider.search(query, min(limit * 2, 100))
-                if health.status in {"healthy", "degraded"}
-                else []
-            )
-            hits.extend(provider_hits)
+            provider_hits: list[KnowledgeSearchHit] = []
+            if health.status in {"healthy", "degraded"}:
+                for index, term in enumerate(search_terms):
+                    term_hits = provider.search(term, min(limit * 2, 100))
+                    provider_hits.extend(term_hits)
+                    hits_by_term[index].extend(term_hits)
             provider_results.append(
                 {
                     "provider_id": provider.connector_id,
@@ -841,6 +853,12 @@ def search_knowledge(paths: RuntimePaths, query: str, limit: int = 20) -> dict[s
                 }
             )
 
+    hits = [
+        bucket[index]
+        for index in range(max((len(bucket) for bucket in hits_by_term), default=0))
+        for bucket in hits_by_term
+        if index < len(bucket)
+    ]
     business_items = _deduplicate_knowledge_hits(
         (hit for hit in hits if not _is_system_work_record(hit)),
         limit,
@@ -875,6 +893,7 @@ def search_knowledge(paths: RuntimePaths, query: str, limit: int = 20) -> dict[s
     )
     return {
         "query": query,
+        "match_mode": match_mode,
         "items": [hit.as_dict() for hit in business_items],
         "system_work_records": [hit.as_dict() for hit in system_work_records],
         "total": len(business_items),

@@ -1148,11 +1148,18 @@ class ComplianceWatchService:
             "generated_at": now_iso(),
         }
 
-    def search_knowledge(self, query: str, limit: int = 20) -> dict[str, Any]:
+    def search_knowledge(
+        self,
+        query: str,
+        limit: int = 20,
+        match_mode: str = "phrase",
+    ) -> dict[str, Any]:
         cleaned = safe_excerpt(query, 120).strip()
         if len(cleaned) < 2:
             raise ValueError("检索词至少需要 2 个字符")
-        return search_knowledge_federation(self.paths, cleaned, limit)
+        if match_mode not in {"phrase", "any"}:
+            raise ValueError("检索匹配方式无效")
+        return search_knowledge_federation(self.paths, cleaned, limit, match_mode)
 
     def _structured_source_readiness(self) -> dict[str, int]:
         summary = self.database.one(

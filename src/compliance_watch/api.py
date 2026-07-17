@@ -339,6 +339,7 @@ class KnowledgeSearchResponse(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     query: str
+    match_mode: Literal["phrase", "any"]
     items: list[KnowledgeSearchResultResponse]
     system_work_records: list[KnowledgeSearchResultResponse]
     total: int
@@ -5352,11 +5353,12 @@ def create_app(paths: Optional[RuntimePaths] = None, include_frontend: bool = Tr
     def knowledge_search(
         q: str = Query(min_length=2, max_length=120),
         limit: int = Query(default=20, ge=1, le=50),
+        match_mode: Literal["phrase", "any"] = Query(default="phrase", alias="match"),
     ):
         cleaned = safe_excerpt(q, 120).strip()
         if len(cleaned) < 2:
             raise HTTPException(status_code=422, detail="检索词至少需要 2 个字符")
-        return service.search_knowledge(cleaned, limit)
+        return service.search_knowledge(cleaned, limit, match_mode)
 
     @app.get("/api/v1/source-candidates", tags=["sources"])
     def source_candidates(

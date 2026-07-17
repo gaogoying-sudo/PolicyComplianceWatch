@@ -4373,6 +4373,36 @@ class ComplianceWatchTests(unittest.TestCase):
                     "公开过程与证据轨迹",
                     "系统整理了 EMC 测试资料。",
                 ),
+                (
+                    "factory-audit-doc",
+                    "供应商审厂计划",
+                    "document",
+                    "https://example.feishu.cn/wiki/factory-audit",
+                    "2026-07-16T09:00:00+08:00",
+                    "factory-audit-chunk",
+                    "计划",
+                    "审厂前核对关键件和现场资料。",
+                ),
+                (
+                    "consistency-doc",
+                    "量产一致性复核",
+                    "document",
+                    "https://example.feishu.cn/wiki/consistency",
+                    "2026-07-16T08:00:00+08:00",
+                    "consistency-chunk",
+                    "复核",
+                    "量产一致性需要回到当前受控基线确认。",
+                ),
+                (
+                    "factory-audit-second-doc",
+                    "第二供应商审厂记录",
+                    "document",
+                    "https://example.feishu.cn/wiki/factory-audit-second",
+                    "2026-07-16T08:30:00+08:00",
+                    "factory-audit-second-chunk",
+                    "记录",
+                    "审厂记录仍需回到原文核对。",
+                ),
             )
             for doc_token, title, doc_type, source_url, updated_at, chunk_id, heading, content in rows:
                 connection.execute(
@@ -4394,6 +4424,24 @@ class ComplianceWatchTests(unittest.TestCase):
         providers = {item["provider_id"]: item for item in result["providers"]}
         self.assertEqual(providers["work_management"]["result_count"], 1)
         self.assertEqual(providers["work_management"]["system_work_record_count"], 1)
+
+        phrase_result = ComplianceWatchService(self.paths).search_knowledge(
+            "审厂 一致性", limit=10
+        )
+        self.assertEqual(phrase_result["match_mode"], "phrase")
+        self.assertEqual(phrase_result["total"], 0)
+        any_result = ComplianceWatchService(self.paths).search_knowledge(
+            "审厂 一致性", limit=2, match_mode="any"
+        )
+        self.assertEqual(any_result["match_mode"], "any")
+        self.assertEqual(
+            {item["title"] for item in any_result["items"]},
+            {"供应商审厂计划", "量产一致性复核"},
+        )
+        with self.assertRaisesRegex(ValueError, "检索匹配方式无效"):
+            ComplianceWatchService(self.paths).search_knowledge(
+                "审厂 一致性", limit=10, match_mode="fuzzy"
+            )
 
     def test_connector_config_is_fail_closed_and_local_files_honor_exclusions(self) -> None:
         root = self.paths.private_root.parent / "local-files"

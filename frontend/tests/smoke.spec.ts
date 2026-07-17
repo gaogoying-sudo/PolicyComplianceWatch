@@ -730,6 +730,37 @@ test("experience search keeps system work records out of business results", asyn
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
 });
 
+test("experience category entries search either business topic without becoming fuzzy", async ({ page }) => {
+  await openProductRoute(page, "/compliance-watch/knowledge");
+  const reportResponse = page.waitForResponse((response) => {
+    const url = new URL(response.url());
+    return url.pathname === "/api/v1/knowledge/search"
+      && url.searchParams.get("q") === "报告 证书"
+      && url.searchParams.get("match") === "any";
+  });
+  await page.getByRole("button", { name: /报告与证书/ }).click();
+  const reportPayload = (await (await reportResponse).json()) as { total: number; match_mode: string };
+  expect(reportPayload.match_mode).toBe("any");
+  expect(reportPayload.total).toBeGreaterThan(0);
+  await expect(page.getByText(`找到 ${reportPayload.total} 份可继续核对的业务资料`, { exact: true })).toBeVisible();
+  expect(await page.getByText("标题直接匹配", { exact: true }).count()).toBeGreaterThan(0);
+
+  const factoryResponse = page.waitForResponse((response) => {
+    const url = new URL(response.url());
+    return url.pathname === "/api/v1/knowledge/search"
+      && url.searchParams.get("q") === "审厂 一致性"
+      && url.searchParams.get("match") === "any";
+  });
+  await openProductRoute(page, "/compliance-watch/knowledge?q=%E5%AE%A1%E5%8E%82%20%E4%B8%80%E8%87%B4%E6%80%A7&match=any");
+  const factoryPayload = (await (await factoryResponse).json()) as { total: number; match_mode: string };
+  expect(factoryPayload.match_mode).toBe("any");
+  expect(factoryPayload.total).toBeGreaterThan(0);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.getByText(`找到 ${factoryPayload.total} 份可继续核对的业务资料`, { exact: true })).toBeVisible();
+  expect(await page.getByText("标题直接匹配", { exact: true }).count()).toBeGreaterThan(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+});
+
 test("Checklist and experience entry shows real Checklist assets without a search step", async ({ page }) => {
   const searchResponse = page.waitForResponse((response) =>
     response.url().includes("/api/v1/knowledge/search?q=Checklist"),
