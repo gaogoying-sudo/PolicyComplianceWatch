@@ -21,7 +21,6 @@ import {
   type CertificationProjectDetailResponse,
   type CertificationProjectTestPlanCreateBody,
   type CertificationProjectTestPlanUpdateBody,
-  type CertificationProjectTestRunCreateBody,
   type CertificationProjectTestRunUpdateBody,
 } from "../../api/client";
 import { EmptyState } from "../../components/ui";

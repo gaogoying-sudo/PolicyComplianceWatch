@@ -15,7 +15,6 @@ import {
 import { ErrorState, LocalActorHelp } from "../../components/ui";
 
 type Baseline = CertificationProjectDetailResponse["configuration_baselines"][number];
-type Signoff = CertificationProjectDetailResponse["technical_signoffs"][number];
 type Support = Baseline["signoff_supports"][number];
 type SupportDisposition = CertificationProjectConfigurationBaselineSignoffSupportBody["support_disposition"];
 

@@ -73,7 +73,7 @@ def _load(paths: RuntimePaths) -> dict[str, Any]:
     try:
         descriptor = os.open(path, flags)
     except FileNotFoundError as error:
-        raise FileNotFoundError("认证候选盘点尚未生成，请先运行唯一刷新入口")
+        raise FileNotFoundError("认证候选盘点尚未生成，请先运行唯一刷新入口") from error
     except OSError as error:
         raise PermissionError("认证候选盘点不能通过符号链接或特殊文件读取") from error
     try:

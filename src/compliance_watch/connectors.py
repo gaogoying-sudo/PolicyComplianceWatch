@@ -253,7 +253,7 @@ def _visible_search_text(value: Any) -> str:
             continue
         if private_range or not stripped or stripped == "---":
             continue
-        if stripped.startswith("<!--") or stripped.startswith("> [!info]"):
+        if stripped.startswith(("<!--", "> [!info]")):
             continue
         if stripped.startswith("> [打开飞书原文]"):
             continue

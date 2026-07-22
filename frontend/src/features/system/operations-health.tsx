@@ -74,7 +74,6 @@ export function OperationsHealthPage() {
     (connector) => connector.status === "healthy" && connector.coverage_status === "available",
   ).length;
   const successfulRuns = runs.filter((run) => run.status === "success").length;
-  const connectorCoverage = percent(healthyConnectors, connectors.length);
   const runSuccessRate = percent(successfulRuns, runs.length);
   const protectedCoverage = percent(
     backupSummary?.protected_count ?? 0,

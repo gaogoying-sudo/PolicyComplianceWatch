@@ -1,7 +1,6 @@
 import {
   CheckCircle2,
   CircleHelp,
-  CircleSlash2,
   Database,
   Files,
   History,
