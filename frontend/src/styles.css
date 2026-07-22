@@ -954,6 +954,9 @@ td strong { display: block; color: #15263c; font-size: 12px; }
 .regulation-table tbody tr:hover td { background: #f8fbfd; }
 .regulation-table-wrap--compact td { padding-top: 8px; padding-bottom: 8px; }
 .regulation-table__company-row td { background: #fffcf5; }
+.regulation-table__bilingual-row td { background: #f8fcfa; }
+.regulation-name span { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.regulation-compare-entry { box-shadow: 0 0 0 1px #9bc7e8; }
 .regulation-name { display: grid; min-width: 0; gap: 3px; }
 .regulation-name > span { display: flex; align-items: center; gap: 6px; color: #28577e; font-size: 9px; font-weight: 850; }
 .regulation-name em { padding: 2px 5px; border: 1px solid #d5e0e8; border-radius: 999px; color: var(--ink-faint); font-size: 7px; font-style: normal; font-weight: 700; }
@@ -3636,6 +3639,11 @@ td strong { display: block; color: #15263c; font-size: 12px; }
 }
 
 /* Clause-level bilingual comparison */
+.clause-texts-sources { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; padding: 10px 13px; border: 1px solid var(--line); border-radius: 5px; background: #f6f9fc; }
+.clause-texts-sources > span { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-soft); font-size: 9px; font-weight: 800; }
+.clause-texts-sources > div { display: flex; flex-wrap: wrap; gap: 10px; }
+.clause-texts-sources a { display: inline-flex; align-items: center; gap: 4px; color: var(--blue-700); font-size: 9px; text-decoration: none; }
+.clause-texts-sources a:hover { text-decoration: underline; }
 .clause-texts-summary { display: flex; flex-wrap: wrap; gap: 1px; margin-bottom: 10px; overflow: hidden; border: 1px solid var(--line); border-radius: 5px; background: var(--line); }
 .clause-texts-summary span { display: flex; flex: 1 1 140px; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 13px; background: white; color: var(--ink-soft); font-size: 9px; }
 .clause-texts-summary strong { color: #153858; font-size: 15px; }

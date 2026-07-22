@@ -150,7 +150,7 @@ class ComplianceWatchTests(unittest.TestCase):
     def test_private_database_migrates_owner_only(self) -> None:
         database = Database(self.paths)
         database.initialize()
-        self.assertEqual(database.scalar("SELECT MAX(version) FROM schema_migrations"), 48)
+        self.assertEqual(database.scalar("SELECT MAX(version) FROM schema_migrations"), 49)
         indexes = {
             row["name"] for row in database.query("PRAGMA index_list('fetch_runs')")
         }
@@ -363,14 +363,14 @@ class ComplianceWatchTests(unittest.TestCase):
         }
         self.assertIn("idx_notification_outbox_notification", outbox_indexes)
         self.assertIn("idx_notification_outbox_status", outbox_indexes)
-        self.assertEqual(database.scalar("SELECT COUNT(*) FROM normative_documents"), 9)
-        self.assertEqual(database.scalar("SELECT COUNT(*) FROM normative_document_versions"), 15)
-        self.assertEqual(database.scalar("SELECT COUNT(*) FROM normative_clauses"), 9)
+        self.assertEqual(database.scalar("SELECT COUNT(*) FROM normative_documents"), 10)
+        self.assertEqual(database.scalar("SELECT COUNT(*) FROM normative_document_versions"), 17)
+        self.assertEqual(database.scalar("SELECT COUNT(*) FROM normative_clauses"), 21)
         self.assertEqual(database.scalar("SELECT COUNT(*) FROM clause_interpretations"), 5)
-        self.assertEqual(database.scalar("SELECT COUNT(*) FROM normative_evidence_refs"), 16)
-        self.assertEqual(database.scalar("SELECT COUNT(*) FROM normative_document_aliases"), 60)
+        self.assertEqual(database.scalar("SELECT COUNT(*) FROM normative_evidence_refs"), 18)
+        self.assertEqual(database.scalar("SELECT COUNT(*) FROM normative_document_aliases"), 69)
         self.assertEqual(
-            database.scalar("SELECT COUNT(*) FROM normative_clause_texts"), 9
+            database.scalar("SELECT COUNT(*) FROM normative_clause_texts"), 21
         )
         self.assertEqual(
             database.scalar(
@@ -380,7 +380,17 @@ class ComplianceWatchTests(unittest.TestCase):
                 WHERE translation_status='machine_reference'
                 """
             ),
-            9,
+            18,
+        )
+        self.assertEqual(
+            database.scalar(
+                """
+                SELECT COUNT(*)
+                FROM normative_clause_texts
+                WHERE translation_status='official_chinese'
+                """
+            ),
+            3,
         )
         self.assertEqual(
             database.scalar(
@@ -391,7 +401,7 @@ class ComplianceWatchTests(unittest.TestCase):
                   ON version.version_id = document.current_version_id
                 """
             ),
-            9,
+            10,
         )
         self.assertEqual(
             database.scalar(
@@ -4114,10 +4124,10 @@ class ComplianceWatchTests(unittest.TestCase):
         self.assertEqual(coverage["summary"]["manual_query_source_count"], 2)
         self.assertEqual(coverage["summary"]["automatic_monitoring_source_count"], 0)
         self.assertEqual(coverage["summary"]["automatic_unconfigured_source_count"], 66)
-        self.assertEqual(coverage["catalog_reuse"]["source_count"], 17)
+        self.assertEqual(coverage["catalog_reuse"]["source_count"], 19)
         self.assertEqual(coverage["catalog_reuse"]["covered_source_count"], 9)
-        self.assertEqual(coverage["catalog_reuse"]["uncovered_source_count"], 8)
-        self.assertEqual(coverage["catalog_reuse"]["uncovered_document_count"], 5)
+        self.assertEqual(coverage["catalog_reuse"]["uncovered_source_count"], 10)
+        self.assertEqual(coverage["catalog_reuse"]["uncovered_document_count"], 6)
         gap_urls = {item["url"] for item in coverage["catalog_reuse"]["items"]}
         self.assertIn(
             "https://std.samr.gov.cn/gb/search/gbDetailed?id=1E5A13A77FB1BC8DE06397BE0A0A87E8",
@@ -4730,10 +4740,10 @@ class ComplianceWatchTests(unittest.TestCase):
     def test_normative_monitoring_bootstrap_is_complete_bounded_and_idempotent(self) -> None:
         orchestrator = Orchestrator(self.paths)
         coverage = orchestrator.service.normative_monitoring_coverage()
-        self.assertEqual(coverage["summary"]["operational_source_count"], 76)
+        self.assertEqual(coverage["summary"]["operational_source_count"], 78)
         self.assertEqual(
             coverage["summary"]["operational_automatic_eligible_source_count"],
-            74,
+            76,
         )
         self.assertEqual(
             coverage["summary"]["operational_manual_query_source_count"], 2
@@ -4751,9 +4761,9 @@ class ComplianceWatchTests(unittest.TestCase):
                 dry_run=True,
             )
         self.assertEqual(preflight["status"], "success")
-        self.assertEqual(preflight["targets_planned"], 74)
+        self.assertEqual(preflight["targets_planned"], 76)
         self.assertEqual(preflight["manual_query_sources"], 2)
-        self.assertEqual(preflight["catalog_reuse_sources"], 8)
+        self.assertEqual(preflight["catalog_reuse_sources"], 10)
         self.assertEqual(
             orchestrator.database.scalar("SELECT COUNT(*) FROM monitor_targets"), 0
         )
@@ -4775,13 +4785,13 @@ class ComplianceWatchTests(unittest.TestCase):
                 dry_run=False,
             )
         self.assertEqual(first["status"], "success")
-        self.assertEqual(first["targets_created"], 74)
+        self.assertEqual(first["targets_created"], 76)
         self.assertEqual(first["targets_existing"], 0)
-        self.assertEqual(first["fetch_success"], 74)
+        self.assertEqual(first["fetch_success"], 76)
         self.assertEqual(first["fetch_failed"], 0)
-        self.assertEqual(first["coverage_after"]["automatic_monitoring_source_count"], 74)
+        self.assertEqual(first["coverage_after"]["automatic_monitoring_source_count"], 76)
         self.assertEqual(first["coverage_after"]["automatic_unconfigured_source_count"], 0)
-        self.assertEqual(fetch.call_count, 74)
+        self.assertEqual(fetch.call_count, 76)
 
         for target in orchestrator.database.query(
             "SELECT target_id FROM monitor_targets ORDER BY target_id"
@@ -4813,19 +4823,19 @@ class ComplianceWatchTests(unittest.TestCase):
             )
         self.assertEqual(repeated["status"], "success")
         self.assertEqual(repeated["targets_created"], 0)
-        self.assertEqual(repeated["targets_existing"], 74)
-        self.assertEqual(repeated["targets_baseline_reused"], 74)
+        self.assertEqual(repeated["targets_existing"], 76)
+        self.assertEqual(repeated["targets_baseline_reused"], 76)
         self.assertEqual(repeated["targets_checked"], 0)
         repeated_fetch.assert_not_called()
         self.assertEqual(
             orchestrator.database.scalar("SELECT COUNT(*) FROM monitor_targets"),
-            74,
+            76,
         )
         self.assertEqual(
             orchestrator.database.scalar(
                 "SELECT COUNT(*) FROM audit_log WHERE event_type='normative_source_enable'"
             ),
-            74,
+            76,
         )
 
     def test_normative_state_mutations_use_locked_orchestrator_receipts(self) -> None:
@@ -4937,6 +4947,7 @@ class ComplianceWatchTests(unittest.TestCase):
 
         exact_alias_expectations = {
             "EMC": "2014/30/EU",
+            "RED": "2014/53/EU",
             "201430EU": "2014/30/EU",
             "3C": "CNCA-C07-01:2024",
             "中国强制性产品认证": "CNCA-C07-01:2024",
@@ -4959,7 +4970,7 @@ class ComplianceWatchTests(unittest.TestCase):
             self.assertGreaterEqual(len(result["items"][0]["matched_aliases"]), 2)
             NormativeDocumentListResponse.model_validate(result)
         eu_results = service.list_normative_documents(query="欧盟")
-        self.assertEqual(eu_results["total"], 3)
+        self.assertEqual(eu_results["total"], 4)
         self.assertTrue(
             all(item["matched_aliases"] == ["欧盟"] for item in eu_results["items"])
         )
@@ -4975,10 +4986,10 @@ class ComplianceWatchTests(unittest.TestCase):
             4,
         )
         catalog = service.list_normative_documents(as_of_date=date(2026, 7, 17))
-        self.assertEqual(catalog["catalog_summary"]["document_count"], 9)
-        self.assertEqual(catalog["catalog_summary"]["version_count"], 15)
-        self.assertEqual(catalog["catalog_summary"]["clause_count"], 9)
-        self.assertEqual(catalog["catalog_summary"]["evidence_count"], 16)
+        self.assertEqual(catalog["catalog_summary"]["document_count"], 10)
+        self.assertEqual(catalog["catalog_summary"]["version_count"], 17)
+        self.assertEqual(catalog["catalog_summary"]["clause_count"], 21)
+        self.assertEqual(catalog["catalog_summary"]["evidence_count"], 18)
         self.assertEqual(catalog["resolved_as_of_date"], "2026-07-17")
         upcoming_only = service.list_normative_documents(
             has_upcoming=True, as_of_date=date(2026, 7, 17)
@@ -5135,14 +5146,14 @@ class ComplianceWatchTests(unittest.TestCase):
         )
         self.assertEqual(gb_before["current_version_id"], "cwstdv_cn_gb4706_2005")
         self.assertEqual(gb_before["upcoming_version_count"], 1)
-        self.assertEqual(gb_before["clause_count"], 1)
+        self.assertEqual(gb_before["clause_count"], 4)
         self.assertEqual(gb_before["interpretation_count"], 0)
         self.assertEqual(gb_before["current_version"]["temporal_status"], "current")
         self.assertEqual(
             [version["temporal_status"] for version in gb_before_detail["versions"]],
             ["current", "upcoming"],
         )
-        self.assertEqual(len(gb_before_detail["clauses"]), 1)
+        self.assertEqual(len(gb_before_detail["clauses"]), 4)
 
         after_changeover = date(2026, 8, 1)
         gb_after = service.list_normative_documents(
@@ -5774,10 +5785,37 @@ class ComplianceWatchTests(unittest.TestCase):
         self.assertEqual(lvd["selected_version"]["version_id"], "cwstdv_eu_lvd_2026_05_30")
 
         emc = service.normative_clause_bilingual_texts("cwstd_eu_emc_2014_30")
-        self.assertEqual(emc["bilingual_clause_count"], 0)
-        self.assertEqual(emc["items"], [])
+        self.assertEqual(emc["clause_count"], 5)
+        self.assertEqual(emc["bilingual_clause_count"], 5)
+        self.assertEqual(emc["display_mode"], "bilingual")
+        self.assertEqual(
+            [item["clause_ref"] for item in emc["items"]],
+            ["Article 1", "Article 2(1)", "Article 6", "Article 7(1)", "Article 13"],
+        )
         emc_listing = service.list_normative_documents(query="EMC")
-        self.assertEqual(emc_listing["items"][0]["bilingual_clause_count"], 0)
+        self.assertEqual(emc_listing["items"][0]["bilingual_clause_count"], 5)
+
+        red = service.normative_clause_bilingual_texts("cwstd_eu_red_2014_53")
+        self.assertEqual(red["bilingual_clause_count"], 4)
+        self.assertEqual(
+            [item["clause_ref"] for item in red["items"]],
+            ["Article 1(1)", "Article 3(1)(a)", "Article 3(2)", "Article 16"],
+        )
+        red_listing = service.list_normative_documents(query="RED")
+        self.assertEqual(red_listing["items"][0]["identifier"], "2014/53/EU")
+        self.assertEqual(red_listing["items"][0]["bilingual_clause_count"], 4)
+
+        gb4706 = service.normative_clause_bilingual_texts("cwstd_cn_gb_4706_1")
+        self.assertEqual(gb4706["bilingual_clause_count"], 3)
+        self.assertEqual(gb4706["display_mode"], "chinese_only")
+        self.assertEqual(
+            gb4706["translation_status_counts"]["official_chinese"],
+            3,
+        )
+        self.assertEqual(
+            gb4706["translation_status_counts"]["machine_reference"],
+            0,
+        )
 
         with self.assertRaises(KeyError):
             service.normative_clause_bilingual_texts("cwstd_does_not_exist")
@@ -6330,7 +6368,7 @@ class ComplianceWatchTests(unittest.TestCase):
             "normative_company_asset_file_invalid",
         )
 
-    def test_normative_existing_v41_database_upgrades_through_v48(self) -> None:
+    def test_normative_existing_v41_database_upgrades_through_v49(self) -> None:
         database = self._initialize_database_through(41)
         self.assertEqual(
             database.scalar("SELECT MAX(version) FROM schema_migrations"),
@@ -6357,7 +6395,7 @@ class ComplianceWatchTests(unittest.TestCase):
             [row["version"] for row in database.query(
                 "SELECT version FROM schema_migrations ORDER BY version"
             )],
-            list(range(1, 49)),
+            list(range(1, 50)),
         )
         self.assertEqual(
             {
@@ -6516,7 +6554,7 @@ class ComplianceWatchTests(unittest.TestCase):
 
         self.assertEqual(
             database.scalar("SELECT MAX(version) FROM schema_migrations"),
-            48,
+            49,
         )
         self.assertEqual(
             database.scalar(
@@ -6547,7 +6585,7 @@ class ComplianceWatchTests(unittest.TestCase):
         )
         self.assertEqual(database.query("PRAGMA foreign_key_check"), [])
 
-    def test_normative_v48_initialize_is_idempotent(self) -> None:
+    def test_normative_v49_initialize_is_idempotent(self) -> None:
         database = Database(self.paths)
         database.initialize()
         normative_tables = (
@@ -6589,7 +6627,7 @@ class ComplianceWatchTests(unittest.TestCase):
         self.assertEqual(after, before)
         self.assertEqual(
             database.scalar("SELECT MAX(version) FROM schema_migrations"),
-            48,
+            49,
         )
         self.assertEqual(database.query("PRAGMA foreign_key_check"), [])
 
@@ -6598,7 +6636,7 @@ class ComplianceWatchTests(unittest.TestCase):
         database.initialize()
         with database.transaction() as connection:
             connection.execute(
-                "DELETE FROM schema_migrations WHERE version IN (43,44,45,46,47,48)"
+                "DELETE FROM schema_migrations WHERE version IN (43,44,45,46,47,48,49)"
             )
             connection.execute("DROP TABLE normative_original_assets")
             connection.execute("DROP TABLE normative_manual_query_review_receipts")

@@ -914,6 +914,17 @@ export function StandardClauseTextsPage() {
         }
       />
       <BoundaryNotice compact />
+      <div className="clause-texts-sources" role="region" aria-label="官方来源链接">
+        <span><FileCheck2 size={15} />官方来源</span>
+        <div>
+          {document.official_url && document.official_url !== selectedVersion.source_url ? (
+            <a href={document.official_url} target="_blank" rel="noreferrer">法规目录入口 <ArrowUpRight size={13} /></a>
+          ) : null}
+          <a href={selectedVersion.source_url} target="_blank" rel="noreferrer">
+            {selectedVersion.version_label} · EUR-Lex / 官方文本 <ArrowUpRight size={13} />
+          </a>
+        </div>
+      </div>
       <div className="clause-texts-summary" aria-label="对照文本摘要">
         <span><Languages size={16} />已登记对照条款<strong>{data.bilingual_clause_count}</strong>/{data.clause_count}</span>
         <span>官方中文<strong>{data.translation_status_counts.official_chinese}</strong></span>

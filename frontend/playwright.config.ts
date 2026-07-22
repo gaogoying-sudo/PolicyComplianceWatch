@@ -10,6 +10,25 @@ const browserChannel = browserExecutable || runtimeEnv.CW_TEST_BROWSER_CHANNEL =
   ? undefined
   : runtimeEnv.CW_TEST_BROWSER_CHANNEL ?? "chrome";
 
+const reuseExistingServer = !runtimeEnv.CI;
+const webServers = [
+  {
+    command:
+      `python3 ../scripts/run_certification_refresh.py compliance-watch serve --host 127.0.0.1 --port ${apiPort}`,
+    url: `http://127.0.0.1:${apiPort}/api/v1/system/health`,
+    reuseExistingServer,
+    timeout: 60_000,
+  },
+];
+if (webPort !== apiPort) {
+  webServers.push({
+    command: `npm run dev -- --port ${webPort}`,
+    url: `http://127.0.0.1:${webPort}/compliance-watch/overview`,
+    reuseExistingServer,
+    timeout: 60_000,
+  });
+}
+
 export default defineConfig({
   testDir: "./tests",
   timeout: 30_000,
@@ -30,19 +49,5 @@ export default defineConfig({
       },
     },
   ],
-  webServer: [
-    {
-      command:
-        `python3 ../scripts/run_certification_refresh.py compliance-watch serve --host 127.0.0.1 --port ${apiPort}`,
-      url: `http://127.0.0.1:${apiPort}/api/v1/system/health`,
-      reuseExistingServer: false,
-      timeout: 60_000,
-    },
-    {
-      command: `npm run dev -- --port ${webPort}`,
-      url: `http://127.0.0.1:${webPort}/compliance-watch/overview`,
-      reuseExistingServer: false,
-      timeout: 60_000,
-    },
-  ],
+  webServer: webServers,
 });

@@ -436,9 +436,10 @@ function RowActions({ row, asOf, onOpen, onWorkflow, onFavorite, favorite }: { r
   const clauseTextsHref = row.kind === "catalog" && row.document.bilingual_clause_count > 0
     ? `/compliance-watch/standards/${encodeURIComponent(row.document.document_id)}/clause-texts${asOf ? `?as_of=${encodeURIComponent(asOf)}` : ""}`
     : null;
+  const hasBilingual = row.kind === "catalog" && row.document.bilingual_clause_count > 0;
   return (
     <div className="regulation-row-actions">
-      {clauseTextsHref ? <Link className="button button--secondary" to={clauseTextsHref}><Languages size={14} />查看原文对照</Link> : null}
+      {clauseTextsHref ? <Link className={`button ${hasBilingual ? "button--primary regulation-compare-entry" : "button--secondary"}`} to={clauseTextsHref}><Languages size={14} />查看原文对照</Link> : null}
       <button className="button button--secondary" type="button" onClick={onOpen}>查看详情</button>
       <details>
         <summary aria-label="更多操作"><MoreHorizontal size={17} /></summary>
@@ -497,9 +498,10 @@ function RegulationResultTable({
             const document = row.document;
             const state = versionState(document);
             const applicability = applicabilityState(document.applicability_status);
+            const hasBilingualClauses = document.bilingual_clause_count > 0;
             return (
-              <tr key={row.id}>
-                <td><div className="regulation-name"><span>{document.identifier}<em>{documentTypeLabel(document.document_type)}</em></span><strong title={document.title}>{document.short_title || document.title}</strong><small title={document.title}>{document.title}</small></div></td>
+              <tr key={row.id} className={hasBilingualClauses ? "regulation-table__bilingual-row" : undefined}>
+                <td><div className="regulation-name"><span>{document.identifier}<em>{documentTypeLabel(document.document_type)}</em>{hasBilingualClauses ? <StatusPill tone="positive" title={`已登记 ${document.bilingual_clause_count} 条条款级对照`}>原文对照</StatusPill> : null}</span><strong title={document.title}>{document.short_title || document.title}</strong><small title={document.title}>{document.title}</small></div></td>
                 <td>{marketLabel(document.jurisdiction) || "待补充"}</td>
                 <td title="由已核验名称与别名归类，仅用于检索展示">{domainLabel(document)}</td>
                 <td><strong className="regulation-version">{document.current_version?.version_label ?? "待核验"}</strong></td>
