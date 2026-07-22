@@ -133,7 +133,7 @@ export function EmptyState({ title, body, action }: { title: string; body: strin
   return (
     <div className="state-panel">
       <Inbox size={22} />
-      <strong>{title}</strong>
+      <strong role="heading" aria-level={2}>{title}</strong>
       <span>{body}</span>
       {action}
     </div>

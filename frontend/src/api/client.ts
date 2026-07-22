@@ -68,6 +68,10 @@ export type ChecklistRetrospectiveListResponse =
   paths["/api/v1/checklist-templates/{template_id}/retrospective-suggestions"]["get"]["responses"]["200"]["content"]["application/json"];
 export type NormativeDocumentListResponse =
   paths["/api/v1/normative-documents"]["get"]["responses"]["200"]["content"]["application/json"];
+export type NormativeMonitoringCoverageResponse =
+  paths["/api/v1/normative-monitoring-coverage"]["get"]["responses"]["200"]["content"]["application/json"];
+export type NormativeCompanySourceInventoryResponse =
+  paths["/api/v1/normative-company-sources"]["get"]["responses"]["200"]["content"]["application/json"];
 export type NormativeDocumentDetailResponse =
   paths["/api/v1/normative-documents/{document_id}"]["get"]["responses"]["200"]["content"]["application/json"];
 export type NormativeClauseDetailResponse =
@@ -130,6 +134,7 @@ export type StructuredSourceRecordEvidenceChainResponse = components["schemas"][
 export type BackupRetentionPolicyBody = components["schemas"]["BackupRetentionPolicyUpsert"];
 export type WeeklyDigestPreviewBody = components["schemas"]["WeeklyDigestPreviewAction"];
 export type WeeklyMonitoringReviewBody = components["schemas"]["WeeklyMonitoringReviewAction"];
+export type NormativeManualQueryReviewBody = components["schemas"]["NormativeManualQueryReviewAction"];
 export type ChecklistTemplateDraftCreateBody = components["schemas"]["ChecklistTemplateDraftCreateAction"];
 export type ChecklistTemplateReviewBody = components["schemas"]["ChecklistTemplateReviewAction"];
 export type ChecklistTemplateRevisionDraftCreateBody = components["schemas"]["ChecklistTemplateRevisionDraftCreateAction"];
@@ -599,14 +604,30 @@ export const api = {
     }),
   standards: (search = "") =>
     request<NormativeDocumentListResponse>(`/api/v1/normative-documents${search}`),
-  standard: (id: string, versionId = "") =>
-    request<NormativeDocumentDetailResponse>(
-      `/api/v1/normative-documents/${encodeURIComponent(id)}${
-        versionId ? `?version_id=${encodeURIComponent(versionId)}` : ""
-      }`,
+  normativeCompanySources: () =>
+    request<NormativeCompanySourceInventoryResponse>("/api/v1/normative-company-sources"),
+  normativeMonitoringCoverage: () =>
+    request<NormativeMonitoringCoverageResponse>("/api/v1/normative-monitoring-coverage"),
+  recordNormativeManualQueryReview: (
+    sourceId: string,
+    body: NormativeManualQueryReviewBody,
+  ) => request<NormativeMonitoringCoverageResponse>(
+    `/api/v1/normative-monitoring-coverage/manual-queries/${encodeURIComponent(sourceId)}/receipts`,
+    { method: "POST", body: JSON.stringify(body) },
+  ),
+  standard: (id: string, versionId = "", asOf = "") => {
+    const params = new URLSearchParams();
+    if (versionId) params.set("version_id", versionId);
+    if (asOf) params.set("as_of", asOf);
+    const search = params.toString();
+    return request<NormativeDocumentDetailResponse>(
+      `/api/v1/normative-documents/${encodeURIComponent(id)}${search ? `?${search}` : ""}`,
+    );
+  },
+  clause: (id: string, asOf = "") =>
+    request<NormativeClauseDetailResponse>(
+      `/api/v1/normative-clauses/${encodeURIComponent(id)}${asOf ? `?as_of=${encodeURIComponent(asOf)}` : ""}`,
     ),
-  clause: (id: string) =>
-    request<NormativeClauseDetailResponse>(`/api/v1/normative-clauses/${encodeURIComponent(id)}`),
   structuredSources: (search = "") =>
     request<StructuredSourceListResponse>(`/api/v1/structured-sources${search}`),
   structuredSource: (id: string) =>

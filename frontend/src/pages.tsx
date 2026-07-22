@@ -11,6 +11,7 @@ import {
   FileCheck2,
   FileDiff,
   FileSearch,
+  FileText,
   Filter,
   FolderKanban,
   Globe2,
@@ -721,12 +722,13 @@ export function SourceDetailPage() {
           <Panel title={`监控目标（${targets.length}）`} subtitle="测试抓取会访问已审核官方域名，只更新本机快照和事件。">
             {targets.length ? <div className="target-list">{targets.map((target) => {
               const id = asText(target.target_id);
+              const lastGood = asRecord(target.last_good);
               return <article className="target-card" key={id}>
                 <div className="target-card__top"><div className="target-card__icon"><Radar /></div><div><strong>{asText(target.name)}</strong><span>{asText(target.canonical_url)}</span></div><StatusBadge value={target.status} /></div>
                 <p>{asText(target.monitoring_intent)}</p>
-                <div className="target-card__meta"><span>频率 {asText(target.frequency)}</span><span>策略 {asText(target.fetch_strategy)}</span><span>版本 v{asNumber(target.current_version)}</span></div>
+                <div className="target-card__meta"><span>频率 {asText(target.frequency)}</span><span>策略 {asText(target.fetch_strategy)}</span><span>版本 v{asNumber(target.current_version)}</span><span>最近成功快照 {formatDate(lastGood.fetched_at, "尚无")}</span></div>
                 <div className="target-card__tags"><StringList items={[...asStrings(target.topics), ...asStrings(target.standards)].slice(0, 8)} /></div>
-                <footer><div className="target-card__actions"><Link className="button button--ghost" to={`/compliance-watch/sources/${encodeURIComponent(sourceId)}/targets/${encodeURIComponent(id)}/edit`}><Pencil size={15} />编辑</Link><Link className="button button--ghost" to={`/compliance-watch/sources/${encodeURIComponent(sourceId)}/targets/${encodeURIComponent(id)}/versions`}><History size={15} />版本</Link><Link className="button button--secondary" to={`/compliance-watch/sources/${encodeURIComponent(sourceId)}/targets/${encodeURIComponent(id)}/test`}><TestTube2 size={15} />测试</Link></div><span>创建 {formatDate(target.created_at)}</span></footer>
+                <footer><div className="target-card__actions"><Link className="button button--ghost" to={`/compliance-watch/sources/${encodeURIComponent(sourceId)}/targets/${encodeURIComponent(id)}/edit`}><Pencil size={15} />编辑</Link><Link className="button button--ghost" to={`/compliance-watch/sources/${encodeURIComponent(sourceId)}/targets/${encodeURIComponent(id)}/versions`}><History size={15} />版本</Link><Link className="button button--secondary" to={`/compliance-watch/sources/${encodeURIComponent(sourceId)}/targets/${encodeURIComponent(id)}/test`}><TestTube2 size={15} />测试</Link>{lastGood.content_url ? <a className="button button--secondary" href={asText(lastGood.content_url)} target="_blank" rel="noreferrer"><FileText size={15} />内容快照</a> : null}</div><span>创建 {formatDate(target.created_at)}</span></footer>
               </article>;
             })}</div> : <EmptyState title="还没有监控目标" body="为这个已审核来源添加具体官方页面和监控意图；默认进入 active_test。" action={<RouteLink to={`/compliance-watch/sources/${encodeURIComponent(sourceId)}/targets/new`}>新建第一个目标</RouteLink>} />}
           </Panel>

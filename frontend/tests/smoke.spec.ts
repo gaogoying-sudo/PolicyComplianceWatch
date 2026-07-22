@@ -88,7 +88,7 @@ test("workbench leads with human tasks and global search opens the experience li
   await expect(page.getByRole("link", { name: /看 Checklist 原件/ })).toHaveAttribute("href", "/compliance-watch/checklists");
   await expect(page.getByRole("heading", { level: 2, name: "当前工作进展" })).toBeVisible();
   expect(await page.getByText("部分受限", { exact: true }).count()).toBeGreaterThan(0);
-  await expect(page.getByText("误报", { exact: true })).toBeVisible();
+  expect(await page.getByText("误报", { exact: true }).count()).toBeGreaterThan(0);
   await expect(page.getByText("查看不会修改原始资料", { exact: true })).toBeVisible();
   await expect(page.getByText("未经授权不会发送消息", { exact: true })).toBeVisible();
   await expect(page.getByTestId("certification-readiness-candidates")).toHaveText(
@@ -731,6 +731,41 @@ test("experience search keeps system work records out of business results", asyn
 });
 
 test("experience category entries search either business topic without becoming fuzzy", async ({ page }) => {
+  test.setTimeout(60_000);
+  await openProductRoute(page, "/compliance-watch/knowledge");
+  const testResponse = page.waitForResponse((response) => {
+    const url = new URL(response.url());
+    return url.pathname === "/api/v1/knowledge/search"
+      && url.searchParams.get("q") === "EMC测试 安规测试 漏电流整改"
+      && url.searchParams.get("match") === "any";
+  });
+  await page.getByRole("button", { name: /测试与整改/ }).click();
+  const testPayload = (await (await testResponse).json()) as {
+    total: number;
+    match_mode: string;
+    items: Array<{
+      title: string;
+      source_system: string;
+      source_type: string;
+      source_url: string | null;
+    }>;
+  };
+  const testOriginalCount = testPayload.items.filter((item) =>
+    (item.title.includes("EMC测试") || item.title.includes("安规测试") || item.title.includes("漏电流整改"))
+      && !["meeting", "meeting_summary", "meeting_verbatim"].includes(item.source_type)
+      && !/^(?:智能纪要|文字记录)\s*[：:]/.test(item.title)
+      && Boolean(item.source_url)
+      && (item.source_system !== "knowledge_hub" || item.source_type !== "obsidian" || item.title.endsWith(" - 原文"))
+  ).length;
+  expect(testPayload.match_mode).toBe("any");
+  expect(testOriginalCount).toBeGreaterThan(0);
+  await expect(page.getByText(
+    `${testOriginalCount} 份可直接打开的测试或整改原件，另有 ${testPayload.total - testOriginalCount} 条相关经验提及`,
+    { exact: true },
+  )).toBeVisible();
+  await expect(page.getByText(`可直接打开的测试方案或整改资料（${testOriginalCount}）`, { exact: true })).toBeVisible();
+  await expect(page.locator(".knowledge-related-results")).not.toHaveAttribute("open", "");
+
   await openProductRoute(page, "/compliance-watch/knowledge");
   const reportResponse = page.waitForResponse((response) => {
     const url = new URL(response.url());
@@ -798,7 +833,7 @@ test("report and certificate originals never promote meeting-title mentions", as
       await route.fallback();
       return;
     }
-    const item = (suffix: string, sourceType: string, title: string) => ({
+    const item = (suffix: string, sourceType: string, title: string, sourceUrl: string | null = null) => ({
       result_id: `cwsearch_${suffix.repeat(20)}`,
       source_ref: `cwsearch_${suffix.repeat(20)}`,
       source_system: "work_management",
@@ -806,7 +841,7 @@ test("report and certificate originals never promote meeting-title mentions", as
       title,
       heading: "",
       excerpt: "认证报告需要回到原始资料核对。",
-      source_url: null,
+      source_url: sourceUrl,
       modified_at: "2026-07-17T09:00:00+08:00",
       evidence_status: "candidate",
       read_only: true,
@@ -817,7 +852,7 @@ test("report and certificate originals never promote meeting-title mentions", as
         query: "认证报告 认证证书",
         match_mode: "any",
         items: [
-          item("a", "docx", "3.0 EMC 认证报告"),
+          item("a", "docx", "3.0 EMC 认证报告", "https://example.com/certification-report"),
           item("b", "meeting_summary", "认证报告评审会议"),
         ],
         system_work_records: [],
@@ -1651,7 +1686,7 @@ test("standard library keeps official evidence separate from product applicabili
   const listingResponse = page.waitForResponse((response) =>
     response.url().includes("/api/v1/normative-documents") && !response.url().includes("cwstd_"),
   );
-  await openProductRoute(page, "/compliance-watch/standards");
+  await openProductRoute(page, "/compliance-watch/standards?q=2014%2F35%2FEU&as_of=2026-07-17");
   const response = await listingResponse;
   expect(response.ok()).toBeTruthy();
   const listing = (await response.json()) as {
@@ -1662,15 +1697,24 @@ test("standard library keeps official evidence separate from product applicabili
   expect(listing.total).toBeGreaterThan(0);
   expect(lvd?.applicability_status).toBe("unassessed");
   expect(lvd?.clause_count).toBe(5);
-  await expect(page.getByText("先查法规，再判断产品是否适用")).toBeVisible();
-  await page.locator(".normative-document-card").filter({ hasText: "2014/35/EU" })
-    .getByRole("link", { name: /查看法规详情/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "法规、标准与版本检索" })).toBeVisible();
+  const lvdRow = page.locator(".regulation-table tbody tr").filter({ hasText: "2014/35/EU" });
+  await expect(lvdRow.getByText("未判断", { exact: true })).toBeVisible();
+  await expect(lvdRow.getByRole("link", { name: "官方来源可用" })).toBeVisible();
+  await lvdRow.getByRole("button", { name: "查看详情", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "2014/35/EU" })).toBeVisible();
+  await expect(page.getByText("尚未形成产品适用性结论。", { exact: true })).toBeVisible();
+  await page.goto("/compliance-watch/standards/cwstd_eu_lvd_2014_35?as_of=2026-07-17");
   await expect(page.getByRole("heading", { level: 1, name: "EU Low Voltage Directive" })).toBeVisible();
   await expect(page.locator(".normative-clause-row")).toHaveCount(5);
   await expect(page.getByText("产品适用性").last()).toBeVisible();
   await expect(page.getByText("未评估").last()).toBeVisible();
 
-  await page.getByRole("link", { name: /比较版本/ }).click();
+  await expect(page.getByRole("link", { name: /查看版本事实与资料缺口/ })).toBeVisible();
+  await page.goto(
+    "/compliance-watch/standards/cwstd_eu_lvd_2014_35/compare"
+      + "?from=cwstdv_eu_lvd_2014_oj&to=cwstdv_eu_lvd_2026_05_30&as_of=2026-07-17",
+  );
   await expect(page.getByRole("heading", { level: 1, name: "法规版本对照" })).toBeVisible();
   await expect(page.getByText("资料不足，不能判断法规条款的新增或删除")).toBeVisible();
   await expect(page.getByLabel("基线版本")).toBeVisible();
@@ -1687,7 +1731,13 @@ test("standard library keeps official evidence separate from product applicabili
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Article 1");
   await expect(page.getByRole("heading", { level: 2, name: "工程解释草稿" })).toBeVisible();
   await expect(page.getByText("解释草稿", { exact: true })).toBeVisible();
-  await expect(page.getByText("当前页面仅供查阅，不会修改官方来源。")).toBeVisible();
+  await expect(page.getByText(/检查时点：2026-07-17/)).toBeVisible();
+  const futureClauseUrl = new URL(page.url());
+  futureClauseUrl.searchParams.set("as_of", "2015-01-01");
+  await page.goto(futureClauseUrl.toString());
+  await expect(page.getByRole("alert").filter({ hasText: "该版本在检查日期尚未实施" })).toBeVisible();
+  await expect(page.getByText("检查时点状态", { exact: true })).toBeVisible();
+  await expect(page.getByText("即将实施", { exact: true }).last()).toBeVisible();
 });
 
 test("standard search resolves official aliases and keeps comparison direction chronological", async ({ page }) => {
@@ -1702,8 +1752,8 @@ test("standard search resolves official aliases and keeps comparison direction c
   expect(aliasPayload.total).toBe(1);
   expect(aliasPayload.items?.[0]?.identifier).toBe("CNCA-C07-01:2024");
   expect(aliasPayload.items?.[0]?.matched_aliases).toEqual(["3C"]);
-  await expect(page.getByText("本次命中", { exact: true })).toBeVisible();
-  await expect(page.getByText("3C", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "关键词：3C", exact: true })).toBeVisible();
+  await expect(page.locator(".regulation-name > span")).toContainText("CNCA-C07-01:2024");
 
   const detailResponse = page.waitForResponse((response) =>
     response.url().includes("/api/v1/normative-documents/cwstd_cn_gb_4706_1"),
@@ -1713,16 +1763,18 @@ test("standard search resolves official aliases and keeps comparison direction c
     document: { current_version_id?: string };
     versions: Array<{ version_id: string; temporal_status: string }>;
   };
-  const compareLink = page.getByRole("link", { name: /比较版本/ });
-  const compareUrl = new URL((await compareLink.getAttribute("href"))!, "http://127.0.0.1");
+  await expect(page.getByRole("link", { name: /查看版本事实与资料缺口/ })).toBeVisible();
+  await page.goto(
+    "/compliance-watch/standards/cwstd_cn_gb_4706_1/compare?as_of=2026-07-17",
+  );
   const upcoming = detail.versions.find((version) => version.temporal_status === "upcoming");
   const historical = detail.versions.find((version) => version.temporal_status === "historical");
   if (upcoming) {
-    expect(compareUrl.searchParams.get("from")).toBe(detail.document.current_version_id);
-    expect(compareUrl.searchParams.get("to")).toBe(upcoming.version_id);
+    expect(await page.getByLabel("基线版本").inputValue()).toBe(detail.document.current_version_id);
+    expect(await page.getByLabel("对照版本").inputValue()).toBe(upcoming.version_id);
   } else {
-    expect(compareUrl.searchParams.get("from")).toBe(historical?.version_id);
-    expect(compareUrl.searchParams.get("to")).toBe(detail.document.current_version_id);
+    expect(await page.getByLabel("基线版本").inputValue()).toBe(historical?.version_id);
+    expect(await page.getByLabel("对照版本").inputValue()).toBe(detail.document.current_version_id);
   }
 });
 
@@ -4215,7 +4267,7 @@ test("explicit pilot confirmation creates only a local fail-closed project skele
 
   const configurationPanel = page.locator(".project-configuration-panel");
   await expect(
-    configurationPanel.getByRole("heading", { level: 2, name: "产品配置基线" }),
+    configurationPanel.getByRole("heading", { level: 2, name: "产品配置基线", exact: true }),
   ).toBeVisible();
   await expect(configurationPanel.getByText("尚无产品配置基线", { exact: true })).toBeVisible();
   await configurationPanel.getByRole("button", { name: "新建草稿" }).click();

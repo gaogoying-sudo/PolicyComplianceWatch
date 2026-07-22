@@ -8,7 +8,7 @@
 
 当前人用入口：
 
-- **法规检索**：按国家、市场、认证项目或标准号查当前版本和官方来源；
+- **法规检查**：按国家、市场、认证项目、标准号和检查日期核对版本、官方来源与资料缺口；
 - **Checklist 原件**：直接浏览 DVT、DVT2、EVT-2 历史检查项并回到原文；
 - **经验检索**：查测试整改、报告证书、审厂一致性和历史案例；
 - **认证项目**：看负责人、下一步、当前卡点、测试、整改和待签事项。
@@ -52,10 +52,33 @@ python3 scripts/run_certification_refresh.py compliance-watch register-structure
 python3 scripts/run_certification_refresh.py compliance-watch verify-structured-sources
 python3 scripts/run_certification_refresh.py compliance-watch health
 python3 scripts/run_certification_refresh.py compliance-watch run --no-send
+python3 scripts/run_certification_refresh.py compliance-watch sync-normative-originals
+python3 scripts/run_certification_refresh.py compliance-watch register-normative-company-originals
+python3 scripts/run_certification_refresh.py compliance-watch normative-monitoring-coverage
 python3 scripts/run_certification_refresh.py compliance-watch serve --host 127.0.0.1 --port 8765
 ```
 
-`run --no-send` 会只读抓取当前启用的法规监控目标并写入本机私有运行 receipt；当前实现固定为本地通知预览，不提供外部 dispatch。
+`run --no-send` 会只读抓取当前启用的法规监控目标并写入本机私有运行 receipt；当前实现固定为本地通知预览，不提供外部 dispatch。每个成功目标的规范化 last-good 可从法规监控卡片或来源详情以纯文本在本机打开；页面不会执行抓取到的 HTML，公开 PDF 监控只展示文件元数据与哈希，完整正文仍使用已登记原文或公司授权副本。
+
+`sync-normative-originals` 只从固定官方域名下载公开法规原文；`register-normative-company-originals` 只校验公司已经持有并下载到 owner-only 私有目录的授权副本。后者不会绕过付费墙，也不会把公司文件上传、外发或写回飞书。`backup` 生成的 owner-only v2 完整包会按数据库引用保存已登记可用原文与公司甄别清单，并可通过 `verify-backup`、`restore-drill` 和显式离线恢复复核；完整边界见 [ADR-037](docs/decisions/ADR-037-owner-only-normative-original-backup-and-restore.md)。
+
+法规监控仍保留按站点逐项启用入口，用于后续增量核验：先从只读覆盖清单取得固定 `source_id`，核对站点、策略、频率与版权/访问边界后，一次启用一个入口，再单独建立 last-good。当前已核验全范围也可在一次显式范围确认后通过 `bootstrap-normative-monitoring` 幂等铺开；它只给新目标或缺少 last-good 的目标抓取基线，重复运行不会再次访问已有基线的官网。
+
+```bash
+python3 scripts/run_certification_refresh.py compliance-watch normative-monitoring-coverage
+python3 scripts/run_certification_refresh.py compliance-watch enable-normative-monitor \
+  --source-id <cwnormsource_id> \
+  --actor <local_audit_label> \
+  --reason <review_reason> \
+  --confirm-single-source-enablement
+python3 scripts/run_certification_refresh.py compliance-watch test-fetch --target-id <cwtarget_id>
+python3 scripts/run_certification_refresh.py compliance-watch bootstrap-normative-monitoring \
+  --actor <local_audit_label> \
+  --reason <review_reason> \
+  --confirm-reviewed-scope
+```
+
+启用命令只写本机来源/目标配置，不执行抓取，也不确认产品适用性；`test-fetch` 成功后才会形成 owner-only last-good。重复抓取内容相同时不会创建重复快照或变化事件。人工条件查询入口固定不可启用自动抓取。
 
 私有状态备份和恢复仍只走同一入口：
 
@@ -81,6 +104,7 @@ python3 scripts/run_certification_refresh.py compliance-watch prune-backups \
 启动后访问：
 
 - 监管总览：`http://127.0.0.1:8765/compliance-watch/overview`
+- 法规检索：`http://127.0.0.1:8765/compliance-watch/standards`
 - Checklist 原件：`http://127.0.0.1:8765/compliance-watch/checklists`
 - Checklist 模板：`http://127.0.0.1:8765/compliance-watch/checklist-templates`
 - 法规周摘要：`http://127.0.0.1:8765/compliance-watch/digests/weekly`
@@ -94,7 +118,9 @@ Checklist 原件目录固定覆盖 `04.Checklist`、DVT、DVT2 和 EVT-2，不�
 
 P3 现已承接“当前原件 → 人工草稿 → 责任角色审核 → 固定发布 v1 → 项目副本 → 人工逐项执行 → 证据绑定复盘建议 → 建议审核 → 人工修订草稿 → 连续发布 v2+”。草稿不复制历史负责人、完成情况、状态或附件；项目副本、执行记录、复盘建议、审核和模板版本分别保留不可变链。只有已完成或不适用的当前执行版本可以提出建议，至少需要一条 confirmed HTTPS 证据；批准建议仍不修改模板，必须由模板责任人再选择建议、核对完整结果并通过既有发布审核。模板新版本永远不回写既有项目副本，也不会自动创建风险/NCR、完成签字或批准 Gate；本机标签不等于组织身份验证。边界见 [ADR-026](docs/decisions/ADR-026-source-bound-local-checklist-template-drafts.md)、[ADR-027](docs/decisions/ADR-027-source-rechecked-checklist-template-review-and-publication.md)、[ADR-028](docs/decisions/ADR-028-version-locked-project-checklist-copies.md)、[ADR-029](docs/decisions/ADR-029-versioned-manual-project-checklist-execution.md) 和 [ADR-030](docs/decisions/ADR-030-evidence-bound-checklist-retrospective-and-manual-revision.md)。
 
-P4 首批官方法规目录现覆盖 5 个对象、10 个版本、42 个有来源别名和 11 条官方来源证据，可按欧盟/中国、LVD/EMC/CCC/3C、中英文常用名及 IEC/GB 标准号确定性检索。版本角色与查询日期下的当前/即将实施/历史状态分开；GB/T 4706.1-2024 在 2026-08-01 前保持“即将实施”，届时才切为当前版本。别名命中和版本切换都不确认具体产品适用性，完整边界见 [ADR-031](docs/decisions/ADR-031-date-resolved-official-normative-catalog-and-alias-search.md)。
+P4 官方法规目录现覆盖 8 个对象、14 个版本、55 个有来源别名、15 条官方来源证据和 1 条对象关系，并明确与公司 87 条法规/认证候选线索分层展示。新增 `GB 4706.52 / GB/T 4706.52` 与 `IEC 60335-2-36` 两个商用烹饪设备安全对象；已找到的 `GB/T 4706.1-2024`、`GB/T 4706.52-2024`、`IEC 60335-2-36:2021` 公司副本经权限、路径、SHA-256 和可信对象归属校验后可在本机详情页直接阅读。公司资料甄别结果为 3 份可直接引用、19 条公司资料待核对、19 条官网线索待核验、29 条第三方线索、12 条仅有名称和 5 条缺失或待购买；法规页现可逐条按标准号、名称、国家、领域、甄别状态和监控准备状态筛选 87 条清单，只为 3 条已核验记录提供本机原文入口，不暴露来源地址、原始行号、文件 token、私有 locator 或正文。逐条监控交叉表接受完全相同的已核验官网 URL、EUR-Lex ELI `/oj` 的显式语言变体、已登记公司原文绑定的可信法规对象，以及内容指纹仍一致且官网 URL 已进入监控目录的逐条复核；当前可证明 35 条已经接入自动监控并有 last-good，44 条待核验官方来源、4 条待发现实际来源、4 条待获取或购买资料。它不按名称相似推断覆盖，也不会把 42 条路径、76 个入口误述为 87 条逐条全覆盖。`CNCA-C07-01:2024` 规则本体与第 29 号认证依据标准换版公告仍分成两个对象；版本、条款和官方证据按范围隔离。列表、详情、版本对照和条款详情使用同一检查日期，GB/T 4706.1-2024 与 GB/T 4706.52-2024 在 2026-08-01 前保持“即将实施”，届时才切为当前版本。普通目录不展示 candidate/rejected 对象或内容；原文可读、监控关联和日期切换均不确认具体产品适用性。完整边界见 [ADR-031](docs/decisions/ADR-031-date-resolved-official-normative-catalog-and-alias-search.md)、[ADR-033](docs/decisions/ADR-033-evidence-scoped-normative-inspection-foundation.md)、[ADR-034](docs/decisions/ADR-034-owner-only-normative-originals-and-company-coverage.md)、[ADR-039](docs/decisions/ADR-039-locator-free-company-normative-screening-worklist.md)、[ADR-040](docs/decisions/ADR-040-deterministic-company-normative-monitoring-crosswalk.md)、[ADR-041](docs/decisions/ADR-041-first-reviewed-company-official-source-expansion.md)、[ADR-042](docs/decisions/ADR-042-second-reviewed-company-official-source-expansion.md)、[ADR-043](docs/decisions/ADR-043-third-reviewed-company-official-source-expansion.md)、[ADR-044](docs/decisions/ADR-044-content-bound-reviewed-company-official-source-crosswalk.md)、[ADR-045](docs/decisions/ADR-045-fifth-reviewed-china-fcm-and-rohs-source-expansion.md) 和 [法规检查体验 SOP](docs/runbooks/normative-inspection-experience.md)。
+
+同一法规页现另有“监控覆盖”区域：把已核验官方表中的 42 条法规/认证/标准路径、68 个表内官方入口，以及可信法规目录直接复用的 8 个官方来源统一展示，并区分公开文件、公开页面、官方元数据、官方 API 和人工条件查询策略。当前 74 个可自动入口均已通过固定单入口幂等建立目标并形成 owner-only last-good；2 个条件查询入口固定不自动抓取，责任人在官方入口完成带条件查询后，可保存不含结果集的只追加最小回执，页面按 30 天周期显示待首次复核、当前有效或已到期。页面从真实 `monitor_targets`、抓取运行、last-good、人工回执、原文资产和可信目录分别计算正在监控、抓取受阻、监控 last-good、人工复核与可读原文状态，并提供完整性校验后的本机内容快照入口，不再把公司授权 PDF 冒充监控基线。对直接入口的 403/超时/伪装 404，只允许切换到同一主管机构、标准机构或正式法规登记处的经审核公开端点；FDA 两个主题入口因此保留人用 FDA 回链，并以美国官方 eCFR XML API 监控 21 CFR Part 174 与 Part 186。日常成功目标按频率到期抓取，失败目标一天退避后重试；已有 ETag/Last-Modified 时使用条件请求，HTTP 304 只记录成功回执。运行和人工回执都不确认产品适用性，也不发送外部通知。决定见 [ADR-035](docs/decisions/ADR-035-verified-regulation-monitoring-coverage-catalog.md)、[ADR-036](docs/decisions/ADR-036-reviewed-scope-bootstrap-and-cadence-aware-monitoring.md)、[ADR-038](docs/decisions/ADR-038-append-only-manual-normative-query-receipts.md)、[ADR-041](docs/decisions/ADR-041-first-reviewed-company-official-source-expansion.md)、[ADR-042](docs/decisions/ADR-042-second-reviewed-company-official-source-expansion.md)、[ADR-043](docs/decisions/ADR-043-third-reviewed-company-official-source-expansion.md)、[ADR-044](docs/decisions/ADR-044-content-bound-reviewed-company-official-source-crosswalk.md) 与 [ADR-045](docs/decisions/ADR-045-fifth-reviewed-china-fcm-and-rohs-source-expansion.md)。
 
 经验检索只把会议、测试、项目和原始资料计入业务结果；自动沉淀的 `Codex 对话` 另列为默认折叠的“系统工作记录”，保留追溯但不占业务资料数量，也不会进入项目证据候选。“报告与证书”“审厂与一致性”等预设多主题入口显式匹配任一主题词，普通手输搜索继续按完整短语匹配，不暗中扩大为模糊搜索。Knowledge Hub 与工作管理事实层中的同类型、同日期会议精确镜像只显示一次并保留工作管理引用；一般同名资料仍分别显示。报告与证书入口单独显示标题明确的认证原件清单；当前 0 份不会由一般测试报告或会议提及补齐。审厂与一致性入口则把当前 1 份带原文回链的非会议原件置顶；两类入口的相关会议与经验都默认折叠。
 
@@ -160,6 +186,14 @@ schema v29 在项目详情新增版本化样机测试计划与运行：排期和
 
 按日期解析官方法规版本与有证据别名检索见 [ADR-031](docs/decisions/ADR-031-date-resolved-official-normative-catalog-and-alias-search.md)。
 
+证据分层、规则/公告关系、日期一致性和数据库范围硬门见 [ADR-033](docs/decisions/ADR-033-evidence-scoped-normative-inspection-foundation.md)。
+
+## 法规检索页面职责（2026-07-21）
+
+法规检索页现以认证工程师的“检索 → 当前版本 → 官方证据 → 适用性缺口 → 后续工作”作为主流程。运行范围、自动监控、last-good、抓取策略和人工查询回执不再展示在法规检索页；README 上文关于监控覆盖的事实仍用于说明后台能力，具体运行与诊断分别进入法规来源管理、系统状态和运行记录。
+
+公司 87 条候选资料不再作为首屏统计或巨大清单。只有用户显式勾选“包含公司历史资料”时，匹配条目才进入结果表，并固定提示尚未完成官方版本和产品适用性核验。当前产品/领域/认证项目仍以已有名称、摘要和别名参与检索；法规加入 Checklist、法规关联项目和适用性结论保存尚无后端写入接口，页面只提供真实工作入口且不会伪造成功。体验步骤见 [法规、标准与版本检索体验 SOP](docs/runbooks/normative-inspection-experience.md)。
+
 ## 验证
 
 ```bash
@@ -168,3 +202,5 @@ python3 scripts/run_certification_refresh.py
 cd frontend && npm run build && npm run test:e2e
 git status --short --ignored
 ```
+
+浏览器回归固定启动当前工作树的 API 与前端，不复用已经运行的旧服务；若默认回环端口被占用，先停止旧服务，或通过 `CW_TEST_API_PORT` 与 `CW_TEST_WEB_PORT` 指定两项已确认空闲的本机端口。

@@ -9,4 +9,5 @@ global:
     - "^cookie"
     - "^copyright [0-9]{4}"
     - "^all rights reserved"
+    - "^,? *(an? |[0-9]+ )(minute|hour|day|week|month|year)s? ago$"
 per_domain: {}

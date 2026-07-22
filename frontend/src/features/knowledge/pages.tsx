@@ -89,7 +89,7 @@ function readableExcerpt(value: string) {
 
 const experienceEntries = [
   { title: "设计 Checklist", description: "查认证要求、设计检查项和已评估做法", query: "Checklist", matchMode: "phrase", icon: ListChecks },
-  { title: "测试与整改", description: "查 EMC/安规测试条件、问题和整改经验", query: "EMC 测试", matchMode: "phrase", icon: TestTube2 },
+  { title: "测试与整改", description: "查 EMC/安规测试条件、问题和整改经验", query: "EMC测试 安规测试 漏电流整改", matchMode: "any", icon: TestTube2 },
   { title: "报告与证书", description: "查报告审核、型号覆盖和证书交付经验", query: "认证报告 认证证书", matchMode: "any", icon: FileCheck2 },
   { title: "审厂与一致性", description: "查审厂准备、量产一致性和关键件要求", query: "审厂 量产一致性", matchMode: "any", icon: Factory },
 ] as const;
@@ -109,6 +109,14 @@ function titleMatchesQuery(title: string, query: string, matchMode: KnowledgeMat
 function isNonMeetingOriginal(item: KnowledgeItem) {
   const meetingTitle = /^(?:智能纪要|文字记录)\s*[：:]/.test(item.title.trim());
   return !MEETING_SOURCE_TYPES.has(item.source_type) && !meetingTitle;
+}
+
+function isOpenableTestOriginal(item: KnowledgeItem) {
+  const isKnowledgeProjection = item.source_system === "knowledge_hub"
+    && item.source_type === "obsidian";
+  return isNonMeetingOriginal(item)
+    && Boolean(item.source_url)
+    && (!isKnowledgeProjection || item.title.endsWith(" - 原文"));
 }
 
 function KnowledgeResultCard({
@@ -172,17 +180,23 @@ export function KnowledgeSearchPage() {
   const data = resource.data ?? EMPTY_SEARCH;
   const normalizedQuery = data.query.trim().toLocaleLowerCase();
   const isChecklistQuery = normalizedQuery === "checklist";
+  const isTestRemediationQuery = data.match_mode === "any"
+    && normalizedQuery === "emc测试 安规测试 漏电流整改";
   const isReportCertificateQuery = data.match_mode === "any"
     && normalizedQuery === "认证报告 认证证书";
   const isFactoryConsistencyQuery = data.match_mode === "any"
     && normalizedQuery === "审厂 量产一致性";
-  const isOriginalCatalogQuery = isReportCertificateQuery || isFactoryConsistencyQuery;
+  const isOriginalCatalogQuery = isTestRemediationQuery
+    || isReportCertificateQuery
+    || isFactoryConsistencyQuery;
   const titleDirectItems = data.items.filter((item) =>
     titleMatchesQuery(item.title, normalizedQuery, data.match_mode),
   );
-  const directItems = isOriginalCatalogQuery
-    ? titleDirectItems.filter(isNonMeetingOriginal)
-    : titleDirectItems;
+  const directItems = isTestRemediationQuery
+    ? titleDirectItems.filter(isOpenableTestOriginal)
+    : isOriginalCatalogQuery
+      ? titleDirectItems.filter(isNonMeetingOriginal)
+      : titleDirectItems;
   const directItemIds = new Set(directItems.map((item) => item.result_id));
   const relatedItems = data.items.filter((item) => !directItemIds.has(item.result_id));
   const relatedQueryLabel = data.match_mode === "any"
@@ -190,41 +204,52 @@ export function KnowledgeSearchPage() {
     : data.query;
   const resultSummary = isChecklistQuery
     ? `${directItems.length} 份 Checklist 原件，另有 ${relatedItems.length} 条相关经验提及`
-    : isReportCertificateQuery
-      ? `${directItems.length} 份标题明确的认证报告或证书原件，另有 ${relatedItems.length} 条相关经验提及`
-      : isFactoryConsistencyQuery
-        ? `${directItems.length} 份标题明确的审厂或量产一致性原件，另有 ${relatedItems.length} 条相关经验提及`
-        : `找到 ${data.total} 份可继续核对的业务资料`;
+    : isTestRemediationQuery
+      ? `${directItems.length} 份可直接打开的测试或整改原件，另有 ${relatedItems.length} 条相关经验提及`
+      : isReportCertificateQuery
+        ? `${directItems.length} 份标题明确的认证报告或证书原件，另有 ${relatedItems.length} 条相关经验提及`
+        : isFactoryConsistencyQuery
+          ? `${directItems.length} 份标题明确的审厂或量产一致性原件，另有 ${relatedItems.length} 条相关经验提及`
+          : `找到 ${data.total} 份可继续核对的业务资料`;
   const directGroupEyebrow = isChecklistQuery
     ? "Checklist 原件"
-    : isReportCertificateQuery
-      ? "认证交付原件"
-      : isFactoryConsistencyQuery
-        ? "审厂与一致性原件"
-        : "优先查看";
+    : isTestRemediationQuery
+      ? "测试与整改原件"
+      : isReportCertificateQuery
+        ? "认证交付原件"
+        : isFactoryConsistencyQuery
+          ? "审厂与一致性原件"
+          : "优先查看";
   const directGroupTitle = isChecklistQuery
     ? "可直接打开的 Checklist"
-    : isReportCertificateQuery
-      ? "标题明确的认证报告或证书"
-      : isFactoryConsistencyQuery
-        ? "可直接打开的审厂或量产一致性资料"
-        : "标题直接匹配的资料";
+    : isTestRemediationQuery
+      ? "可直接打开的测试方案或整改资料"
+      : isReportCertificateQuery
+        ? "标题明确的认证报告或证书"
+        : isFactoryConsistencyQuery
+          ? "可直接打开的审厂或量产一致性资料"
+          : "标题直接匹配的资料";
   const relatedGroupTitle = isChecklistQuery
     ? `展开查看提到 Checklist 的相关经验（${relatedItems.length}）`
     : isOriginalCatalogQuery
       ? `展开查看提到“${relatedQueryLabel}”的相关会议与经验（${relatedItems.length}）`
       : `查看正文中提到“${relatedQueryLabel}”的相关经验（${relatedItems.length}）`;
-  const missingOriginalCopy = isReportCertificateQuery
+  const missingOriginalCopy = isTestRemediationQuery
     ? {
-        title: "尚未找到标题明确的认证报告或证书原件",
-        body: "一般测试报告不能替代认证报告或证书。",
+        title: "尚未找到可直接打开的测试或整改原件",
+        body: "会议提及不能替代测试方案、原始记录或已核对的整改资料。",
       }
-    : isFactoryConsistencyQuery
+    : isReportCertificateQuery
       ? {
-          title: "尚未找到标题明确的审厂或量产一致性原件",
-          body: "会议提及不能替代审厂准备资料或量产一致性清单。",
+          title: "尚未找到标题明确的认证报告或证书原件",
+          body: "一般测试报告不能替代认证报告或证书。",
         }
-      : null;
+      : isFactoryConsistencyQuery
+        ? {
+            title: "尚未找到标题明确的审厂或量产一致性原件",
+            body: "会议提及不能替代审厂准备资料或量产一致性清单。",
+          }
+        : null;
 
   function submit(event: FormEvent) {
     event.preventDefault();

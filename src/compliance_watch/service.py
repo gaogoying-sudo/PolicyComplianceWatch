@@ -3,13 +3,19 @@
 from __future__ import annotations
 
 import hashlib
+import os
 import re
 import sqlite3
+import stat
+import tempfile
 import unicodedata
 from datetime import date, datetime, time, timedelta
+from html.parser import HTMLParser
 from itertools import combinations
+from pathlib import Path
 from typing import Any, Optional
 from urllib.parse import parse_qs, urlsplit
+from urllib.request import Request, urlopen
 
 from .backups import retention_plan
 from .certification_intake import detail as certification_intake_detail
@@ -18,6 +24,16 @@ from .config import RuntimePaths, load_yaml
 from .connectors import WorkManagementConnector, resolve_knowledge_references
 from .connectors import search_knowledge as search_knowledge_federation
 from .monitoring import fetch_target, notification_preview
+from .normative_company_reviewed_links import (
+    company_normative_item_fingerprint,
+    load_company_normative_reviewed_links,
+)
+from .normative_company_sources import load_company_normative_manifest
+from .normative_monitoring_coverage import (
+    load_normative_monitoring_coverage,
+    monitoring_strategy,
+    normative_source_identity_url,
+)
 from .security import (
     canonical_https_url,
     host_matches,
@@ -62,6 +78,8 @@ WEEKLY_CHANGE_ELIGIBLE_STATUSES = (
     "needs_followup",
     "watch",
 )
+
+MANUAL_QUERY_REVIEW_CADENCE_DAYS = 30
 
 
 def _weekly_change_summary(
@@ -406,6 +424,112 @@ def normalize_normative_search_term(value: Any) -> str:
     return "".join(character for character in normalized if character.isalnum())[:200]
 
 
+def normative_search_terms(value: Any) -> list[tuple[str, str]]:
+    """Return bounded, deterministic terms for explicit multi-part searches."""
+
+    raw_terms = re.split(r"[\s,，;；]+", str(value or "").strip())
+    terms: list[tuple[str, str]] = []
+    seen: set[str] = set()
+    for raw_term in raw_terms:
+        normalized = normalize_normative_search_term(raw_term)
+        if not normalized or normalized in seen:
+            continue
+        seen.add(normalized)
+        terms.append((raw_term, normalized))
+        if len(terms) >= 8:
+            break
+    return terms
+
+
+NORMATIVE_INSPECTION_REQUIRED_INPUTS = (
+    ("product_or_model", "产品/型号或明确产品类别"),
+    ("intended_use", "用途与使用场景"),
+    ("electrical_rating", "供电方式与额定电压"),
+    ("target_market", "目标国家或市场"),
+    ("target_date", "目标取证、上市或出货日期"),
+    ("professional_owner", "法规适用性最终确认人及专业角色"),
+)
+
+NORMATIVE_ORIGINAL_ALLOWED_HOSTS = {
+    "eur-lex.europa.eu",
+    "www.cnca.gov.cn",
+}
+NORMATIVE_ORIGINAL_MAX_BYTES = 20 * 1024 * 1024
+
+
+class _OfficialPageTextParser(HTMLParser):
+    """Reduce an official public page to readable text without active content."""
+
+    block_tags = {
+        "article", "br", "dd", "div", "dl", "dt", "h1", "h2", "h3",
+        "h4", "h5", "h6", "li", "p", "section", "table", "td", "th", "tr",
+    }
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.parts: list[str] = []
+        self.hidden_depth = 0
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, Optional[str]]]) -> None:
+        if tag in {"script", "style", "noscript", "svg"}:
+            self.hidden_depth += 1
+        elif not self.hidden_depth and tag in self.block_tags:
+            self.parts.append("\n")
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag in {"script", "style", "noscript", "svg"} and self.hidden_depth:
+            self.hidden_depth -= 1
+        elif not self.hidden_depth and tag in self.block_tags:
+            self.parts.append("\n")
+
+    def handle_data(self, data: str) -> None:
+        if not self.hidden_depth:
+            self.parts.append(data)
+
+    def readable_text(self) -> str:
+        lines = [re.sub(r"\s+", " ", line).strip() for line in "".join(self.parts).splitlines()]
+        return "\n".join(line for line in lines if line).strip() + "\n"
+
+
+def _download_normative_original(asset: dict[str, Any]) -> tuple[bytes, str, str]:
+    source_url = str(asset.get("source_url") or "")
+    parsed = urlsplit(source_url)
+    if parsed.scheme != "https" or parsed.hostname not in NORMATIVE_ORIGINAL_ALLOWED_HOSTS:
+        raise ValueError("normative_original_source_not_allowlisted")
+    request = Request(
+        source_url,
+        headers={
+            "User-Agent": "ComplianceWatch/1.0 (owner-only official original cache)",
+            "Accept": "application/pdf,text/html;q=0.9,*/*;q=0.1",
+        },
+    )
+    with urlopen(request, timeout=30) as response:  # nosec B310 - exact allowlist above
+        final_url = response.geturl()
+        final = urlsplit(final_url)
+        if final.scheme != "https" or final.hostname not in NORMATIVE_ORIGINAL_ALLOWED_HOSTS:
+            raise ValueError("normative_original_redirect_not_allowlisted")
+        content_length = response.headers.get("Content-Length")
+        if content_length and int(content_length) > NORMATIVE_ORIGINAL_MAX_BYTES:
+            raise ValueError("normative_original_too_large")
+        payload = response.read(NORMATIVE_ORIGINAL_MAX_BYTES + 1)
+        if len(payload) > NORMATIVE_ORIGINAL_MAX_BYTES:
+            raise ValueError("normative_original_too_large")
+        response_media_type = response.headers.get_content_type()
+    if asset["asset_kind"] == "official_public_page_snapshot":
+        parser = _OfficialPageTextParser()
+        parser.feed(payload.decode("utf-8", errors="replace"))
+        readable = parser.readable_text()
+        if len(readable) < 200:
+            raise ValueError("normative_original_page_text_too_short")
+        payload = (
+            f"官方来源：{source_url}\n本机抓取时间：{now_iso()}\n\n{readable}"
+        ).encode("utf-8")
+        return payload, final_url, "text/plain; charset=utf-8"
+    if response_media_type != "application/pdf" or not payload.startswith(b"%PDF-"):
+        raise ValueError("normative_original_not_pdf")
+    return payload, final_url, "application/pdf"
+
+
 def normative_version_temporal_status(
     version: dict[str, Any],
     *,
@@ -416,7 +540,9 @@ def normative_version_temporal_status(
         return "withdrawn"
     if version.get("status") == "superseded":
         return "historical"
-    effective_from = str(version.get("effective_from") or "")
+    effective_from = str(
+        version.get("effective_from") or version.get("publication_date") or ""
+    )
     reference_date = today or datetime.now().astimezone().date()
     if effective_from:
         try:
@@ -13400,6 +13526,11 @@ class ComplianceWatchService:
             """,
             (target_id,),
         )
+        if result["last_good"]:
+            result["last_good"]["content_url"] = (
+                f"/api/v1/targets/{target_id}/last-good/content"
+            )
+            result["last_good"]["content_type"] = "text/plain"
         result["recent_runs"] = self.database.query(
             """
             SELECT fetch_run_id,started_at,completed_at,status,http_status,response_bytes,
@@ -13409,6 +13540,57 @@ class ComplianceWatchService:
             (target_id,),
         )
         return result
+
+    def target_last_good_content(self, target_id: str) -> dict[str, Any]:
+        """Return one verified normalized last-good snapshot for local reading."""
+
+        target = self.database.one(
+            "SELECT target_id FROM monitor_targets WHERE target_id=?", (target_id,)
+        )
+        if not target:
+            raise KeyError("monitor_target_not_found")
+        snapshot = self.database.one(
+            """
+            SELECT snapshot_id,content_hash,normalized_path,title,fetched_at,source_kind
+            FROM snapshots
+            WHERE target_id=? AND is_last_good=1 AND simulation=0
+            ORDER BY fetched_at DESC LIMIT 1
+            """,
+            (target_id,),
+        )
+        if not snapshot:
+            raise KeyError("monitor_target_last_good_not_found")
+
+        raw_path = Path(str(snapshot.get("normalized_path") or ""))
+        cache_root = self.paths.cache_root.resolve()
+        try:
+            resolved_path = raw_path.resolve(strict=True)
+        except OSError as error:
+            raise ValueError("monitor_target_last_good_file_missing") from error
+        if (
+            not raw_path.is_absolute()
+            or raw_path.is_symlink()
+            or not resolved_path.is_relative_to(cache_root)
+            or not resolved_path.is_file()
+            or resolved_path.stat().st_mode & 0o077
+        ):
+            raise ValueError("monitor_target_last_good_file_invalid")
+        payload = resolved_path.read_bytes()
+        if len(payload) > 64 * 1024 * 1024:
+            raise ValueError("monitor_target_last_good_file_too_large")
+        if hashlib.sha256(payload).hexdigest() != snapshot["content_hash"]:
+            raise ValueError("monitor_target_last_good_hash_mismatch")
+        try:
+            payload.decode("utf-8")
+        except UnicodeDecodeError as error:
+            raise ValueError("monitor_target_last_good_text_invalid") from error
+        return {
+            "snapshot_id": snapshot["snapshot_id"],
+            "title": snapshot.get("title") or "法规监控内容快照",
+            "fetched_at": snapshot["fetched_at"],
+            "source_kind": snapshot["source_kind"],
+            "payload": payload,
+        }
 
     def update_target(
         self,
@@ -13646,36 +13828,1722 @@ class ComplianceWatchService:
                 return status
         return "active_test"
 
+    def normative_original_assets_for_version(
+        self, version_id: str
+    ) -> list[dict[str, Any]]:
+        rows = self.database.query(
+            """
+            SELECT asset_id,document_id,version_id,asset_kind,title,language,
+                   source_url,media_type,availability_status,sha256,byte_size,
+                   rights_note,failure_reason_code,retrieved_at,verified_at
+            FROM normative_original_assets
+            WHERE version_id=?
+            ORDER BY CASE availability_status
+                       WHEN 'available' THEN 0
+                       WHEN 'not_cached' THEN 1
+                       WHEN 'source_review_required' THEN 2
+                       WHEN 'license_required' THEN 3
+                       ELSE 4
+                     END,
+                     asset_id
+            """,
+            (version_id,),
+        )
+        for row in rows:
+            row["byte_size"] = int(row.get("byte_size") or 0)
+            row["content_url"] = (
+                f"/api/v1/normative-original-assets/{row['asset_id']}/content"
+                if row.get("availability_status") == "available"
+                else None
+            )
+        return rows
+
+    def normative_company_source_summary(self) -> dict[str, Any]:
+        """Return aggregate-only coverage for the owner-only company manifest."""
+
+        empty_screening = {
+            "directly_reusable_original_count": 0,
+            "company_material_review_count": 0,
+            "official_reference_candidate_count": 0,
+            "third_party_lead_count": 0,
+            "filename_only_count": 0,
+            "missing_or_purchase_count": 0,
+        }
+        manifest_path = (
+            self.paths.private_root / "normative-company-sources.v1.json"
+        )
+        if not manifest_path.exists():
+            return {
+                "status": "not_configured",
+                "candidate_count": 0,
+                "original_asset_count": 0,
+                "available_original_count": 0,
+                "linked_document_count": 0,
+                "observed_at": None,
+                **empty_screening,
+            }
+        try:
+            manifest = load_company_normative_manifest(manifest_path)
+        except (OSError, ValueError):
+            return {
+                "status": "invalid",
+                "candidate_count": 0,
+                "original_asset_count": 0,
+                "available_original_count": 0,
+                "linked_document_count": 0,
+                "observed_at": None,
+                **empty_screening,
+            }
+        asset_ids = [item["asset_id"] for item in manifest["original_assets"]]
+        registered: list[dict[str, Any]] = []
+        if asset_ids:
+            placeholders = ",".join("?" for _ in asset_ids)
+            registered = self.database.query(
+                f"""
+                SELECT originals.asset_id,originals.document_id,
+                       originals.availability_status,
+                       documents.evidence_status AS document_evidence_status,
+                       documents.lifecycle_status AS document_lifecycle_status
+                FROM normative_original_assets originals
+                JOIN normative_documents documents
+                  ON documents.document_id=originals.document_id
+                WHERE originals.asset_id IN ({placeholders})
+                """,
+                asset_ids,
+            )
+        registered_by_asset = {item["asset_id"]: item for item in registered}
+        directly_reusable_asset_ids: set[str] = set()
+        directly_reusable_item_ids: set[str] = set()
+        for item in manifest["items"]:
+            asset_id = item.get("original_asset_id")
+            registered_asset = registered_by_asset.get(asset_id)
+            if (
+                item["source_kind"] == "company_folder"
+                and registered_asset
+                and registered_asset["availability_status"] == "available"
+                and registered_asset["document_id"] == item.get("formal_document_id")
+                and registered_asset["document_evidence_status"]
+                in {"corroborated", "confirmed"}
+                and registered_asset["document_lifecycle_status"]
+                in {"active", "superseded"}
+            ):
+                directly_reusable_asset_ids.add(asset_id)
+                directly_reusable_item_ids.add(item["item_id"])
+        source_kind_counts = {
+            source_kind: sum(
+                item["source_kind"] == source_kind for item in manifest["items"]
+            )
+            for source_kind in (
+                "official",
+                "company_folder",
+                "third_party",
+                "filename_only",
+                "missing_or_purchase",
+            )
+        }
+        return {
+            "status": "available",
+            "candidate_count": int(manifest["source"]["source_row_count"]),
+            "original_asset_count": len(asset_ids),
+            "available_original_count": sum(
+                item["availability_status"] == "available" for item in registered
+            ),
+            "linked_document_count": len(
+                {item["document_id"] for item in registered}
+            ),
+            "observed_at": manifest["observed_at"],
+            "directly_reusable_original_count": len(
+                directly_reusable_asset_ids
+            ),
+            "company_material_review_count": (
+                source_kind_counts["company_folder"]
+                - len(directly_reusable_item_ids)
+            ),
+            "official_reference_candidate_count": source_kind_counts[
+                "official"
+            ],
+            "third_party_lead_count": source_kind_counts["third_party"],
+            "filename_only_count": source_kind_counts["filename_only"],
+            "missing_or_purchase_count": source_kind_counts[
+                "missing_or_purchase"
+            ],
+        }
+
+    def normative_company_source_inventory(self) -> dict[str, Any]:
+        """Return a locator-free review list for the owner-only company index."""
+
+        summary = self.normative_company_source_summary()
+        monitoring_status_names = (
+            "automatic_last_good",
+            "automatic_pending",
+            "manual_review",
+            "paused",
+            "strategy_ready",
+            "official_source_verification_required",
+            "source_discovery_required",
+            "acquisition_required",
+            "coverage_unavailable",
+        )
+
+        def monitoring_summary(
+            *, projection_status: str, counts: Optional[dict[str, int]] = None
+        ) -> dict[str, Any]:
+            resolved = counts or dict.fromkeys(monitoring_status_names, 0)
+            return {
+                "projection_status": projection_status,
+                "deterministically_linked_item_count": sum(
+                    resolved[name]
+                    for name in (
+                        "automatic_last_good",
+                        "automatic_pending",
+                        "manual_review",
+                        "paused",
+                        "strategy_ready",
+                    )
+                ),
+                **{
+                    f"{name}_item_count": resolved[name]
+                    for name in monitoring_status_names
+                },
+            }
+
+        boundary = {
+            "source_reference_exposed": False,
+            "private_locator_exposed": False,
+            "product_applicability_confirmed": False,
+            "candidate_auto_promoted": False,
+            "deterministic_crosswalk_only": True,
+            "upstream_write": False,
+        }
+        if summary["status"] != "available":
+            return {
+                "status": summary["status"],
+                "observed_at": summary.get("observed_at"),
+                "summary": summary,
+                "monitoring_summary": monitoring_summary(
+                    projection_status="unavailable"
+                ),
+                "items": [],
+                "generated_at": now_iso(),
+                "boundary": boundary,
+            }
+
+        manifest = load_company_normative_manifest(
+            self.paths.private_root / "normative-company-sources.v1.json"
+        )
+        asset_ids = [item["asset_id"] for item in manifest["original_assets"]]
+        registered: list[dict[str, Any]] = []
+        if asset_ids:
+            placeholders = ",".join("?" for _ in asset_ids)
+            registered = self.database.query(
+                f"""
+                SELECT originals.asset_id,originals.document_id,
+                       originals.availability_status,
+                       documents.evidence_status AS document_evidence_status,
+                       documents.lifecycle_status AS document_lifecycle_status
+                FROM normative_original_assets originals
+                JOIN normative_documents documents
+                  ON documents.document_id=originals.document_id
+                WHERE originals.asset_id IN ({placeholders})
+                """,
+                asset_ids,
+            )
+        registered_by_asset = {item["asset_id"]: item for item in registered}
+
+        monitoring_projection_available = True
+        monitoring_sources_by_url: dict[str, dict[str, Any]] = {}
+        monitoring_sources_by_document: dict[str, dict[str, dict[str, Any]]] = {}
+        reviewed_sources_by_item: dict[str, list[dict[str, Any]]] = {}
+        try:
+            coverage = self.normative_monitoring_coverage()
+            operational_sources = [
+                source
+                for coverage_item in coverage["items"]
+                for source in coverage_item["sources"]
+            ] + list(coverage["catalog_reuse"]["items"])
+            for source in operational_sources:
+                source_id = str(source["source_id"])
+                try:
+                    source_url = normative_source_identity_url(
+                        str(source["url"])
+                    )
+                except ValueError:
+                    continue
+                monitoring_sources_by_url[source_url] = source
+                for document_id in source.get("linked_document_ids", []):
+                    monitoring_sources_by_document.setdefault(
+                        str(document_id), {}
+                    )[source_id] = source
+            reviewed_links = load_company_normative_reviewed_links(
+                self.paths.root
+            )
+            manifest_items = {
+                str(item["item_id"]): item for item in manifest["items"]
+            }
+            for reviewed in reviewed_links["items"]:
+                manifest_item = manifest_items.get(reviewed["item_id"])
+                if (
+                    not manifest_item
+                    or company_normative_item_fingerprint(manifest_item)
+                    != reviewed["item_fingerprint"]
+                ):
+                    continue
+                matched: list[dict[str, Any]] = []
+                for reviewed_url in reviewed["official_urls"]:
+                    source = monitoring_sources_by_url.get(
+                        normative_source_identity_url(reviewed_url)
+                    )
+                    if source:
+                        matched.append(source)
+                if matched:
+                    reviewed_sources_by_item[reviewed["item_id"]] = matched
+        except (OSError, ValueError):
+            monitoring_projection_available = False
+
+        def safe_label(value: Any) -> str:
+            text = " ".join(
+                re.sub(r"[\x00-\x1f\x7f]", " ", str(value or "")).split()
+            )
+            if (
+                "://" in text
+                or text.startswith(("/", "../"))
+                or "\\" in text
+                or re.match(r"^[A-Za-z]:[/\\]", text)
+            ):
+                return ""
+            return re.sub(
+                r"\.(?:pdf|docx?|xlsx?|pptx?)$", "", text, flags=re.IGNORECASE
+            )
+
+        items: list[dict[str, Any]] = []
+        status_counts = {
+            "directly_reusable_original": 0,
+            "company_material_review": 0,
+            "official_reference_candidate": 0,
+            "third_party_lead": 0,
+            "filename_only": 0,
+            "missing_or_purchase": 0,
+        }
+        monitoring_counts = dict.fromkeys(monitoring_status_names, 0)
+        for item in manifest["items"]:
+            asset_id = item.get("original_asset_id")
+            registered_asset = registered_by_asset.get(asset_id)
+            directly_reusable = bool(
+                item["source_kind"] == "company_folder"
+                and registered_asset
+                and registered_asset["availability_status"] == "available"
+                and registered_asset["document_id"]
+                == item.get("formal_document_id")
+                and registered_asset["document_evidence_status"]
+                in {"corroborated", "confirmed"}
+                and registered_asset["document_lifecycle_status"]
+                in {"active", "superseded"}
+            )
+            if directly_reusable:
+                screening_status = "directly_reusable_original"
+            elif item["source_kind"] == "company_folder":
+                screening_status = "company_material_review"
+            elif item["source_kind"] == "official":
+                screening_status = "official_reference_candidate"
+            elif item["source_kind"] == "third_party":
+                screening_status = "third_party_lead"
+            elif item["source_kind"] == "filename_only":
+                screening_status = "filename_only"
+            else:
+                screening_status = "missing_or_purchase"
+            status_counts[screening_status] += 1
+
+            matched_sources: dict[str, dict[str, Any]] = {}
+            if monitoring_projection_available:
+                if directly_reusable and item.get("formal_document_id"):
+                    matched_sources.update(
+                        monitoring_sources_by_document.get(
+                            str(item["formal_document_id"]), {}
+                        )
+                    )
+                if item["source_kind"] == "official":
+                    try:
+                        source_url = normative_source_identity_url(
+                            item["source_ref"]
+                        )
+                    except ValueError:
+                        source_url = ""
+                    matched_source = monitoring_sources_by_url.get(source_url)
+                    if matched_source:
+                        matched_sources[str(matched_source["source_id"])] = (
+                            matched_source
+                        )
+                for reviewed_source in reviewed_sources_by_item.get(
+                    item["item_id"], []
+                ):
+                    matched_sources[str(reviewed_source["source_id"])] = (
+                        reviewed_source
+                    )
+
+            matched_source_values = list(matched_sources.values())
+            automatic_sources = [
+                source
+                for source in matched_source_values
+                if source["capture_mode"] != "manual_query"
+            ]
+            manual_sources = [
+                source
+                for source in matched_source_values
+                if source["capture_mode"] == "manual_query"
+            ]
+            last_good_sources = [
+                source
+                for source in automatic_sources
+                if source["last_good_snapshot_status"] == "available"
+            ]
+            if not monitoring_projection_available:
+                monitoring_readiness = "coverage_unavailable"
+            elif any(
+                source["monitoring_status"] == "active"
+                and source["last_good_snapshot_status"] == "available"
+                for source in automatic_sources
+            ):
+                monitoring_readiness = "automatic_last_good"
+            elif any(
+                source["monitoring_status"] == "active"
+                for source in automatic_sources
+            ):
+                monitoring_readiness = "automatic_pending"
+            elif manual_sources:
+                monitoring_readiness = "manual_review"
+            elif any(
+                source["monitoring_status"] == "paused"
+                for source in automatic_sources
+            ):
+                monitoring_readiness = "paused"
+            elif automatic_sources:
+                monitoring_readiness = "strategy_ready"
+            elif item["source_kind"] == "filename_only":
+                monitoring_readiness = "source_discovery_required"
+            elif item["source_kind"] == "missing_or_purchase":
+                monitoring_readiness = "acquisition_required"
+            else:
+                monitoring_readiness = "official_source_verification_required"
+            monitoring_counts[monitoring_readiness] += 1
+            items.append(
+                {
+                    "item_id": item["item_id"],
+                    "jurisdiction": safe_label(item["jurisdiction"]),
+                    "category": safe_label(item["category"]),
+                    "domain": safe_label(item["domain"]),
+                    "identifier": safe_label(item["identifier"]),
+                    "title": safe_label(item["title"]),
+                    "screening_status": screening_status,
+                    "catalog_document_id": (
+                        registered_asset["document_id"]
+                        if directly_reusable and registered_asset
+                        else None
+                    ),
+                    "original_content_url": (
+                        "/api/v1/normative-original-assets/"
+                        f"{asset_id}/content"
+                        if directly_reusable
+                        else None
+                    ),
+                    "monitoring_readiness": monitoring_readiness,
+                    "monitoring_source_count": len(matched_source_values),
+                    "automatic_monitoring_source_count": len(
+                        automatic_sources
+                    ),
+                    "manual_review_source_count": len(manual_sources),
+                    "last_good_source_count": len(last_good_sources),
+                }
+            )
+
+        expected_counts = {
+            "directly_reusable_original": summary[
+                "directly_reusable_original_count"
+            ],
+            "company_material_review": summary["company_material_review_count"],
+            "official_reference_candidate": summary[
+                "official_reference_candidate_count"
+            ],
+            "third_party_lead": summary["third_party_lead_count"],
+            "filename_only": summary["filename_only_count"],
+            "missing_or_purchase": summary["missing_or_purchase_count"],
+        }
+        if status_counts != expected_counts or len(items) != summary["candidate_count"]:
+            raise ValueError("normative_company_inventory_count_mismatch")
+        if sum(monitoring_counts.values()) != summary["candidate_count"]:
+            raise ValueError("normative_company_monitoring_count_mismatch")
+
+        order = {name: index for index, name in enumerate(status_counts)}
+        items.sort(
+            key=lambda item: (
+                order[item["screening_status"]],
+                item["jurisdiction"],
+                item["identifier"],
+                item["item_id"],
+            )
+        )
+        return {
+            "status": "available",
+            "observed_at": manifest["observed_at"],
+            "summary": summary,
+            "monitoring_summary": monitoring_summary(
+                projection_status=(
+                    "available"
+                    if monitoring_projection_available
+                    else "unavailable"
+                ),
+                counts=monitoring_counts,
+            ),
+            "items": items,
+            "generated_at": now_iso(),
+            "boundary": boundary,
+        }
+
+    def register_normative_company_original_assets(self) -> dict[str, Any]:
+        """Verify and bind already downloaded licensed company originals."""
+
+        manifest = load_company_normative_manifest(
+            self.paths.private_root / "normative-company-sources.v1.json"
+        )
+        originals_root = (
+            self.paths.private_root / "normative-originals"
+        ).resolve()
+        result: dict[str, Any] = {
+            "status": "success",
+            "registered": 0,
+            "unchanged": 0,
+            "failed": 0,
+            "items": [],
+            "company_candidate_count": int(
+                manifest["source"]["source_row_count"]
+            ),
+            "private_output": True,
+            "upstream_write": False,
+            "external_delivery": False,
+        }
+        for original in manifest["original_assets"]:
+            asset_id = original["asset_id"]
+            try:
+                asset = self.database.one(
+                    "SELECT * FROM normative_original_assets WHERE asset_id=?",
+                    (asset_id,),
+                )
+                if not asset:
+                    raise ValueError("normative_company_asset_not_registered")
+                if asset["asset_kind"] != "licensed_company_copy":
+                    raise ValueError("normative_company_asset_kind_mismatch")
+                relative_path = Path(original["local_relative_path"])
+                unresolved_candidate = self.paths.private_root / relative_path
+                candidate = unresolved_candidate.resolve()
+                if (
+                    relative_path.is_absolute()
+                    or ".." in relative_path.parts
+                    or not candidate.is_relative_to(originals_root)
+                    or unresolved_candidate.is_symlink()
+                    or not candidate.is_file()
+                ):
+                    raise ValueError("normative_company_asset_file_invalid")
+                mode = candidate.stat().st_mode
+                if not stat.S_ISREG(mode) or mode & 0o077:
+                    raise ValueError("normative_company_asset_not_owner_only")
+                payload = candidate.read_bytes()
+                if (
+                    not payload.startswith(b"%PDF-")
+                    or not payload
+                    or len(payload) > NORMATIVE_ORIGINAL_MAX_BYTES
+                ):
+                    raise ValueError("normative_company_asset_not_pdf")
+                digest = hashlib.sha256(payload).hexdigest()
+                if digest != original["expected_sha256"]:
+                    raise ValueError("normative_company_asset_hash_mismatch")
+                if (
+                    asset["availability_status"] == "available"
+                    and asset.get("local_relative_path") == relative_path.as_posix()
+                    and asset.get("sha256") == digest
+                    and int(asset.get("byte_size") or 0) == len(payload)
+                ):
+                    self.normative_original_asset_file(asset_id)
+                    result["unchanged"] += 1
+                    result["items"].append(
+                        {"asset_id": asset_id, "status": "unchanged"}
+                    )
+                    continue
+                timestamp = now_iso()
+                with self.database.transaction() as connection:
+                    connection.execute(
+                        """
+                        UPDATE normative_original_assets
+                        SET availability_status='available',local_relative_path=?,
+                            sha256=?,byte_size=?,failure_reason_code='',retrieved_at=?,
+                            updated_at=?
+                        WHERE asset_id=?
+                        """,
+                        (
+                            relative_path.as_posix(),
+                            digest,
+                            len(payload),
+                            manifest["observed_at"],
+                            timestamp,
+                            asset_id,
+                        ),
+                    )
+                    self.database.audit(
+                        stable_id(
+                            "cwaudit",
+                            "normative_company_original_registered",
+                            asset_id,
+                            digest,
+                        ),
+                        "normative_company_original_registered",
+                        "system_normative_company_original_registration",
+                        "normative_original_asset",
+                        asset_id,
+                        {
+                            "availability_status": asset["availability_status"],
+                            "sha256": asset.get("sha256") or "",
+                        },
+                        {
+                            "availability_status": "available",
+                            "sha256": digest,
+                            "byte_size": len(payload),
+                        },
+                        {
+                            "source_revision": manifest["source"][
+                                "source_revision"
+                            ],
+                            "upstream_write": False,
+                            "external_delivery": False,
+                        },
+                        connection=connection,
+                    )
+                result["registered"] += 1
+                result["items"].append(
+                    {
+                        "asset_id": asset_id,
+                        "status": "available",
+                        "sha256": digest,
+                        "byte_size": len(payload),
+                    }
+                )
+            except Exception as error:
+                reason_code = (
+                    str(error)
+                    if isinstance(error, ValueError)
+                    and str(error).startswith("normative_company_")
+                    else type(error).__name__
+                )
+                with self.database.transaction() as connection:
+                    connection.execute(
+                        """
+                        UPDATE normative_original_assets
+                        SET availability_status='failed',failure_reason_code=?,
+                            updated_at=?
+                        WHERE asset_id=?
+                        """,
+                        (safe_excerpt(reason_code, 80), now_iso(), asset_id),
+                    )
+                result["failed"] += 1
+                result["items"].append(
+                    {
+                        "asset_id": asset_id,
+                        "status": "failed",
+                        "reason_code": safe_excerpt(reason_code, 80),
+                    }
+                )
+        if result["failed"]:
+            result["status"] = (
+                "partial" if result["registered"] or result["unchanged"] else "failed"
+            )
+        return result
+
+    def sync_normative_original_assets(
+        self,
+        *,
+        asset_id: Optional[str] = None,
+        fetcher: Any = None,
+    ) -> dict[str, Any]:
+        conditions = [
+            "asset_kind IN ('official_public_pdf','official_public_page_snapshot')"
+        ]
+        parameters: list[Any] = []
+        if asset_id:
+            conditions.append("asset_id=?")
+            parameters.append(asset_id)
+        rows = self.database.query(
+            "SELECT * FROM normative_original_assets WHERE "
+            + " AND ".join(conditions)
+            + " ORDER BY asset_id",
+            parameters,
+        )
+        if asset_id and not rows:
+            known = self.database.one(
+                "SELECT availability_status FROM normative_original_assets WHERE asset_id=?",
+                (asset_id,),
+            )
+            if known:
+                raise ValueError("normative_original_asset_not_downloadable")
+            raise KeyError("normative_original_asset_not_found")
+        downloader = fetcher or _download_normative_original
+        originals_root = self.paths.private_root / "normative-originals"
+        originals_root.mkdir(parents=True, exist_ok=True, mode=0o700)
+        os.chmod(originals_root, 0o700)
+        result = {
+            "status": "success",
+            "downloaded": 0,
+            "unchanged": 0,
+            "failed": 0,
+            "items": [],
+            "private_output": True,
+            "external_read": True,
+            "upstream_write": False,
+            "external_delivery": False,
+        }
+        for asset in rows:
+            try:
+                if asset["availability_status"] == "available":
+                    self.normative_original_asset_file(asset["asset_id"])
+                    result["unchanged"] += 1
+                    result["items"].append(
+                        {"asset_id": asset["asset_id"], "status": "unchanged"}
+                    )
+                    continue
+                payload, final_url, media_type = downloader(asset)
+                if media_type != asset["media_type"]:
+                    raise ValueError("normative_original_media_type_mismatch")
+                if not payload or len(payload) > NORMATIVE_ORIGINAL_MAX_BYTES:
+                    raise ValueError("normative_original_size_invalid")
+                if media_type == "application/pdf" and not payload.startswith(b"%PDF-"):
+                    raise ValueError("normative_original_not_pdf")
+                final = urlsplit(str(final_url))
+                if final.scheme != "https" or final.hostname not in NORMATIVE_ORIGINAL_ALLOWED_HOSTS:
+                    raise ValueError("normative_original_redirect_not_allowlisted")
+                digest = hashlib.sha256(payload).hexdigest()
+                relative_path = Path("normative-originals") / (
+                    asset["asset_id"] + asset["file_extension"]
+                )
+                destination = self.paths.private_root / relative_path
+                temporary_path: Optional[Path] = None
+                try:
+                    with tempfile.NamedTemporaryFile(
+                        mode="wb",
+                        dir=originals_root,
+                        prefix=f".{asset['asset_id']}.",
+                        delete=False,
+                    ) as temporary:
+                        temporary.write(payload)
+                        temporary.flush()
+                        os.fsync(temporary.fileno())
+                        temporary_path = Path(temporary.name)
+                    os.chmod(temporary_path, 0o600)
+                    os.replace(temporary_path, destination)
+                    os.chmod(destination, 0o600)
+                finally:
+                    if temporary_path and temporary_path.exists():
+                        temporary_path.unlink()
+                timestamp = now_iso()
+                with self.database.transaction() as connection:
+                    before = {
+                        "availability_status": asset["availability_status"],
+                        "sha256": asset.get("sha256") or "",
+                    }
+                    connection.execute(
+                        """
+                        UPDATE normative_original_assets
+                        SET availability_status='available',local_relative_path=?,
+                            sha256=?,byte_size=?,failure_reason_code='',retrieved_at=?,
+                            updated_at=?
+                        WHERE asset_id=?
+                        """,
+                        (
+                            relative_path.as_posix(),
+                            digest,
+                            len(payload),
+                            timestamp,
+                            timestamp,
+                            asset["asset_id"],
+                        ),
+                    )
+                    self.database.audit(
+                        stable_id("cwaudit", "normative_original_cached", asset["asset_id"], digest),
+                        "normative_original_cached",
+                        "system_normative_original_sync",
+                        "normative_original_asset",
+                        asset["asset_id"],
+                        before,
+                        {
+                            "availability_status": "available",
+                            "sha256": digest,
+                            "byte_size": len(payload),
+                        },
+                        {
+                            "official_host": final.hostname,
+                            "upstream_write": False,
+                            "external_delivery": False,
+                        },
+                        connection=connection,
+                    )
+                result["downloaded"] += 1
+                result["items"].append(
+                    {
+                        "asset_id": asset["asset_id"],
+                        "status": "available",
+                        "sha256": digest,
+                        "byte_size": len(payload),
+                    }
+                )
+            except Exception as error:
+                reason_code = (
+                    str(error)
+                    if isinstance(error, ValueError)
+                    and str(error).startswith("normative_original_")
+                    else type(error).__name__
+                )
+                timestamp = now_iso()
+                with self.database.transaction() as connection:
+                    connection.execute(
+                        """
+                        UPDATE normative_original_assets
+                        SET availability_status='failed',failure_reason_code=?,updated_at=?
+                        WHERE asset_id=?
+                        """,
+                        (safe_excerpt(reason_code, 80), timestamp, asset["asset_id"]),
+                    )
+                result["failed"] += 1
+                result["items"].append(
+                    {
+                        "asset_id": asset["asset_id"],
+                        "status": "failed",
+                        "reason_code": safe_excerpt(reason_code, 80),
+                    }
+                )
+        if result["failed"]:
+            result["status"] = (
+                "partial"
+                if result["downloaded"] or result["unchanged"]
+                else "failed"
+            )
+        return result
+
+    def normative_original_asset_file(self, asset_id: str) -> dict[str, Any]:
+        asset = self.database.one(
+            "SELECT * FROM normative_original_assets WHERE asset_id=?",
+            (asset_id,),
+        )
+        if not asset:
+            raise KeyError("normative_original_asset_not_found")
+        if asset["availability_status"] != "available":
+            raise ValueError("normative_original_asset_not_available")
+        relative_path = Path(asset.get("local_relative_path") or "")
+        originals_root = (self.paths.private_root / "normative-originals").resolve()
+        unresolved_candidate = self.paths.private_root / relative_path
+        candidate = unresolved_candidate.resolve()
+        if (
+            relative_path.is_absolute()
+            or ".." in relative_path.parts
+            or not candidate.is_relative_to(originals_root)
+            or unresolved_candidate.is_symlink()
+        ):
+            raise ValueError("normative_original_asset_path_invalid")
+        if not candidate.is_file():
+            raise ValueError("normative_original_asset_file_missing")
+        payload = candidate.read_bytes()
+        if len(payload) != int(asset.get("byte_size") or 0):
+            raise ValueError("normative_original_asset_size_mismatch")
+        if hashlib.sha256(payload).hexdigest() != asset.get("sha256"):
+            raise ValueError("normative_original_asset_hash_mismatch")
+        return {
+            "asset_id": asset["asset_id"],
+            "path": candidate,
+            "media_type": asset["media_type"],
+            "title": asset["title"],
+        }
+
+    def _normative_catalog_reuse_sources(self) -> list[dict[str, Any]]:
+        """Return verified catalog URLs not already covered by the maintained table."""
+
+        maintained = load_normative_monitoring_coverage(self.paths.root)
+        maintained_urls = {
+            canonical_https_url(source["url"])
+            for item in maintained["items"]
+            for source in item["sources"]
+        }
+        rows = self.database.query(
+            """
+            SELECT d.document_id,d.identifier,d.title,d.jurisdiction,
+                   d.issuing_body,d.document_type,d.official_url AS source_url
+            FROM normative_documents d
+            WHERE d.evidence_status IN ('corroborated','confirmed')
+              AND d.lifecycle_status IN ('active','superseded')
+            UNION ALL
+            SELECT d.document_id,d.identifier,d.title,d.jurisdiction,
+                   d.issuing_body,d.document_type,v.source_url
+            FROM normative_document_versions v
+            JOIN normative_documents d ON d.document_id=v.document_id
+            WHERE v.evidence_status IN ('corroborated','confirmed')
+              AND d.evidence_status IN ('corroborated','confirmed')
+              AND d.lifecycle_status IN ('active','superseded')
+            UNION ALL
+            SELECT d.document_id,d.identifier,d.title,d.jurisdiction,
+                   d.issuing_body,d.document_type,e.source_url
+            FROM normative_evidence_refs e
+            JOIN normative_documents d ON d.document_id=e.document_id
+            WHERE e.evidence_status IN ('corroborated','confirmed')
+              AND d.evidence_status IN ('corroborated','confirmed')
+              AND d.lifecycle_status IN ('active','superseded')
+            """
+        )
+        grouped: dict[str, dict[str, Any]] = {}
+        for row in rows:
+            try:
+                source_url = canonical_https_url(row.get("source_url") or "")
+            except ValueError:
+                continue
+            if source_url in maintained_urls:
+                continue
+            group = grouped.setdefault(
+                source_url,
+                {
+                    "url": source_url,
+                    "document_ids": set(),
+                    "document_labels": set(),
+                    "identifiers": set(),
+                    "jurisdictions": set(),
+                    "issuing_bodies": set(),
+                    "document_types": set(),
+                },
+            )
+            group["document_ids"].add(str(row["document_id"]))
+            group["document_labels"].add(
+                f"{row['identifier']} · {row['title']}"
+            )
+            group["identifiers"].add(str(row["identifier"]))
+            group["jurisdictions"].add(str(row["jurisdiction"]))
+            group["issuing_bodies"].add(str(row["issuing_body"]))
+            group["document_types"].add(str(row["document_type"]))
+
+        result: list[dict[str, Any]] = []
+        for source_url in sorted(grouped):
+            group = grouped[source_url]
+            identifiers = sorted(group["identifiers"])
+            identifier_label = "；".join(identifiers)
+            source = {
+                "source_id": stable_id("cwnormsource", source_url),
+                "label": safe_excerpt(f"{identifier_label} 官方来源", 160),
+                "url": source_url,
+                **monitoring_strategy(source_url),
+            }
+            result.append(
+                {
+                    "gap_id": stable_id("cwnormgap", source_url),
+                    "item": {
+                        "jurisdiction": safe_excerpt(
+                            " / ".join(sorted(group["jurisdictions"])), 160
+                        ),
+                        "name": safe_excerpt(identifier_label, 300),
+                        "nature": safe_excerpt(
+                            " / ".join(sorted(group["document_types"])), 160
+                        ),
+                        "official_body": safe_excerpt(
+                            " / ".join(sorted(group["issuing_bodies"])), 300
+                        ),
+                    },
+                    "source": source,
+                    "document_ids": sorted(group["document_ids"]),
+                    "document_labels": sorted(group["document_labels"]),
+                }
+            )
+        return result
+
+    def _normative_manual_query_source(
+        self, catalog_source_id: str
+    ) -> tuple[dict[str, Any], dict[str, Any]]:
+        catalog = load_normative_monitoring_coverage(self.paths.root)
+        for item in catalog["items"]:
+            for source in item["sources"]:
+                if source["source_id"] == catalog_source_id:
+                    if source["capture_mode"] != "manual_query":
+                        raise ValueError("该官方入口不是人工条件查询入口")
+                    return item, source
+        for candidate in self._normative_catalog_reuse_sources():
+            source = candidate["source"]
+            if source["source_id"] == catalog_source_id:
+                if source["capture_mode"] != "manual_query":
+                    raise ValueError("该官方入口不是人工条件查询入口")
+                return candidate["item"], source
+        raise KeyError("normative_manual_query_source_not_found")
+
+    def record_normative_manual_query_review(
+        self,
+        catalog_source_id: str,
+        *,
+        reviewed_on: date,
+        outcome: str,
+        review_scope: str,
+        finding_summary: str,
+        next_action: str,
+        reviewer: str,
+        reason: str,
+        confirm_portal_query_performed: bool,
+        acknowledge_no_result_set_saved: bool,
+        acknowledge_no_applicability_conclusion: bool,
+    ) -> dict[str, Any]:
+        """Append one minimal receipt for a source that cannot be auto-fetched."""
+
+        if not re.fullmatch(r"cwnormsource_[0-9a-f]{20}", catalog_source_id):
+            raise ValueError("法规监控来源 ID 格式无效")
+        if not (
+            confirm_portal_query_performed
+            and acknowledge_no_result_set_saved
+            and acknowledge_no_applicability_conclusion
+        ):
+            raise ValueError(
+                "保存前必须确认已实际查询、未保存结果集且未形成产品适用性结论"
+            )
+        if reviewed_on > datetime.now().astimezone().date():
+            raise ValueError("人工查询复核日期不能晚于今天")
+        if outcome not in {
+            "no_relevant_change",
+            "followup_required",
+            "access_blocked",
+        }:
+            raise ValueError("人工查询复核结论无效")
+        reviewer, reason = clean_control_actor(reviewer, reason)
+        scope = safe_excerpt(review_scope, 1000)
+        finding = safe_excerpt(finding_summary, 1000)
+        action = safe_excerpt(next_action, 1000)
+        if len(scope) < 8 or len(finding) < 8:
+            raise ValueError("查询范围和复核摘要均至少需要 8 个字符")
+        if outcome != "no_relevant_change" and len(action) < 4:
+            raise ValueError("需要跟进或查询受阻时必须记录下一步")
+
+        _, source = self._normative_manual_query_source(catalog_source_id)
+        source_url = canonical_https_url(source["url"])
+        payload = {
+            "source_id": catalog_source_id,
+            "source_url": source_url,
+            "reviewed_on": reviewed_on.isoformat(),
+            "outcome": outcome,
+            "review_scope": scope,
+            "finding_summary": finding,
+            "next_action": action,
+            "reviewer": reviewer,
+            "reason": reason,
+        }
+        content_hash = hashlib.sha256(
+            json_dump(payload).encode("utf-8")
+        ).hexdigest()
+        receipt_id = stable_id(
+            "cwnormmanual", catalog_source_id, content_hash
+        )
+        timestamp = now_iso()
+        with self.database.transaction() as connection:
+            existing = connection.execute(
+                """
+                SELECT receipt_id FROM normative_manual_query_review_receipts
+                WHERE source_id=? AND content_hash=?
+                """,
+                (catalog_source_id, content_hash),
+            ).fetchone()
+            if not existing:
+                receipt_count = int(
+                    connection.execute(
+                        """
+                        SELECT COUNT(*) FROM normative_manual_query_review_receipts
+                        WHERE source_id=?
+                        """,
+                        (catalog_source_id,),
+                    ).fetchone()[0]
+                )
+                connection.execute(
+                    """
+                    INSERT INTO normative_manual_query_review_receipts(
+                        receipt_id,source_id,source_url,reviewed_on,outcome,
+                        review_scope,finding_summary,next_action,reviewer,
+                        reason,content_hash,created_at
+                    ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)
+                    """,
+                    (
+                        receipt_id,
+                        catalog_source_id,
+                        source_url,
+                        reviewed_on.isoformat(),
+                        outcome,
+                        scope,
+                        finding,
+                        action,
+                        reviewer,
+                        reason,
+                        content_hash,
+                        timestamp,
+                    ),
+                )
+                self.database.audit(
+                    stable_id(
+                        "cwaudit", "normative_manual_query_review", receipt_id
+                    ),
+                    "normative_manual_query_review_saved",
+                    reviewer,
+                    "normative_manual_query_source",
+                    catalog_source_id,
+                    {"receipt_count": receipt_count},
+                    {
+                        "receipt_count": receipt_count + 1,
+                        "receipt_id": receipt_id,
+                        "reviewed_on": reviewed_on.isoformat(),
+                        "outcome": outcome,
+                        "content_hash": content_hash,
+                    },
+                    {
+                        "reason_hash": hashlib.sha256(
+                            reason.encode("utf-8")
+                        ).hexdigest(),
+                        "result_set_saved": False,
+                        "applicability_confirmed": False,
+                        "upstream_write": False,
+                        "external_write": False,
+                    },
+                    connection=connection,
+                )
+        return self.normative_monitoring_coverage()
+
+    def enable_normative_monitoring_source(
+        self,
+        catalog_source_id: str,
+        *,
+        actor: str,
+        reason: str,
+        confirm_single_source_enablement: bool,
+    ) -> dict[str, Any]:
+        """Register one reviewed official catalog URL as an active-test target.
+
+        Enrollment is deliberately separate from fetching.  The caller must
+        select one immutable catalog source ID and then use the existing
+        test-fetch/run commands to establish and refresh last-good snapshots.
+        """
+
+        if not re.fullmatch(r"cwnormsource_[0-9a-f]{20}", catalog_source_id):
+            raise ValueError("法规监控来源 ID 格式无效")
+        actor_label = safe_excerpt(actor, 120)
+        clean_reason = safe_excerpt(reason, 500)
+        if not 2 <= len(actor_label) <= 120 or not 8 <= len(clean_reason) <= 500:
+            raise ValueError("操作人或启用原因长度不符合要求")
+        if not confirm_single_source_enablement:
+            raise ValueError("启用单个官方入口需要显式确认已核对站点与抓取边界")
+
+        catalog = load_normative_monitoring_coverage(self.paths.root)
+        selected_item: Optional[dict[str, Any]] = None
+        selected_source: Optional[dict[str, Any]] = None
+        for item in catalog["items"]:
+            for source in item["sources"]:
+                if source["source_id"] == catalog_source_id:
+                    selected_item = item
+                    selected_source = source
+                    break
+            if selected_source:
+                break
+        if not selected_source:
+            for candidate in self._normative_catalog_reuse_sources():
+                if candidate["source"]["source_id"] == catalog_source_id:
+                    selected_item = candidate["item"]
+                    selected_source = candidate["source"]
+                    break
+        if not selected_item or not selected_source:
+            raise KeyError("normative_monitoring_source_not_found")
+        if selected_source["capture_mode"] == "manual_query":
+            raise ValueError("人工条件查询入口不能启用自动抓取，只能保留人工复核回执")
+
+        canonical_url = canonical_https_url(selected_source["url"])
+        existing_target = self.database.one(
+            "SELECT target_id,source_id,status FROM monitor_targets WHERE canonical_url=?",
+            (canonical_url,),
+        )
+        if existing_target:
+            if existing_target["status"] not in {"active_test", "active"}:
+                raise ValueError("该官方入口已有暂停目标，必须从现有目标维护流程显式恢复")
+            return {
+                "status": "success",
+                "created": False,
+                "catalog_source_id": catalog_source_id,
+                "source": self.source_detail(existing_target["source_id"]),
+                "target": self.target_detail(existing_target["target_id"]),
+                "boundary": {
+                    "fetch_performed": False,
+                    "applicability_confirmed": False,
+                    "upstream_write": False,
+                    "external_write": False,
+                },
+            }
+
+        host = (validate_https_shape(canonical_url).hostname or "").lower()
+        matching_sources = self.database.query(
+            "SELECT source_id,status,official_status FROM source_entities WHERE official_domain=?",
+            (host,),
+        )
+        if len(matching_sources) > 1:
+            raise ValueError("同一官方域名存在多个来源实体，请先人工归并")
+        source_created = False
+        if matching_sources:
+            source_row = matching_sources[0]
+            if source_row["official_status"] != "official":
+                raise ValueError("现有来源实体尚未核验为官方来源")
+            if source_row["status"] not in {"active_test", "active"}:
+                raise ValueError("现有官方来源已暂停，必须从来源维护流程显式恢复")
+            source_id = source_row["source_id"]
+        else:
+            source_id = stable_id("cwsource", host)
+            timestamp = now_iso()
+            source_payload = {
+                "source_id": source_id,
+                "candidate_id": None,
+                "name": selected_item["official_body"],
+                "short_name": selected_source["label"],
+                "source_type": "regulator",
+                "country": selected_item["jurisdiction"],
+                "official_domain": host,
+                "official_status": "official",
+                "professional_domain": "safety_emc",
+                "owner": "",
+                "status": "active_test",
+            }
+            with self.database.transaction() as connection:
+                connection.execute(
+                    """
+                    INSERT INTO source_entities(
+                        source_id,candidate_id,name,short_name,source_type,country,
+                        official_domain,official_status,professional_domain,owner,
+                        status,created_at,updated_at
+                    ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)
+                    """,
+                    (
+                        source_id,
+                        None,
+                        source_payload["name"],
+                        source_payload["short_name"],
+                        source_payload["source_type"],
+                        source_payload["country"],
+                        source_payload["official_domain"],
+                        source_payload["official_status"],
+                        source_payload["professional_domain"],
+                        source_payload["owner"],
+                        source_payload["status"],
+                        timestamp,
+                        timestamp,
+                    ),
+                )
+                connection.execute(
+                    """
+                    INSERT INTO source_entity_versions(
+                        version_id,source_id,version_no,payload_json,changed_by,reason,created_at
+                    ) VALUES(?,?,?,?,?,?,?)
+                    """,
+                    (
+                        stable_id("cwsourcev", source_id, 1),
+                        source_id,
+                        1,
+                        json_dump(source_payload),
+                        actor_label,
+                        clean_reason,
+                        timestamp,
+                    ),
+                )
+            source_created = True
+
+        target = self.create_target(
+            source_id,
+            name=f"{selected_item['name']} · {selected_source['label']}",
+            url=canonical_url,
+            monitoring_intent=(
+                "跟踪已核验官方入口的公开版本、发布时间、正文或元数据变化；"
+                "变化只进入人工研判，不确认具体产品适用性。"
+            ),
+            topics=[selected_item["name"], selected_item["nature"]],
+            standards=[],
+            products=[],
+            markets=[selected_item["jurisdiction"]],
+            change_types=["content_change", "publication_update", "version_update"],
+            exclusions=[selected_source["rights_boundary"], "具体产品适用性结论"],
+            frequency=selected_source["frequency"],
+            actor=actor_label,
+            reason=clean_reason,
+        )
+
+        timestamp = now_iso()
+        self.database.audit(
+            stable_id("cwaudit", "normative_source_enable", catalog_source_id),
+            "normative_source_enable",
+            actor_label,
+            "normative_monitoring_source",
+            catalog_source_id,
+            {"monitoring_status": "not_configured"},
+            {"monitoring_status": "active_test", "target_id": target["target_id"]},
+            {
+                "reason": clean_reason,
+                "source_created": source_created,
+                "fetch_performed": False,
+                "applicability_confirmed": False,
+                "upstream_write": False,
+                "external_write": False,
+                "created_at": timestamp,
+            },
+        )
+        return {
+            "status": "success",
+            "created": True,
+            "catalog_source_id": catalog_source_id,
+            "source": self.source_detail(source_id),
+            "target": target,
+            "boundary": {
+                "fetch_performed": False,
+                "applicability_confirmed": False,
+                "upstream_write": False,
+                "external_write": False,
+            },
+        }
+
+    def normative_monitoring_coverage(self) -> dict[str, Any]:
+        """Join all verified company paths with real local monitoring state."""
+
+        catalog = load_normative_monitoring_coverage(self.paths.root)
+
+        manual_receipts_by_source: dict[str, list[dict[str, Any]]] = {}
+        for receipt in self.database.query(
+            """
+            SELECT receipt_id,source_id,reviewed_on,outcome,review_scope,
+                   finding_summary,next_action,reviewer,reason,content_hash,
+                   created_at
+            FROM normative_manual_query_review_receipts
+            ORDER BY source_id,reviewed_on DESC,created_at DESC,receipt_id DESC
+            """
+        ):
+            manual_receipts_by_source.setdefault(
+                str(receipt["source_id"]), []
+            ).append(receipt)
+        today = datetime.now().astimezone().date()
+
+        def manual_review_state(source: dict[str, Any]) -> dict[str, Any]:
+            if source["capture_mode"] != "manual_query":
+                return {
+                    "manual_review_status": "not_applicable",
+                    "manual_review_cadence_days": None,
+                    "manual_review_receipt_count": 0,
+                    "manual_review_next_due_on": None,
+                    "manual_review_receipts": [],
+                }
+            receipts = manual_receipts_by_source.get(source["source_id"], [])
+            if not receipts:
+                return {
+                    "manual_review_status": "not_reviewed",
+                    "manual_review_cadence_days": MANUAL_QUERY_REVIEW_CADENCE_DAYS,
+                    "manual_review_receipt_count": 0,
+                    "manual_review_next_due_on": None,
+                    "manual_review_receipts": [],
+                }
+            latest_date = date.fromisoformat(str(receipts[0]["reviewed_on"]))
+            next_due = latest_date + timedelta(
+                days=MANUAL_QUERY_REVIEW_CADENCE_DAYS
+            )
+            return {
+                "manual_review_status": (
+                    "due" if today >= next_due else "current"
+                ),
+                "manual_review_cadence_days": MANUAL_QUERY_REVIEW_CADENCE_DAYS,
+                "manual_review_receipt_count": len(receipts),
+                "manual_review_next_due_on": next_due.isoformat(),
+                "manual_review_receipts": receipts[:50],
+            }
+
+        def canonical(value: Any) -> str:
+            try:
+                return canonical_https_url(str(value or ""))
+            except ValueError:
+                return ""
+
+        targets_by_url: dict[str, dict[str, Any]] = {}
+        for target in self.database.query(
+            """
+            SELECT target_id,name,canonical_url,status,
+                   (SELECT MAX(completed_at) FROM fetch_runs run
+                    WHERE run.target_id=monitor_targets.target_id) AS last_fetch_at,
+                   (SELECT MAX(completed_at) FROM fetch_runs run
+                    WHERE run.target_id=monitor_targets.target_id
+                      AND run.status='success') AS last_success_at,
+                   (SELECT run.status FROM fetch_runs run
+                    WHERE run.target_id=monitor_targets.target_id
+                    ORDER BY run.started_at DESC LIMIT 1) AS last_fetch_status,
+                   (SELECT run.error_code FROM fetch_runs run
+                    WHERE run.target_id=monitor_targets.target_id
+                    ORDER BY run.started_at DESC LIMIT 1) AS last_error_code,
+                   (SELECT snapshot_id FROM snapshots snapshot
+                    WHERE snapshot.target_id=monitor_targets.target_id
+                      AND snapshot.is_last_good=1
+                    ORDER BY snapshot.fetched_at DESC LIMIT 1) AS last_good_snapshot_id
+            FROM monitor_targets
+            ORDER BY updated_at DESC,target_id
+            """
+        ):
+            target_url = canonical(target.get("canonical_url"))
+            if target_url and target_url not in targets_by_url:
+                targets_by_url[target_url] = target
+
+        assets_by_url: dict[str, list[dict[str, Any]]] = {}
+        for asset in self.database.query(
+            """
+            SELECT asset_id,source_url,availability_status
+            FROM normative_original_assets
+            ORDER BY asset_id
+            """
+        ):
+            asset_url = canonical(asset.get("source_url"))
+            if asset_url:
+                assets_by_url.setdefault(asset_url, []).append(asset)
+
+        documents_by_url: dict[str, dict[str, str]] = {}
+        linked_rows = self.database.query(
+            """
+            SELECT d.document_id,d.identifier,d.title,d.official_url AS source_url
+            FROM normative_documents d
+            WHERE d.evidence_status IN ('corroborated','confirmed')
+              AND d.lifecycle_status IN ('active','superseded')
+            UNION ALL
+            SELECT d.document_id,d.identifier,d.title,v.source_url
+            FROM normative_document_versions v
+            JOIN normative_documents d ON d.document_id=v.document_id
+            WHERE v.evidence_status IN ('corroborated','confirmed')
+              AND d.evidence_status IN ('corroborated','confirmed')
+              AND d.lifecycle_status IN ('active','superseded')
+            UNION ALL
+            SELECT d.document_id,d.identifier,d.title,e.source_url
+            FROM normative_evidence_refs e
+            JOIN normative_documents d ON d.document_id=e.document_id
+            WHERE e.evidence_status IN ('corroborated','confirmed')
+              AND d.evidence_status IN ('corroborated','confirmed')
+              AND d.lifecycle_status IN ('active','superseded')
+            """
+        )
+        for linked in linked_rows:
+            linked_url = canonical(linked.get("source_url"))
+            if linked_url:
+                documents_by_url.setdefault(linked_url, {})[
+                    str(linked["document_id"])
+                ] = f"{linked['identifier']} · {linked['title']}"
+
+        active_sources = 0
+        paused_sources = 0
+        last_good_sources = 0
+        original_asset_sources = 0
+        blocked_sources = 0
+        manual_sources = 0
+        linked_paths = 0
+        for item in catalog["items"]:
+            item_linked = False
+            item_active = False
+            item_paused = False
+            for source in item["sources"]:
+                source_url = canonical(source["url"])
+                target = targets_by_url.get(source_url)
+                assets = assets_by_url.get(source_url, [])
+                linked_document_ids = sorted(documents_by_url.get(source_url, {}))
+                available_assets = [
+                    asset
+                    for asset in assets
+                    if asset["availability_status"] == "available"
+                ]
+                if target and target["status"] in {"active", "active_test"}:
+                    monitoring_status = "active"
+                    active_sources += 1
+                    item_active = True
+                    if target.get("last_fetch_status") == "failed":
+                        blocked_sources += 1
+                elif target and target["status"] == "paused":
+                    monitoring_status = "paused"
+                    paused_sources += 1
+                    item_paused = True
+                else:
+                    monitoring_status = "not_configured"
+                has_last_good_snapshot = bool(
+                    target and target.get("last_good_snapshot_id")
+                )
+                if has_last_good_snapshot:
+                    last_good_sources += 1
+                if available_assets:
+                    original_asset_sources += 1
+                if source["capture_mode"] == "manual_query":
+                    manual_sources += 1
+                if linked_document_ids:
+                    item_linked = True
+                review_state = manual_review_state(source)
+                source.update(
+                    {
+                        "monitoring_status": monitoring_status,
+                        "target_id": target["target_id"] if target else None,
+                        "target_name": target["name"] if target else None,
+                        "last_fetch_at": target.get("last_fetch_at") if target else None,
+                        "last_success_at": target.get("last_success_at") if target else None,
+                        "last_fetch_status": target.get("last_fetch_status") if target else None,
+                        "last_error_code": (
+                            safe_excerpt(target.get("last_error_code") or "", 160)
+                            if target
+                            else None
+                        ),
+                        "last_good_snapshot_status": (
+                            "available"
+                            if has_last_good_snapshot
+                            else "not_available"
+                        ),
+                        "available_original_asset_count": len(available_assets),
+                        "linked_document_ids": linked_document_ids,
+                        **review_state,
+                    }
+                )
+            if item_linked:
+                linked_paths += 1
+            item["coverage_status"] = (
+                "active"
+                if item_active
+                else "paused"
+                if item_paused
+                else "catalog_linked"
+                if item_linked
+                else "strategy_only"
+            )
+
+        source_count = sum(len(item["sources"]) for item in catalog["items"])
+        coverage_source_urls = {
+            canonical(source["url"])
+            for item in catalog["items"]
+            for source in item["sources"]
+        }
+        catalog_source_urls = set(documents_by_url)
+        reuse_sources: list[dict[str, Any]] = []
+        reuse_active_sources = 0
+        reuse_paused_sources = 0
+        reuse_last_good_sources = 0
+        reuse_original_asset_sources = 0
+        reuse_blocked_sources = 0
+        reuse_manual_sources = 0
+        for candidate in self._normative_catalog_reuse_sources():
+            source = dict(candidate["source"])
+            source_url = canonical(source["url"])
+            target = targets_by_url.get(source_url)
+            assets = assets_by_url.get(source_url, [])
+            available_assets = [
+                asset
+                for asset in assets
+                if asset["availability_status"] == "available"
+            ]
+            if target and target["status"] in {"active", "active_test"}:
+                monitoring_status = "active"
+                reuse_active_sources += 1
+                if target.get("last_fetch_status") == "failed":
+                    reuse_blocked_sources += 1
+            elif target and target["status"] == "paused":
+                monitoring_status = "paused"
+                reuse_paused_sources += 1
+            else:
+                monitoring_status = "not_configured"
+            has_last_good_snapshot = bool(
+                target and target.get("last_good_snapshot_id")
+            )
+            if has_last_good_snapshot:
+                reuse_last_good_sources += 1
+            if available_assets:
+                reuse_original_asset_sources += 1
+            if source["capture_mode"] == "manual_query":
+                reuse_manual_sources += 1
+            review_state = manual_review_state(source)
+            source.update(
+                {
+                    "monitoring_status": monitoring_status,
+                    "target_id": target["target_id"] if target else None,
+                    "target_name": target["name"] if target else None,
+                    "last_fetch_at": target.get("last_fetch_at") if target else None,
+                    "last_success_at": target.get("last_success_at") if target else None,
+                    "last_fetch_status": target.get("last_fetch_status") if target else None,
+                    "last_error_code": (
+                        safe_excerpt(target.get("last_error_code") or "", 160)
+                        if target
+                        else None
+                    ),
+                    "last_good_snapshot_status": (
+                        "available"
+                        if has_last_good_snapshot
+                        else "not_available"
+                    ),
+                    "available_original_asset_count": len(available_assets),
+                    "linked_document_ids": candidate["document_ids"],
+                    **review_state,
+                }
+            )
+            reuse_sources.append(
+                {
+                    "gap_id": candidate["gap_id"],
+                    **source,
+                    "document_ids": candidate["document_ids"],
+                    "document_labels": candidate["document_labels"],
+                    "evidence_scope": "verified_catalog_reference",
+                    "monitoring_strategy_status": (
+                        "active"
+                        if monitoring_status == "active"
+                        else "paused"
+                        if monitoring_status == "paused"
+                        else "strategy_ready"
+                    ),
+                    "applicability_status": "unassessed",
+                }
+            )
+        reuse_source_count = len(reuse_sources)
+        reuse_automatic_eligible = reuse_source_count - reuse_manual_sources
+        reuse_automatic_unconfigured = (
+            reuse_automatic_eligible
+            - reuse_active_sources
+            - reuse_paused_sources
+        )
+        operational_sources = [
+            source
+            for item in catalog["items"]
+            for source in item["sources"]
+        ] + reuse_sources
+        manual_review_current_sources = sum(
+            source["manual_review_status"] == "current"
+            for source in operational_sources
+        )
+        manual_review_due_sources = sum(
+            source["manual_review_status"] == "due"
+            for source in operational_sources
+        )
+        manual_review_not_reviewed_sources = sum(
+            source["manual_review_status"] == "not_reviewed"
+            for source in operational_sources
+        )
+        return {
+            **catalog,
+            "generated_at": now_iso(),
+            "summary": {
+                "path_count": len(catalog["items"]),
+                "official_source_count": source_count,
+                "strategy_defined_source_count": source_count,
+                "automatic_eligible_source_count": source_count - manual_sources,
+                "automatic_monitoring_source_count": active_sources,
+                "automatic_unconfigured_source_count": source_count
+                - manual_sources
+                - active_sources
+                - paused_sources,
+                "paused_monitoring_source_count": paused_sources,
+                "last_good_source_count": last_good_sources,
+                "available_original_source_count": original_asset_sources,
+                "catalog_linked_path_count": linked_paths,
+                "manual_query_source_count": manual_sources,
+                "unconfigured_source_count": source_count
+                - active_sources
+                - paused_sources,
+                "operational_source_count": source_count + reuse_source_count,
+                "operational_automatic_eligible_source_count": (
+                    source_count - manual_sources + reuse_automatic_eligible
+                ),
+                "operational_automatic_monitoring_source_count": (
+                    active_sources + reuse_active_sources
+                ),
+                "operational_automatic_unconfigured_source_count": (
+                    source_count
+                    - manual_sources
+                    - active_sources
+                    - paused_sources
+                    + reuse_automatic_unconfigured
+                ),
+                "operational_paused_monitoring_source_count": (
+                    paused_sources + reuse_paused_sources
+                ),
+                "operational_last_good_source_count": (
+                    last_good_sources + reuse_last_good_sources
+                ),
+                "operational_available_original_source_count": (
+                    original_asset_sources + reuse_original_asset_sources
+                ),
+                "operational_fetch_blocked_source_count": (
+                    blocked_sources + reuse_blocked_sources
+                ),
+                "operational_manual_query_source_count": (
+                    manual_sources + reuse_manual_sources
+                ),
+                "operational_manual_review_current_source_count": (
+                    manual_review_current_sources
+                ),
+                "operational_manual_review_due_source_count": (
+                    manual_review_due_sources
+                ),
+                "operational_manual_review_not_reviewed_source_count": (
+                    manual_review_not_reviewed_sources
+                ),
+            },
+            "catalog_reuse": {
+                "source_count": len(catalog_source_urls),
+                "covered_source_count": len(
+                    catalog_source_urls & coverage_source_urls
+                ),
+                "uncovered_source_count": reuse_source_count,
+                "uncovered_document_count": len(
+                    {
+                        document_id
+                        for item in reuse_sources
+                        for document_id in item["document_ids"]
+                    }
+                ),
+                "automatic_eligible_source_count": reuse_automatic_eligible,
+                "automatic_monitoring_source_count": reuse_active_sources,
+                "automatic_unconfigured_source_count": reuse_automatic_unconfigured,
+                "paused_monitoring_source_count": reuse_paused_sources,
+                "last_good_source_count": reuse_last_good_sources,
+                "available_original_source_count": reuse_original_asset_sources,
+                "fetch_blocked_source_count": reuse_blocked_sources,
+                "manual_query_source_count": reuse_manual_sources,
+                "items": reuse_sources,
+                "boundary": {
+                    "source_reference_reusable": True,
+                    "product_applicability_confirmed": False,
+                    "automatic_target_creation": False,
+                },
+            },
+            "boundary": {
+                "applicability_confirmed": False,
+                "automatic_target_creation": False,
+                "upstream_write": False,
+                "external_write": False,
+            },
+        }
+
     def list_normative_documents(
         self,
         *,
         query: Optional[str] = None,
         document_type: Optional[str] = None,
         jurisdiction: Optional[str] = None,
+        has_upcoming: Optional[bool] = None,
         limit: int = 100,
         offset: int = 0,
         document_id: Optional[str] = None,
         as_of_date: Optional[date] = None,
         include_aliases: bool = True,
     ) -> dict[str, Any]:
-        conditions: list[str] = []
+        conditions: list[str] = [
+            "d.evidence_status IN ('corroborated','confirmed')",
+            "d.lifecycle_status IN ('active','superseded')",
+        ]
         parameters: list[Any] = []
         cleaned_query = safe_excerpt(query, 160).strip() if query else ""
         normalized_query = normalize_normative_search_term(cleaned_query)
-        text_search_enabled = len(normalized_query) >= 4
-        if document_id:
-            conditions.append("d.document_id=?")
-            parameters.append(document_id)
-        if cleaned_query:
-            search_conditions = [
+        query_terms = normative_search_terms(cleaned_query)
+        reference_date = as_of_date or datetime.now().astimezone().date()
+        reference_day = reference_date.isoformat()
+
+        def search_clause(raw_term: str, normalized_term: str) -> tuple[str, list[Any]]:
+            clauses = [
                 "EXISTS(SELECT 1 FROM normative_document_aliases alias "
                 "WHERE alias.document_id=d.document_id "
                 "AND alias.evidence_status IN ('corroborated','confirmed') "
                 "AND alias.normalized_alias=?)"
             ]
-            parameters.append(normalized_query)
-            if text_search_enabled:
-                search_conditions.extend(
+            values: list[Any] = [normalized_term]
+            if len(normalized_term) >= 4:
+                clauses.extend(
                     (
                         "d.identifier LIKE ? ESCAPE '\\'",
                         "d.title LIKE ? ESCAPE '\\'",
@@ -13684,17 +15552,54 @@ class ComplianceWatchService:
                         "d.jurisdiction LIKE ? ESCAPE '\\'",
                     )
                 )
-                value = _literal_like_pattern(cleaned_query)
-                parameters.extend((value, value, value, value, value))
-            conditions.append(
-                "(" + " OR ".join(search_conditions) + ")"
-            )
+                literal_value = _literal_like_pattern(raw_term)
+                values.extend((literal_value,) * 5)
+            return "(" + " OR ".join(clauses) + ")", values
+
+        if document_id:
+            conditions.append("d.document_id=?")
+            parameters.append(document_id)
+        if cleaned_query:
+            if not normalized_query:
+                conditions.append("0=1")
+            else:
+                full_clause, full_values = search_clause(
+                    cleaned_query, normalized_query
+                )
+                alternatives = [full_clause]
+                search_values = list(full_values)
+                if len(query_terms) > 1:
+                    term_clauses: list[str] = []
+                    term_values: list[Any] = []
+                    for raw_term, normalized_term in query_terms:
+                        term_clause, values = search_clause(raw_term, normalized_term)
+                        term_clauses.append(term_clause)
+                        term_values.extend(values)
+                    alternatives.append("(" + " AND ".join(term_clauses) + ")")
+                    search_values.extend(term_values)
+                conditions.append("(" + " OR ".join(alternatives) + ")")
+                parameters.extend(search_values)
         if document_type:
             conditions.append("d.document_type=?")
             parameters.append(document_type)
         if jurisdiction:
             conditions.append("d.jurisdiction=?")
             parameters.append(jurisdiction)
+        if has_upcoming is not None:
+            upcoming_clause = """
+                EXISTS(
+                    SELECT 1 FROM normative_document_versions upcoming_filter
+                    WHERE upcoming_filter.document_id=d.document_id
+                      AND upcoming_filter.status IN ('current','original')
+                      AND upcoming_filter.evidence_status IN ('corroborated','confirmed')
+                      AND COALESCE(
+                          upcoming_filter.effective_from,
+                          upcoming_filter.publication_date
+                      )>?
+                )
+            """
+            conditions.append(upcoming_clause if has_upcoming else f"NOT {upcoming_clause}")
+            parameters.append(reference_day)
         where = " WHERE " + " AND ".join(conditions) if conditions else ""
         total = self.database.scalar(
             f"SELECT COUNT(*) FROM normative_documents d{where}", parameters
@@ -13707,8 +15612,6 @@ class ComplianceWatchService:
             if cleaned_query
             else "0 AS search_rank,"
         )
-        reference_date = as_of_date or datetime.now().astimezone().date()
-        reference_day = reference_date.isoformat()
         rows = self.database.query(
             f"""
             SELECT d.*,
@@ -13726,20 +15629,32 @@ class ComplianceWatchService:
                    v.retrieved_at AS current_version_retrieved_at,
                    v.created_at AS current_version_created_at,
                    (SELECT COUNT(*) FROM normative_document_versions versions
-                    WHERE versions.document_id=d.document_id) AS version_count,
+                    WHERE versions.document_id=d.document_id
+                      AND versions.evidence_status IN ('corroborated','confirmed'))
+                       AS version_count,
                    (SELECT COUNT(*) FROM normative_document_versions upcoming
                     WHERE upcoming.document_id=d.document_id
                       AND upcoming.status IN ('current','original')
                       AND upcoming.evidence_status IN ('corroborated','confirmed')
-                      AND upcoming.effective_from>?)
+                      AND COALESCE(
+                          upcoming.effective_from,
+                          upcoming.publication_date
+                      )>?)
                        AS upcoming_version_count,
                    (SELECT COUNT(*) FROM normative_clauses clauses
-                    WHERE clauses.version_id=v.version_id) AS clause_count,
+                    WHERE clauses.version_id=v.version_id
+                      AND clauses.evidence_status IN ('corroborated','confirmed'))
+                       AS clause_count,
                    (SELECT COUNT(*) FROM clause_interpretations interpretations
                     JOIN normative_clauses clauses ON clauses.clause_id=interpretations.clause_id
-                    WHERE clauses.version_id=v.version_id) AS interpretation_count,
+                    WHERE clauses.version_id=v.version_id
+                      AND clauses.evidence_status IN ('corroborated','confirmed')
+                      AND interpretations.review_status IN ('draft','reviewed'))
+                       AS interpretation_count,
                    (SELECT COUNT(*) FROM normative_evidence_refs evidence
-                    WHERE evidence.document_id=d.document_id) AS evidence_count
+                    WHERE evidence.document_id=d.document_id
+                      AND evidence.evidence_status IN ('corroborated','confirmed'))
+                       AS evidence_count
             FROM normative_documents d
             LEFT JOIN normative_document_versions v ON v.version_id=COALESCE(
                 (
@@ -13748,10 +15663,14 @@ class ComplianceWatchService:
                     WHERE effective.document_id=d.document_id
                       AND effective.status IN ('current','original')
                       AND effective.evidence_status IN ('corroborated','confirmed')
-                      AND (
-                          effective.effective_from IS NULL
-                          OR effective.effective_from<=?
-                      )
+                      AND COALESCE(
+                          effective.effective_from,
+                          effective.publication_date
+                      ) IS NOT NULL
+                      AND COALESCE(
+                          effective.effective_from,
+                          effective.publication_date
+                      )<=?
                     ORDER BY COALESCE(
                                effective.effective_from,
                                effective.publication_date,
@@ -13762,11 +15681,32 @@ class ComplianceWatchService:
                     LIMIT 1
                 ),
                 (
+                    SELECT upcoming.version_id
+                    FROM normative_document_versions upcoming
+                    WHERE upcoming.document_id=d.document_id
+                      AND upcoming.status IN ('current','original')
+                      AND upcoming.evidence_status IN ('corroborated','confirmed')
+                      AND COALESCE(
+                          upcoming.effective_from,
+                          upcoming.publication_date
+                      )>?
+                    ORDER BY COALESCE(
+                               upcoming.effective_from,
+                               upcoming.publication_date
+                             ) ASC,
+                             upcoming.created_at ASC,
+                             upcoming.version_id ASC
+                    LIMIT 1
+                ),
+                (
                     SELECT fallback.version_id
                     FROM normative_document_versions fallback
                     WHERE fallback.version_id=d.current_version_id
+                      AND fallback.document_id=d.document_id
                       AND fallback.status IN ('current','original')
                       AND fallback.evidence_status IN ('corroborated','confirmed')
+                      AND fallback.effective_from IS NULL
+                      AND fallback.publication_date IS NULL
                     LIMIT 1
                 )
             )
@@ -13776,6 +15716,7 @@ class ComplianceWatchService:
             """,
             (
                 *((normalized_query,) if cleaned_query else ()),
+                reference_day,
                 reference_day,
                 reference_day,
                 *parameters,
@@ -13790,7 +15731,21 @@ class ComplianceWatchService:
         aliases_by_document: dict[str, list[dict[str, str]]] = {}
         if include_aliases and decoded:
             placeholders = ",".join("?" for _ in decoded)
-            matched_alias_filter = " OR normalized_alias=?" if cleaned_query else ""
+            matched_terms = []
+            if cleaned_query:
+                matched_terms = list(
+                    dict.fromkeys(
+                        [normalized_query]
+                        + [normalized for _, normalized in query_terms]
+                    )
+                )[:8]
+            matched_alias_filter = (
+                " OR normalized_alias IN ("
+                + ",".join("?" for _ in matched_terms)
+                + ")"
+                if matched_terms
+                else ""
+            )
             alias_rows = self.database.query(
                 f"""
                 WITH ranked_aliases AS (
@@ -13820,7 +15775,7 @@ class ComplianceWatchService:
                 """,
                 (
                     *(item["document_id"] for item in decoded),
-                    *((normalized_query,) if cleaned_query else ()),
+                    *matched_terms,
                 ),
             )
             for alias in alias_rows:
@@ -13833,14 +15788,83 @@ class ComplianceWatchService:
             item["matched_aliases"] = [
                 alias["alias"]
                 for alias in aliases
-                if cleaned_query and alias["normalized_alias"] == normalized_query
-            ]
+                if alias["normalized_alias"] in matched_terms
+            ][:8]
+        catalog_summary = self.database.one(
+            """
+            SELECT
+                (SELECT COUNT(*) FROM normative_documents document
+                 WHERE document.evidence_status IN ('corroborated','confirmed')
+                   AND document.lifecycle_status IN ('active','superseded')) AS document_count,
+                (SELECT COUNT(*) FROM normative_document_versions version
+                 JOIN normative_documents document
+                   ON document.document_id=version.document_id
+                 WHERE version.evidence_status IN ('corroborated','confirmed')
+                   AND document.evidence_status IN ('corroborated','confirmed')
+                   AND document.lifecycle_status IN ('active','superseded')) AS version_count,
+                (SELECT COUNT(*) FROM normative_clauses clause
+                 JOIN normative_document_versions version
+                   ON version.version_id=clause.version_id
+                 JOIN normative_documents document
+                   ON document.document_id=version.document_id
+                 WHERE clause.evidence_status IN ('corroborated','confirmed')
+                   AND version.evidence_status IN ('corroborated','confirmed')
+                   AND document.evidence_status IN ('corroborated','confirmed')
+                   AND document.lifecycle_status IN ('active','superseded')) AS clause_count,
+                (SELECT COUNT(*) FROM normative_evidence_refs evidence
+                 JOIN normative_documents document
+                   ON document.document_id=evidence.document_id
+                 WHERE evidence.evidence_status IN ('corroborated','confirmed')
+                   AND document.evidence_status IN ('corroborated','confirmed')
+                   AND document.lifecycle_status IN ('active','superseded')) AS evidence_count,
+                (SELECT COUNT(DISTINCT document.jurisdiction)
+                 FROM normative_documents document
+                 WHERE document.evidence_status IN ('corroborated','confirmed')
+                   AND document.lifecycle_status IN ('active','superseded')) AS jurisdiction_count
+            """
+        ) or {}
+        catalog_jurisdictions = [
+            row["jurisdiction"]
+            for row in self.database.query(
+                """
+                SELECT DISTINCT jurisdiction
+                FROM normative_documents
+                WHERE evidence_status IN ('corroborated','confirmed')
+                  AND lifecycle_status IN ('active','superseded')
+                ORDER BY jurisdiction
+                """
+            )
+        ]
+        catalog_document_types = [
+            row["document_type"]
+            for row in self.database.query(
+                """
+                SELECT DISTINCT document_type
+                FROM normative_documents
+                WHERE evidence_status IN ('corroborated','confirmed')
+                  AND lifecycle_status IN ('active','superseded')
+                ORDER BY document_type
+                """
+            )
+        ]
         return {
             "items": decoded,
             "total": int(total or 0),
             "limit": limit,
             "offset": offset,
             "generated_at": now_iso(),
+            "resolved_as_of_date": reference_day,
+            "as_of_is_future": reference_date > datetime.now().astimezone().date(),
+            "catalog_summary": {
+                "document_count": int(catalog_summary.get("document_count") or 0),
+                "version_count": int(catalog_summary.get("version_count") or 0),
+                "clause_count": int(catalog_summary.get("clause_count") or 0),
+                "evidence_count": int(catalog_summary.get("evidence_count") or 0),
+                "jurisdiction_count": int(catalog_summary.get("jurisdiction_count") or 0),
+                "jurisdictions": catalog_jurisdictions,
+                "document_types": catalog_document_types,
+                "company_sources": self.normative_company_source_summary(),
+            },
         }
 
     def normative_document_detail(
@@ -13859,14 +15883,29 @@ class ComplianceWatchService:
         if not documents["items"]:
             raise KeyError("normative_document_not_found")
         document = documents["items"][0]
+        reference_date = as_of_date or date.fromisoformat(
+            documents["resolved_as_of_date"]
+        )
         versions = self.database.query(
             """
             SELECT v.*,
                    (SELECT COUNT(*) FROM normative_clauses clauses
-                    WHERE clauses.version_id=v.version_id) AS clause_count,
+                    WHERE clauses.version_id=v.version_id
+                      AND clauses.evidence_status IN ('corroborated','confirmed'))
+                       AS clause_count,
                    (SELECT COUNT(*) FROM clause_interpretations interpretations
                     JOIN normative_clauses clauses ON clauses.clause_id=interpretations.clause_id
-                    WHERE clauses.version_id=v.version_id) AS interpretation_count
+                    WHERE clauses.version_id=v.version_id
+                      AND clauses.evidence_status IN ('corroborated','confirmed')
+                      AND interpretations.review_status IN ('draft','reviewed'))
+                       AS interpretation_count,
+                   (SELECT COUNT(*) FROM normative_original_assets originals
+                    WHERE originals.version_id=v.version_id)
+                       AS original_asset_count,
+                   (SELECT COUNT(*) FROM normative_original_assets originals
+                    WHERE originals.version_id=v.version_id
+                      AND originals.availability_status='available')
+                       AS available_original_count
             FROM normative_document_versions v
             WHERE v.document_id=?
               AND v.evidence_status IN ('corroborated','confirmed')
@@ -13881,11 +15920,15 @@ class ComplianceWatchService:
                 **row,
                 "clause_count": int(row.get("clause_count") or 0),
                 "interpretation_count": int(row.get("interpretation_count") or 0),
+                "original_asset_count": int(row.get("original_asset_count") or 0),
+                "available_original_count": int(
+                    row.get("available_original_count") or 0
+                ),
             }
             normalized["temporal_status"] = normative_version_temporal_status(
                 normalized,
                 current_version_id=document.get("current_version_id"),
-                today=as_of_date,
+                today=reference_date,
             )
             normalized_versions.append(normalized)
         temporal_rank = {
@@ -13924,7 +15967,9 @@ class ComplianceWatchService:
         clauses = self.database.query(
             """
             SELECT * FROM normative_clauses
-            WHERE version_id=? ORDER BY sort_order,clause_ref
+            WHERE version_id=?
+              AND evidence_status IN ('corroborated','confirmed')
+            ORDER BY sort_order,clause_ref
             """,
             (selected_version_id,),
         )
@@ -13935,6 +15980,7 @@ class ComplianceWatchService:
                 f"""
                 SELECT * FROM clause_interpretations
                 WHERE clause_id IN ({placeholders})
+                  AND review_status IN ('draft','reviewed')
                 ORDER BY clause_id,version_no DESC
                 """,
                 tuple(clause["clause_id"] for clause in clauses),
@@ -13955,15 +16001,104 @@ class ComplianceWatchService:
         ]
         evidence = self.database.query(
             """
-            SELECT * FROM normative_evidence_refs
-            WHERE document_id=?
+            SELECT evidence.* FROM normative_evidence_refs evidence
+            WHERE evidence.document_id=?
+              AND evidence.evidence_status IN ('corroborated','confirmed')
+              AND (
+                    (evidence.version_id=? AND (
+                        evidence.clause_id IS NULL
+                        OR EXISTS(
+                            SELECT 1 FROM normative_clauses clause
+                            WHERE clause.clause_id=evidence.clause_id
+                              AND clause.version_id=?
+                              AND clause.evidence_status IN ('corroborated','confirmed')
+                        )
+                    ))
+                    OR (evidence.version_id IS NULL AND evidence.clause_id IS NULL)
+                    OR EXISTS(
+                        SELECT 1 FROM normative_clauses clause
+                        WHERE clause.clause_id=evidence.clause_id
+                          AND clause.version_id=?
+                          AND clause.evidence_status IN ('corroborated','confirmed')
+                    )
+                  )
             ORDER BY CASE source_type
                        WHEN 'official_legal_text' THEN 0
                        WHEN 'official_consolidated_text' THEN 1
                        ELSE 2 END,
                      observed_at DESC
             """,
-            (document_id,),
+            (
+                document_id,
+                selected_version_id,
+                selected_version_id,
+                selected_version_id,
+            ),
+        )
+        document_evidence = [
+            item
+            for item in evidence
+            if item.get("version_id") is None and item.get("clause_id") is None
+        ]
+        version_evidence = [
+            item
+            for item in evidence
+            if item.get("version_id") == selected_version_id
+            and item.get("clause_id") is None
+        ]
+        clause_evidence = [
+            item for item in evidence if item.get("clause_id") is not None
+        ]
+        related_documents = self.database.query(
+            """
+            SELECT relation.relation_id,relation.relation_type,
+                   'outgoing' AS direction,
+                   related.document_id,related.document_type,related.identifier,
+                   related.short_title,related.summary,related.official_url,
+                   relation.evidence_status,relation.source_url,relation.note
+            FROM normative_document_relations relation
+            JOIN normative_documents related
+              ON related.document_id=relation.to_document_id
+            WHERE relation.from_document_id=?
+              AND relation.evidence_status IN ('corroborated','confirmed')
+              AND related.evidence_status IN ('corroborated','confirmed')
+              AND related.lifecycle_status IN ('active','superseded')
+            UNION ALL
+            SELECT relation.relation_id,relation.relation_type,
+                   'incoming' AS direction,
+                   related.document_id,related.document_type,related.identifier,
+                   related.short_title,related.summary,related.official_url,
+                   relation.evidence_status,relation.source_url,relation.note
+            FROM normative_document_relations relation
+            JOIN normative_documents related
+              ON related.document_id=relation.from_document_id
+            WHERE relation.to_document_id=?
+              AND relation.evidence_status IN ('corroborated','confirmed')
+              AND related.evidence_status IN ('corroborated','confirmed')
+              AND related.lifecycle_status IN ('active','superseded')
+            ORDER BY identifier,relation_id
+            """,
+            (document_id, document_id),
+        )
+        gap_codes: list[str] = []
+        if not version_evidence:
+            gap_codes.append("selected_version_official_evidence_missing")
+        if not normalized_clauses:
+            gap_codes.append("selected_version_clause_index_missing")
+        if document.get("applicability_status") == "unassessed":
+            gap_codes.append("product_applicability_unassessed")
+        if selected_version.get("temporal_status") == "upcoming":
+            gap_codes.append("selected_version_not_effective_as_of_date")
+        if selected_version.get("legal_effect") == "documentation_only":
+            gap_codes.append("selected_version_is_documentation_only")
+        if "selected_version_official_evidence_missing" in gap_codes:
+            inspection_status = "evidence_gap"
+        elif document.get("applicability_status") == "unassessed":
+            inspection_status = "needs_product_scope"
+        else:
+            inspection_status = "ready_for_professional_review"
+        original_assets = self.normative_original_assets_for_version(
+            selected_version_id
         )
         return {
             "document": document,
@@ -13971,37 +16106,125 @@ class ComplianceWatchService:
             "versions": normalized_versions,
             "clauses": normalized_clauses,
             "evidence": evidence,
+            "original_assets": original_assets,
+            "evidence_groups": {
+                "document": document_evidence,
+                "selected_version": version_evidence,
+                "selected_version_clauses": clause_evidence,
+            },
+            "related_documents": related_documents,
+            "resolved_as_of_date": documents["resolved_as_of_date"],
+            "as_of_is_future": documents["as_of_is_future"],
+            "inspection_summary": {
+                "status": inspection_status,
+                "gap_codes": gap_codes,
+                "document_evidence_count": len(document_evidence),
+                "selected_version_evidence_count": len(version_evidence),
+                "selected_version_clause_evidence_count": len(clause_evidence),
+                "required_inputs": [
+                    {"code": code, "label": input_label}
+                    for code, input_label in NORMATIVE_INSPECTION_REQUIRED_INPUTS
+                ],
+            },
         }
 
-    def normative_clause_detail(self, clause_id: str) -> dict[str, Any]:
+    def normative_clause_detail(
+        self, clause_id: str, *, as_of_date: Optional[date] = None
+    ) -> dict[str, Any]:
         reference = self.database.one(
             """
             SELECT clauses.clause_id,clauses.version_id,versions.document_id
             FROM normative_clauses clauses
             JOIN normative_document_versions versions ON versions.version_id=clauses.version_id
+            JOIN normative_documents documents ON documents.document_id=versions.document_id
             WHERE clauses.clause_id=?
+              AND clauses.evidence_status IN ('corroborated','confirmed')
+              AND versions.evidence_status IN ('corroborated','confirmed')
+              AND documents.evidence_status IN ('corroborated','confirmed')
             """,
             (clause_id,),
         )
         if not reference:
             raise KeyError("normative_clause_not_found")
         detail = self.normative_document_detail(
-            reference["document_id"], version_id=reference["version_id"]
+            reference["document_id"],
+            version_id=reference["version_id"],
+            as_of_date=as_of_date,
         )
         clause = next(item for item in detail["clauses"] if item["clause_id"] == clause_id)
         interpretations = self.database.query(
             """
             SELECT * FROM clause_interpretations
-            WHERE clause_id=? ORDER BY version_no DESC
+            WHERE clause_id=?
+              AND review_status IN ('draft','reviewed')
+            ORDER BY version_no DESC
             """,
             (clause_id,),
         )
+        evidence = self.database.query(
+            """
+            SELECT evidence.*
+            FROM normative_evidence_refs evidence
+            WHERE evidence.document_id=?
+              AND evidence.evidence_status IN ('corroborated','confirmed')
+              AND (
+                    evidence.clause_id=?
+                    OR (evidence.clause_id IS NULL AND evidence.version_id=?)
+                    OR (evidence.clause_id IS NULL AND evidence.version_id IS NULL)
+                  )
+            ORDER BY CASE
+                       WHEN evidence.clause_id=? THEN 0
+                       WHEN evidence.version_id=? THEN 1
+                       ELSE 2
+                     END,
+                     CASE source_type
+                       WHEN 'official_legal_text' THEN 0
+                       WHEN 'official_consolidated_text' THEN 1
+                       ELSE 2
+                     END,
+                     observed_at DESC
+            """,
+            (
+                reference["document_id"],
+                clause_id,
+                reference["version_id"],
+                clause_id,
+                reference["version_id"],
+            ),
+        )
+        clause_evidence = [
+            item for item in evidence if item.get("clause_id") == clause_id
+        ]
+        version_evidence = [
+            item
+            for item in evidence
+            if item.get("clause_id") is None
+            and item.get("version_id") == reference["version_id"]
+        ]
+        document_evidence = [
+            item
+            for item in evidence
+            if item.get("clause_id") is None and item.get("version_id") is None
+        ]
+        gap_codes: list[str] = []
+        if not clause_evidence:
+            gap_codes.append("clause_specific_official_evidence_missing")
+        if detail["selected_version"].get("temporal_status") == "upcoming":
+            gap_codes.append("selected_version_not_effective_as_of_date")
         return {
             "document": detail["document"],
             "version": detail["selected_version"],
             "clause": clause,
             "interpretations": [decode_interpretation(row) for row in interpretations],
-            "evidence": detail["evidence"],
+            "evidence": evidence,
+            "evidence_groups": {
+                "clause": clause_evidence,
+                "version": version_evidence,
+                "document": document_evidence,
+            },
+            "gap_codes": gap_codes,
+            "resolved_as_of_date": detail["resolved_as_of_date"],
+            "as_of_is_future": detail["as_of_is_future"],
         }
 
     def test_fetch(self, target_id: str, run_id: str) -> dict[str, Any]:

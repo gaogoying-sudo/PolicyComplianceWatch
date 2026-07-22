@@ -1,0 +1,121 @@
+{
+  "schema": "compliance-watch-normative-company-reviewed-links/v1",
+  "reviewed_at": "2026-07-20",
+  "items": [
+    {
+      "item_id": "cwcompany_normative_0003",
+      "item_fingerprint": "337cb621d23a8bf2fdf3efcf16f1ba4d310a0811714e2f1a408e155151c3c4da",
+      "official_urls": [
+        "https://www.ecfr.gov/current/title-47/chapter-I/subchapter-A/part-15"
+      ]
+    },
+    {
+      "item_id": "cwcompany_normative_0005",
+      "item_fingerprint": "be2be682ac4a41c198e9bdb5993a83a0f9fabbf94353d8a7783bd17680ab17d2",
+      "official_urls": [
+        "https://www.ecfr.gov/current/title-47/chapter-I/subchapter-A/part-18"
+      ]
+    },
+    {
+      "item_id": "cwcompany_normative_0013",
+      "item_fingerprint": "90523e97eaf68acd9a89d878d96cb83ade785eb90c9a9c345507c715d0a0512c",
+      "official_urls": [
+        "https://ised-isde.canada.ca/site/spectrum-management-telecommunications/en/devices-and-equipment/interference-causing-equipment-standards-ices/ices-003-information-technology-equipment-including-digital-apparatus"
+      ]
+    },
+    {
+      "item_id": "cwcompany_normative_0014",
+      "item_fingerprint": "d585812940c45f93b029dd331319399698dc18fd5868d664be3e8dea1dcbc5f2",
+      "official_urls": [
+        "https://ised-isde.canada.ca/site/spectrum-management-telecommunications/en/licences-and-certificates/category-ii-equipment-standards-list/ices-001-industrial-scientific-and-medical-ism-equipment"
+      ]
+    },
+    {
+      "item_id": "cwcompany_normative_0034",
+      "item_fingerprint": "cefa03e531dab8a0cb740ba97afc59d454a5737f3b69b81fb39ffaaa6f36799d",
+      "official_urls": [
+        "https://eur-lex.europa.eu/eli/reg/2011/10/oj/eng",
+        "https://eur-lex.europa.eu/eli/reg/2011/10/2026-02-23"
+      ]
+    },
+    {
+      "item_id": "cwcompany_normative_0053",
+      "item_fingerprint": "d759ab7c95a6adfcc91f0d1e0066c0b6308688e2ad587393513b30cae43a9767",
+      "official_urls": [
+        "https://eur-lex.europa.eu/eli/dir/2006/42/oj/eng"
+      ]
+    },
+    {
+      "item_id": "cwcompany_normative_0054",
+      "item_fingerprint": "7a5c3ae0dfff9b914510d40062d4a2e57db44c5a6295b6f42e0d3e2b8c1b7095",
+      "official_urls": [
+        "https://eur-lex.europa.eu/eli/reg/2023/1230/oj/eng"
+      ]
+    },
+    {
+      "item_id": "cwcompany_normative_0057",
+      "item_fingerprint": "d28a9e8c5fef57abbd53aeac553d43f83fee54f84cf8554c8997d65d91025292",
+      "official_urls": [
+        "https://www.din.de/en/getting-involved/standards-committees/fnh/publications",
+        "https://www.dinmedia.de/en/standard/din-18875/230772353"
+      ]
+    },
+    {
+      "item_id": "cwcompany_normative_0068",
+      "item_fingerprint": "9ea64f3dc95438c541a3e7589ccca329714e10e1d27094ae038e586394830ce7",
+      "official_urls": [
+        "https://www.nhc.gov.cn/sps/c100088/201611/6f792a23fc294c1a90bebbbac1edf288.shtml"
+      ]
+    },
+    {
+      "item_id": "cwcompany_normative_0069",
+      "item_fingerprint": "7d00fd8861b9e0d9523e5c95af49eb073d98901065ffb5bf9300fea2508efe87",
+      "official_urls": [
+        "https://www.nhc.gov.cn/sps/c100088/202309/4ad44d9d1b0647f8b46ea443ce935309.shtml"
+      ]
+    },
+    {
+      "item_id": "cwcompany_normative_0070",
+      "item_fingerprint": "a2e8f9a19ebcc03e2a8e16fbb97cc21275efd82041b763332dd502d0eef9a99b",
+      "official_urls": [
+        "https://www.nhc.gov.cn/sps/c100088/202309/4ad44d9d1b0647f8b46ea443ce935309.shtml"
+      ]
+    },
+    {
+      "item_id": "cwcompany_normative_0071",
+      "item_fingerprint": "c2580d59a0d0d975027cd45889bcdb6d1b1a0333be3b71c809d0832b1b9b98e7",
+      "official_urls": [
+        "https://www.nhc.gov.cn/sps/c100088/202309/4ad44d9d1b0647f8b46ea443ce935309.shtml"
+      ]
+    },
+    {
+      "item_id": "cwcompany_normative_0072",
+      "item_fingerprint": "adbcb08fa12e37114ef251f6300eb08b8a81adfc4c9b5d3f582b30fa7b01a700",
+      "official_urls": [
+        "https://www.nhc.gov.cn/sps/c100088/201611/6f792a23fc294c1a90bebbbac1edf288.shtml",
+        "https://www.nhc.gov.cn/sps/c100088/202509/5dc5e1e2b26d4d27a7913b9e71bbe931.shtml"
+      ]
+    },
+    {
+      "item_id": "cwcompany_normative_0073",
+      "item_fingerprint": "0d9a4aca5947b428311592401abd2adfdd21530af39ed70b18da116079b029ad",
+      "official_urls": [
+        "https://www.nhc.gov.cn/sps/c100088/202509/5dc5e1e2b26d4d27a7913b9e71bbe931.shtml"
+      ]
+    },
+    {
+      "item_id": "cwcompany_normative_0074",
+      "item_fingerprint": "31edeab18474452055a0b37434c20c82b38c471cb6765aed12b97a43147ac6ba",
+      "official_urls": [
+        "https://std.samr.gov.cn/gb/search/gbDetailed?id=3B49408EC36C0811E06397BE0A0A2D54"
+      ]
+    },
+    {
+      "item_id": "cwcompany_normative_0080",
+      "item_fingerprint": "8097a84dad7340a6fb77ce3a4e6e93565890f507c1892807acd36d6bd3ae5a3a",
+      "official_urls": [
+        "https://www.fda.gov.tw/TC/newsContent.aspx?cid=3&id=28466"
+      ]
+    }
+  ]
+}

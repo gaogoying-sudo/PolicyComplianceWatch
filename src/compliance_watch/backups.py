@@ -20,7 +20,9 @@ from .config import RuntimePaths
 from .security import stable_id
 
 
-BACKUP_SCHEMA = "compliance-watch-backup/v1"
+BACKUP_SCHEMA_V1 = "compliance-watch-backup/v1"
+BACKUP_SCHEMA = "compliance-watch-backup/v2"
+SUPPORTED_BACKUP_SCHEMAS = {BACKUP_SCHEMA_V1, BACKUP_SCHEMA}
 BACKUP_ID = re.compile(r"^cwbackup_[0-9a-f]{20}$")
 SHA256_HEX = re.compile(r"^[0-9a-f]{64}$")
 MAX_MANIFEST_BYTES = 4 * 1024 * 1024
@@ -28,21 +30,44 @@ SINGLETON_ARCHIVE_PATHS = {
     "database": "state/compliance_watch.sqlite",
     "structured_sources_manifest": "state/structured-sources.v1.json",
     "certification_intake": "state/certification_intake.json",
+    "normative_company_manifest": "state/normative-company-sources.v1.json",
 }
 REFERENCE_ARCHIVE_ROOTS = {
     "snapshot": "snapshots",
     "normalized": "normalized",
+    "normative_original": "normative-originals",
 }
-OPTIONAL_COMPONENT_ROLES = (
-    "structured_sources_manifest",
-    "certification_intake",
-)
 RESTORE_ROLE_ORDER = {
     "structured_sources_manifest": 0,
     "certification_intake": 1,
-    "snapshot": 2,
-    "normalized": 3,
-    "database": 4,
+    "normative_company_manifest": 2,
+    "snapshot": 3,
+    "normalized": 4,
+    "normative_original": 5,
+    "database": 6,
+}
+BACKUP_SCHEMA_ROLES = {
+    BACKUP_SCHEMA_V1: frozenset(
+        {
+            "database",
+            "structured_sources_manifest",
+            "certification_intake",
+            "snapshot",
+            "normalized",
+        }
+    ),
+    BACKUP_SCHEMA: frozenset(RESTORE_ROLE_ORDER),
+}
+OPTIONAL_COMPONENT_ROLES = {
+    BACKUP_SCHEMA_V1: (
+        "structured_sources_manifest",
+        "certification_intake",
+    ),
+    BACKUP_SCHEMA: (
+        "structured_sources_manifest",
+        "certification_intake",
+        "normative_company_manifest",
+    ),
 }
 
 
@@ -186,6 +211,17 @@ def _database_facts(path: Path) -> dict[str, Any]:
                 "SELECT raw_path,normalized_path FROM snapshots ORDER BY snapshot_id"
             ).fetchall()
         ] if "snapshots" in tables else []
+        normative_original_paths = [
+            (row[0], row[1], int(row[2]))
+            for row in connection.execute(
+                """
+                SELECT local_relative_path,sha256,byte_size
+                FROM normative_original_assets
+                WHERE availability_status='available'
+                ORDER BY asset_id
+                """
+            ).fetchall()
+        ] if "normative_original_assets" in tables else []
     except sqlite3.Error as error:
         raise BackupError("backup_database_unreadable") from error
     finally:
@@ -196,6 +232,7 @@ def _database_facts(path: Path) -> dict[str, Any]:
         "database_schema_version": schema_version,
         "table_counts": counts,
         "snapshot_paths": snapshot_paths,
+        "normative_original_paths": normative_original_paths,
     }
 
 
@@ -283,6 +320,11 @@ def create_backup(
                 paths.private_root.parent / "certification_intake.json",
                 "state/certification_intake.json",
             ),
+            (
+                "normative_company_manifest",
+                paths.private_root / "normative-company-sources.v1.json",
+                "state/normative-company-sources.v1.json",
+            ),
         )
         optional_component_presence: dict[str, bool] = {}
         for role, source, archive_path in optional_sources:
@@ -324,6 +366,40 @@ def create_backup(
                 destination = temporary / archive_path
                 _copy_private(source, destination)
                 files.append(_entry(role, archive_path, destination, relative_text))
+
+        originals_root = paths.private_root / "normative-originals"
+        for raw_path, expected_hash, expected_size in facts.pop(
+            "normative_original_paths"
+        ):
+            try:
+                source, relative = _regular_file_under(
+                    paths.private_root / raw_path,
+                    originals_root,
+                    "backup_referenced_file_missing",
+                )
+            except BackupError as error:
+                if allow_missing_referenced and error.code == "backup_referenced_file_missing":
+                    missing_referenced.add(("normative_original", str(raw_path)))
+                    continue
+                raise
+            if source.stat().st_size != expected_size or _sha256(source) != expected_hash:
+                raise BackupError("backup_normative_original_metadata_mismatch")
+            relative_text = relative.as_posix()
+            key = ("normative_original", relative_text)
+            if key in referenced:
+                continue
+            referenced.add(key)
+            archive_path = f"normative-originals/{relative_text}"
+            destination = temporary / archive_path
+            _copy_private(source, destination)
+            files.append(
+                _entry(
+                    "normative_original",
+                    archive_path,
+                    destination,
+                    relative_text,
+                )
+            )
 
         payload = {
             "schema": BACKUP_SCHEMA,
@@ -410,7 +486,10 @@ def _load_manifest(paths: RuntimePaths, backup_id: str) -> tuple[Path, dict[str,
         payload = json.loads(manifest.read_text(encoding="utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError) as error:
         raise BackupError("backup_manifest_invalid") from error
-    if not isinstance(payload, dict) or payload.get("schema") != BACKUP_SCHEMA:
+    if (
+        not isinstance(payload, dict)
+        or payload.get("schema") not in SUPPORTED_BACKUP_SCHEMAS
+    ):
         raise BackupError("backup_manifest_schema_invalid")
     if payload.get("backup_id") != backup_id or not isinstance(payload.get("files"), list):
         raise BackupError("backup_manifest_identity_invalid")
@@ -439,13 +518,14 @@ def _canonical_relative_path(value: Any) -> str:
 
 def _validated_manifest_files(payload: dict[str, Any]) -> list[dict[str, Any]]:
     files = payload["files"]
+    allowed_roles = BACKUP_SCHEMA_ROLES[payload["schema"]]
     role_counts: dict[str, int] = {}
     validated: list[dict[str, Any]] = []
     for item in files:
         if not isinstance(item, dict):
             raise BackupError("backup_manifest_file_invalid")
         role = item.get("role")
-        if not isinstance(role, str) or role not in RESTORE_ROLE_ORDER:
+        if not isinstance(role, str) or role not in allowed_roles:
             raise BackupError("backup_manifest_role_invalid")
         archive_path = item.get("archive_path")
         if not isinstance(archive_path, str) or not archive_path:
@@ -490,14 +570,15 @@ def _manifest_restore_contract(
     if completeness != expected_completeness:
         raise BackupError("backup_manifest_completeness_invalid")
 
+    optional_roles = OPTIONAL_COMPONENT_ROLES[payload["schema"]]
     present_roles = {item["role"] for item in files}
     derived_presence = {
-        role: role in present_roles for role in OPTIONAL_COMPONENT_ROLES
+        role: role in present_roles for role in optional_roles
     }
     presence = payload.get("optional_component_presence", derived_presence)
     if (
         not isinstance(presence, dict)
-        or set(presence) != set(OPTIONAL_COMPONENT_ROLES)
+        or set(presence) != set(optional_roles)
         or any(not isinstance(value, bool) for value in presence.values())
         or presence != derived_presence
     ):
@@ -549,6 +630,7 @@ def _verify_backup_context(
     database: Path | None = None
     total_bytes = 0
     listed_references: set[tuple[str, str]] = set()
+    listed_normative_originals: dict[str, dict[str, Any]] = {}
     for item in files:
         archive_path = item.get("archive_path")
         if not isinstance(archive_path, str):
@@ -566,11 +648,13 @@ def _verify_backup_context(
             if database is not None:
                 raise BackupError("backup_database_duplicate")
             database = path
-        if item.get("role") in {"snapshot", "normalized"}:
+        if item.get("role") in {"snapshot", "normalized", "normative_original"}:
             relative_path = item.get("relative_path")
             if not isinstance(relative_path, str) or not relative_path:
                 raise BackupError("backup_restore_path_invalid")
             listed_references.add((item["role"], relative_path))
+            if item.get("role") == "normative_original":
+                listed_normative_originals[relative_path] = item
     if database is None:
         raise BackupError("backup_database_missing")
     if actual_files != seen_paths | {"manifest.json"}:
@@ -592,6 +676,28 @@ def _verify_backup_context(
             except ValueError as error:
                 raise BackupError("backup_database_reference_outside_allowlist") from error
             expected_references.add((role, relative))
+    normative_original_paths = facts.pop("normative_original_paths")
+    if payload["schema"] == BACKUP_SCHEMA_V1 and normative_original_paths:
+        raise BackupError("backup_legacy_normative_originals_not_covered")
+    if payload["schema"] == BACKUP_SCHEMA:
+        for raw_path, expected_hash, expected_size in normative_original_paths:
+            path = PurePosixPath(raw_path)
+            if (
+                path.is_absolute()
+                or path.as_posix() != raw_path
+                or len(path.parts) < 2
+                or path.parts[0] != "normative-originals"
+                or any(part in {"", ".", ".."} for part in path.parts)
+            ):
+                raise BackupError("backup_database_reference_outside_allowlist")
+            relative = PurePosixPath(*path.parts[1:]).as_posix()
+            expected_references.add(("normative_original", relative))
+            listed = listed_normative_originals.get(relative)
+            if listed is not None and (
+                listed.get("sha256") != expected_hash
+                or listed.get("size") != expected_size
+            ):
+                raise BackupError("backup_normative_original_metadata_mismatch")
     missing_references = expected_references - listed_references
     if listed_references - expected_references:
         raise BackupError("backup_manifest_unreferenced_file")
@@ -922,10 +1028,14 @@ def _restore_destination(paths: RuntimePaths, item: dict[str, Any], drill_root: 
         return base_private / "structured-sources.v1.json"
     if role == "certification_intake":
         return (drill_root / "certification_intake.json") if drill_root else paths.private_root.parent / "certification_intake.json"
+    if role == "normative_company_manifest":
+        return base_private / "normative-company-sources.v1.json"
     if role == "snapshot":
         return (base_private / "snapshots").joinpath(*relative.parts)
     if role == "normalized":
         return (base_private / "normalized").joinpath(*relative.parts)
+    if role == "normative_original":
+        return (base_private / "normative-originals").joinpath(*relative.parts)
     raise BackupError("backup_restore_role_invalid")
 
 

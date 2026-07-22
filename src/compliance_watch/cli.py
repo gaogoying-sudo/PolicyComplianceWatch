@@ -48,6 +48,50 @@ def parser() -> argparse.ArgumentParser:
     replay.add_argument("--event-id", required=True)
     commands.add_parser("report", help="生成私有候选与覆盖报告")
     commands.add_parser("health", help="输出不含私密正文的健康摘要")
+    sync_originals = commands.add_parser(
+        "sync-normative-originals",
+        help="从固定官方白名单下载公开法规原文到 owner-only 本机库",
+    )
+    sync_originals.add_argument(
+        "--asset-id",
+        help="只同步一个固定原文资产；不允许提交 URL 或本机路径",
+    )
+    commands.add_parser(
+        "register-normative-company-originals",
+        help="校验并登记 owner-only 公司授权法规原文",
+    )
+    commands.add_parser(
+        "normative-monitoring-coverage",
+        help="只读列出已核验法规路径、官方入口 ID、策略和当前监控状态",
+    )
+    enable_normative = commands.add_parser(
+        "enable-normative-monitor",
+        help="按已核验目录一次启用一个官方入口；启用后需另行测试抓取",
+    )
+    enable_normative.add_argument("--source-id", required=True)
+    enable_normative.add_argument("--actor", required=True)
+    enable_normative.add_argument("--reason", required=True)
+    enable_normative.add_argument(
+        "--confirm-single-source-enablement",
+        action="store_true",
+        help="确认已逐项核对站点、抓取方式、频率和版权/访问边界",
+    )
+    bootstrap_normative = commands.add_parser(
+        "bootstrap-normative-monitoring",
+        help="幂等建立全部已核验自动入口并逐站抓取本机基线",
+    )
+    bootstrap_normative.add_argument("--actor", required=True)
+    bootstrap_normative.add_argument("--reason", required=True)
+    bootstrap_normative.add_argument(
+        "--confirm-reviewed-scope",
+        action="store_true",
+        help="确认仅处理已核验表与可信法规目录，并接受逐站公开只读抓取",
+    )
+    bootstrap_normative.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="只盘点将建立的范围，不创建目标、不访问官网",
+    )
     commands.add_parser("backup", help="创建并校验 owner-only 私有状态备份")
     verify_backup = commands.add_parser("verify-backup", help="校验指定备份的哈希与数据库完整性")
     verify_backup.add_argument("--backup-id", required=True)
@@ -128,6 +172,37 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     if args.command == "health":
         _print(orchestrator.health())
         return 0
+    if args.command == "sync-normative-originals":
+        result = orchestrator.sync_normative_originals(asset_id=args.asset_id)
+        _print(result)
+        return 0 if result["status"] in {"success", "partial"} else 1
+    if args.command == "register-normative-company-originals":
+        result = orchestrator.register_normative_company_originals()
+        _print(result)
+        return 0 if result["status"] in {"success", "partial"} else 1
+    if args.command == "normative-monitoring-coverage":
+        _print(orchestrator.service.normative_monitoring_coverage())
+        return 0
+    if args.command == "enable-normative-monitor":
+        result = orchestrator.enable_normative_monitor(
+            args.source_id,
+            actor=args.actor,
+            reason=args.reason,
+            confirm_single_source_enablement=bool(
+                args.confirm_single_source_enablement
+            ),
+        )
+        _print(result)
+        return 0 if result["status"] == "success" else 1
+    if args.command == "bootstrap-normative-monitoring":
+        result = orchestrator.bootstrap_normative_monitoring(
+            actor=args.actor,
+            reason=args.reason,
+            confirm_reviewed_scope=bool(args.confirm_reviewed_scope),
+            dry_run=bool(args.dry_run),
+        )
+        _print(result)
+        return 0 if result["status"] in {"success", "partial"} else 1
     if args.command == "backup":
         result = orchestrator.backup()
         _print(result)

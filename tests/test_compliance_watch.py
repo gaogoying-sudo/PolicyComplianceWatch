@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 
+import hashlib
 import json
 import os
 import shutil
@@ -7,11 +8,13 @@ import sqlite3
 import stat
 import tempfile
 import unittest
+from email.message import Message
 from dataclasses import replace
-from datetime import date
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Optional
 from unittest.mock import patch
+from urllib.error import HTTPError
 
 from src.compliance_watch import backups as backup_module
 from src.compliance_watch.api import (
@@ -54,6 +57,11 @@ from src.compliance_watch.api import (
     ChecklistTemplateListResponse,
     ChecklistTemplateRevisionDraftCreateAction,
     ChecklistTemplateReviewAction,
+    NormativeClauseDetailResponse,
+    NormativeCompanySourceInventoryResponse,
+    NormativeDocumentDetailResponse,
+    NormativeDocumentListResponse,
+    NormativeMonitoringCoverageResponse,
     OverviewResponse,
     create_app,
 )
@@ -70,9 +78,21 @@ from src.compliance_watch.connectors import (
 from src.compliance_watch.discovery import discover_candidates, extract_urls
 from src.compliance_watch.monitoring import (
     _insert_snapshot,
+    fetch_target,
     normalize_html,
+    normalize_official_xml,
+    normalize_response_payload,
+    sanitize_official_xml_payload,
     notification_preview,
     simulate_controlled_change,
+)
+from src.compliance_watch.official_acquisition import official_acquisition
+from src.compliance_watch.normative_company_reviewed_links import (
+    company_normative_item_fingerprint,
+    load_company_normative_reviewed_links,
+)
+from src.compliance_watch.normative_monitoring_coverage import (
+    normative_source_identity_url,
 )
 from src.compliance_watch.orchestration import Orchestrator, run_lock
 from src.compliance_watch.security import canonical_https_url
@@ -111,10 +131,25 @@ class ComplianceWatchTests(unittest.TestCase):
     def tearDown(self) -> None:
         self.temporary.cleanup()
 
+    def _initialize_database_through(self, version: int) -> Database:
+        """Build a real historical database, then return the current migrator."""
+
+        historical_root = Path(self.temporary.name) / f"schema-{version}"
+        historical_migrations = historical_root / "migrations"
+        historical_migrations.mkdir(parents=True)
+        for migration in sorted(
+            (PROJECT_ROOT / "migrations").glob("[0-9][0-9][0-9]_*.sql")
+        ):
+            if int(migration.name[:3]) > version:
+                break
+            shutil.copy2(migration, historical_migrations / migration.name)
+        Database(replace(self.paths, root=historical_root)).initialize()
+        return Database(self.paths)
+
     def test_private_database_migrates_owner_only(self) -> None:
         database = Database(self.paths)
         database.initialize()
-        self.assertEqual(database.scalar("SELECT MAX(version) FROM schema_migrations"), 41)
+        self.assertEqual(database.scalar("SELECT MAX(version) FROM schema_migrations"), 47)
         indexes = {
             row["name"] for row in database.query("PRAGMA index_list('fetch_runs')")
         }
@@ -327,12 +362,12 @@ class ComplianceWatchTests(unittest.TestCase):
         }
         self.assertIn("idx_notification_outbox_notification", outbox_indexes)
         self.assertIn("idx_notification_outbox_status", outbox_indexes)
-        self.assertEqual(database.scalar("SELECT COUNT(*) FROM normative_documents"), 5)
-        self.assertEqual(database.scalar("SELECT COUNT(*) FROM normative_document_versions"), 10)
+        self.assertEqual(database.scalar("SELECT COUNT(*) FROM normative_documents"), 8)
+        self.assertEqual(database.scalar("SELECT COUNT(*) FROM normative_document_versions"), 14)
         self.assertEqual(database.scalar("SELECT COUNT(*) FROM normative_clauses"), 5)
         self.assertEqual(database.scalar("SELECT COUNT(*) FROM clause_interpretations"), 5)
-        self.assertEqual(database.scalar("SELECT COUNT(*) FROM normative_evidence_refs"), 11)
-        self.assertEqual(database.scalar("SELECT COUNT(*) FROM normative_document_aliases"), 42)
+        self.assertEqual(database.scalar("SELECT COUNT(*) FROM normative_evidence_refs"), 15)
+        self.assertEqual(database.scalar("SELECT COUNT(*) FROM normative_document_aliases"), 55)
         self.assertEqual(
             database.scalar(
                 """
@@ -342,7 +377,20 @@ class ComplianceWatchTests(unittest.TestCase):
                   ON version.version_id = document.current_version_id
                 """
             ),
-            5,
+            8,
+        )
+        self.assertEqual(
+            database.scalar(
+                """
+                SELECT COUNT(*)
+                FROM normative_document_relations
+                WHERE from_document_id='cwstd_cn_cnca_2024_29'
+                  AND to_document_id='cwstd_cn_cnca_c07_01_2024'
+                  AND relation_type='amends_basis_list_of'
+                  AND evidence_status='corroborated'
+                """
+            ),
+            1,
         )
         self.assertEqual(stat.S_IMODE(self.paths.private_root.stat().st_mode), 0o700)
         self.assertEqual(stat.S_IMODE(self.paths.database.stat().st_mode), 0o600)
@@ -636,6 +684,43 @@ class ComplianceWatchTests(unittest.TestCase):
         os.chmod(manifest, 0o600)
         os.chmod(intake, 0o600)
 
+        original_payload = b"%PDF-1.7\nbackup-covered normative original\n%%EOF\n"
+        original_digest = hashlib.sha256(original_payload).hexdigest()
+        originals_root = self.paths.private_root / "normative-originals"
+        originals_root.mkdir(mode=0o700)
+        original_path = originals_root / "cworig_eu_lvd_2026_05_30.pdf"
+        original_path.write_bytes(original_payload)
+        os.chmod(original_path, 0o600)
+        with database.transaction() as connection:
+            connection.execute(
+                """
+                UPDATE normative_original_assets
+                SET availability_status='available',local_relative_path=?,sha256=?,
+                    byte_size=?,retrieved_at=?,updated_at=?
+                WHERE asset_id='cworig_eu_lvd_2026_05_30'
+                """,
+                (
+                    "normative-originals/cworig_eu_lvd_2026_05_30.pdf",
+                    original_digest,
+                    len(original_payload),
+                    "2026-07-20T09:00:00+08:00",
+                    "2026-07-20T09:00:00+08:00",
+                ),
+            )
+        company_manifest = (
+            self.paths.private_root / "normative-company-sources.v1.json"
+        )
+        company_manifest.write_text(
+            json.dumps(
+                {
+                    "schema": "compliance-watch-normative-company-sources/v1",
+                    "fixture": "owner-only company source inventory",
+                }
+            ),
+            encoding="utf-8",
+        )
+        os.chmod(company_manifest, 0o600)
+
         orchestrator = Orchestrator(self.paths)
         created = orchestrator.backup()
         self.assertEqual(created["status"], "success", created)
@@ -647,6 +732,25 @@ class ComplianceWatchTests(unittest.TestCase):
         backup_manifest = json.loads(
             (backup_root / "manifest.json").read_text(encoding="utf-8")
         )
+        self.assertEqual(
+            backup_manifest["schema"], "compliance-watch-backup/v2"
+        )
+        self.assertTrue(
+            backup_manifest["optional_component_presence"][
+                "normative_company_manifest"
+            ]
+        )
+        self.assertIn(
+            "normative_company_manifest",
+            {item["role"] for item in backup_manifest["files"]},
+        )
+        normative_original_entry = next(
+            item
+            for item in backup_manifest["files"]
+            if item["role"] == "normative_original"
+        )
+        self.assertEqual(normative_original_entry["sha256"], original_digest)
+        self.assertEqual(normative_original_entry["size"], len(original_payload))
         self.assertIn("certification_projects", backup_manifest["table_counts"])
         self.assertIn("certification_project_gates", backup_manifest["table_counts"])
         self.assertIn("certification_project_signoffs", backup_manifest["table_counts"])
@@ -776,8 +880,10 @@ class ComplianceWatchTests(unittest.TestCase):
             )
         manifest.write_text("mutated", encoding="utf-8")
         intake.write_text("mutated", encoding="utf-8")
+        company_manifest.write_text("mutated", encoding="utf-8")
         Path(snapshot["raw_path"]).unlink()
         Path(snapshot["normalized_path"]).unlink()
+        original_path.unlink()
 
         blocked = orchestrator.restore_backup(
             backup_id, confirm_offline_restore=False
@@ -800,8 +906,13 @@ class ComplianceWatchTests(unittest.TestCase):
         )
         self.assertTrue(Path(snapshot["raw_path"]).is_file())
         self.assertTrue(Path(snapshot["normalized_path"]).is_file())
+        self.assertEqual(original_path.read_bytes(), original_payload)
         self.assertIn("compliance-watch-structured-sources/v1", manifest.read_text(encoding="utf-8"))
         self.assertIn("certification-intake-v1", intake.read_text(encoding="utf-8"))
+        self.assertIn(
+            "owner-only company source inventory",
+            company_manifest.read_text(encoding="utf-8"),
+        )
         self.assertEqual(stat.S_IMODE(self.paths.database.stat().st_mode), 0o600)
 
     def test_backup_verification_rejects_tampering_and_traversal(self) -> None:
@@ -973,10 +1084,13 @@ class ComplianceWatchTests(unittest.TestCase):
         created = orchestrator.backup()
         structured_sources = self.paths.private_root / "structured-sources.v1.json"
         certification_intake = self.paths.private_root.parent / "certification_intake.json"
+        company_manifest = self.paths.private_root / "normative-company-sources.v1.json"
         structured_sources.write_text("newer-structured-state", encoding="utf-8")
         certification_intake.write_text("newer-intake-state", encoding="utf-8")
+        company_manifest.write_text("newer-company-state", encoding="utf-8")
         os.chmod(structured_sources, 0o600)
         os.chmod(certification_intake, 0o600)
+        os.chmod(company_manifest, 0o600)
 
         restored = orchestrator.restore_backup(
             created["backup_id"],
@@ -984,9 +1098,131 @@ class ComplianceWatchTests(unittest.TestCase):
         )
 
         self.assertEqual(restored["status"], "success", restored)
-        self.assertEqual(restored["files_removed"], 2)
+        self.assertEqual(restored["files_removed"], 3)
         self.assertFalse(structured_sources.exists())
         self.assertFalse(certification_intake.exists())
+        self.assertFalse(company_manifest.exists())
+
+    def test_legacy_v1_backup_without_normative_originals_remains_restorable(self) -> None:
+        database = Database(self.paths)
+        database.initialize()
+        orchestrator = Orchestrator(self.paths)
+        created = orchestrator.backup()
+        backup_root = self.paths.private_root / "backups" / created["backup_id"]
+        manifest_path = backup_root / "manifest.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest["schema"] = "compliance-watch-backup/v1"
+        manifest["optional_component_presence"].pop(
+            "normative_company_manifest"
+        )
+        manifest_path.write_text(
+            json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+        os.chmod(manifest_path, 0o600)
+
+        company_manifest = self.paths.private_root / "normative-company-sources.v1.json"
+        company_manifest.write_text("newer-company-state", encoding="utf-8")
+        os.chmod(company_manifest, 0o600)
+
+        verified = orchestrator.verify_backup(created["backup_id"])
+        self.assertEqual(verified["status"], "success", verified)
+        restored = orchestrator.restore_backup(
+            created["backup_id"], confirm_offline_restore=True
+        )
+        self.assertEqual(restored["status"], "success", restored)
+        self.assertEqual(
+            company_manifest.read_text(encoding="utf-8"), "newer-company-state"
+        )
+
+    def test_backup_rejects_normative_original_metadata_drift(self) -> None:
+        database = Database(self.paths)
+        database.initialize()
+        originals_root = self.paths.private_root / "normative-originals"
+        originals_root.mkdir(parents=True, mode=0o700)
+        original = originals_root / "cworig_eu_lvd_2026_05_30.pdf"
+        original.write_bytes(b"%PDF-1.7\ndrifted bytes\n%%EOF\n")
+        os.chmod(original, 0o600)
+        with database.transaction() as connection:
+            connection.execute(
+                """
+                UPDATE normative_original_assets
+                SET availability_status='available',local_relative_path=?,sha256=?,
+                    byte_size=?,retrieved_at=?,updated_at=?
+                WHERE asset_id='cworig_eu_lvd_2026_05_30'
+                """,
+                (
+                    "normative-originals/cworig_eu_lvd_2026_05_30.pdf",
+                    "0" * 64,
+                    original.stat().st_size,
+                    "2026-07-20T09:00:00+08:00",
+                    "2026-07-20T09:00:00+08:00",
+                ),
+            )
+
+        with self.assertRaisesRegex(
+            BackupError, "backup_normative_original_metadata_mismatch"
+        ):
+            backup_module.create_backup(self.paths)
+
+    def test_legacy_v1_backup_cannot_claim_uncovered_normative_originals(self) -> None:
+        database = Database(self.paths)
+        database.initialize()
+        payload = b"%PDF-1.7\nlegacy coverage fixture\n%%EOF\n"
+        digest = hashlib.sha256(payload).hexdigest()
+        originals_root = self.paths.private_root / "normative-originals"
+        originals_root.mkdir(parents=True, mode=0o700)
+        original = originals_root / "cworig_eu_lvd_2026_05_30.pdf"
+        original.write_bytes(payload)
+        os.chmod(original, 0o600)
+        with database.transaction() as connection:
+            connection.execute(
+                """
+                UPDATE normative_original_assets
+                SET availability_status='available',local_relative_path=?,sha256=?,
+                    byte_size=?,retrieved_at=?,updated_at=?
+                WHERE asset_id='cworig_eu_lvd_2026_05_30'
+                """,
+                (
+                    "normative-originals/cworig_eu_lvd_2026_05_30.pdf",
+                    digest,
+                    len(payload),
+                    "2026-07-20T09:00:00+08:00",
+                    "2026-07-20T09:00:00+08:00",
+                ),
+            )
+
+        orchestrator = Orchestrator(self.paths)
+        created = orchestrator.backup()
+        backup_root = self.paths.private_root / "backups" / created["backup_id"]
+        manifest_path = backup_root / "manifest.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        removed = [
+            item for item in manifest["files"]
+            if item["role"] == "normative_original"
+        ]
+        self.assertEqual(len(removed), 1)
+        (backup_root / removed[0]["archive_path"]).unlink()
+        manifest["files"] = [
+            item for item in manifest["files"]
+            if item["role"] != "normative_original"
+        ]
+        manifest["file_count"] = len(manifest["files"])
+        manifest["total_bytes"] = sum(item["size"] for item in manifest["files"])
+        manifest["schema"] = "compliance-watch-backup/v1"
+        manifest["optional_component_presence"].pop(
+            "normative_company_manifest"
+        )
+        manifest_path.write_text(
+            json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+        os.chmod(manifest_path, 0o600)
+
+        rejected = orchestrator.verify_backup(created["backup_id"])
+        self.assertEqual(rejected["status"], "failed", rejected)
+        self.assertIn(
+            "backup_legacy_normative_originals_not_covered",
+            json.dumps(rejected),
+        )
 
     def test_incomplete_backup_can_be_verified_but_not_restored(self) -> None:
         database, target_id = self._seed_target()
@@ -3855,6 +4091,814 @@ class ComplianceWatchTests(unittest.TestCase):
                     "UPDATE certification_project_risk_transitions SET reason='tampered'"
                 )
 
+    def test_normative_monitoring_coverage_maps_all_verified_paths_without_auto_activation(self) -> None:
+        service = ComplianceWatchService(self.paths)
+        coverage = service.normative_monitoring_coverage()
+        self.assertEqual(coverage["summary"]["path_count"], 42)
+        self.assertEqual(coverage["summary"]["official_source_count"], 68)
+        self.assertEqual(coverage["summary"]["strategy_defined_source_count"], 68)
+        self.assertEqual(coverage["summary"]["manual_query_source_count"], 2)
+        self.assertEqual(coverage["summary"]["automatic_monitoring_source_count"], 0)
+        self.assertEqual(coverage["summary"]["automatic_unconfigured_source_count"], 66)
+        self.assertEqual(coverage["catalog_reuse"]["source_count"], 16)
+        self.assertEqual(coverage["catalog_reuse"]["covered_source_count"], 8)
+        self.assertEqual(coverage["catalog_reuse"]["uncovered_source_count"], 8)
+        self.assertEqual(coverage["catalog_reuse"]["uncovered_document_count"], 5)
+        gap_urls = {item["url"] for item in coverage["catalog_reuse"]["items"]}
+        self.assertIn(
+            "https://std.samr.gov.cn/gb/search/gbDetailed?id=1E5A13A77FB1BC8DE06397BE0A0A87E8",
+            gap_urls,
+        )
+        self.assertIn("https://webstore.iec.ch/en/publication/67835", gap_urls)
+        self.assertTrue(
+            coverage["catalog_reuse"]["boundary"]["source_reference_reusable"]
+        )
+        self.assertFalse(
+            coverage["catalog_reuse"]["boundary"][
+                "product_applicability_confirmed"
+            ]
+        )
+        self.assertTrue(
+            all(item["applicability_status"] == "unassessed" for item in coverage["items"])
+        )
+        sources = [source for item in coverage["items"] for source in item["sources"]]
+        self.assertEqual(len({source["source_id"] for source in sources}), 68)
+        self.assertIn(
+            "https://wap.miit.gov.cn/zwgk/zcwj/wjfb/tz/art/2021/art_e4ae71252eab42928daf0ea620976e4e.html",
+            {source["url"] for source in sources},
+        )
+        self.assertIn(
+            "https://jdih.pom.go.id/preview/slide/1762/11/2026/c92a10324374fac681719d63979d00fe",
+            {source["url"] for source in sources},
+        )
+        self.assertEqual(
+            normative_source_identity_url(
+                "https://eur-lex.europa.eu/eli/reg/2004/1935/oj/eng"
+            ),
+            normative_source_identity_url(
+                "https://eur-lex.europa.eu/eli/reg/2004/1935/oj"
+            ),
+        )
+        self.assertNotEqual(
+            normative_source_identity_url(
+                "https://eur-lex.europa.eu/eli/reg/2011/10/2023-08-31"
+            ),
+            normative_source_identity_url(
+                "https://eur-lex.europa.eu/eli/reg/2011/10/2026-02-23"
+            ),
+        )
+        webstore = next(
+            source for source in sources if "webstore.iec.ch/en/publication/61880" in source["url"]
+        )
+        self.assertEqual(webstore["capture_mode"], "official_metadata")
+        self.assertEqual(webstore["storage_policy"], "owner_only_metadata_and_diff")
+        certificate_search = next(
+            source for source in sources if source["url"] == "https://certificates.iecee.org/"
+        )
+        self.assertEqual(certificate_search["capture_mode"], "manual_query")
+        self.assertEqual(certificate_search["frequency"], "manual")
+        self.assertEqual(certificate_search["manual_review_status"], "not_reviewed")
+        self.assertEqual(certificate_search["manual_review_receipt_count"], 0)
+        self.assertEqual(
+            coverage["summary"][
+                "operational_manual_review_not_reviewed_source_count"
+            ],
+            2,
+        )
+        egov_law = next(
+            source
+            for source in sources
+            if source["url"] == "https://laws.e-gov.go.jp/law/325M50080000014"
+        )
+        self.assertEqual(egov_law["capture_mode"], "official_api")
+        self.assertEqual(egov_law["acquisition_mode"], "official_xml_api")
+        self.assertEqual(
+            egov_law["acquisition_url"],
+            "https://laws.e-gov.go.jp/api/1/lawdata/325M50080000014",
+        )
+        pse_law = next(
+            source
+            for source in sources
+            if source["url"]
+            == "https://www.meti.go.jp/english/policy/economy/consumer/pse/index.html"
+        )
+        self.assertEqual(pse_law["capture_mode"], "official_api")
+        self.assertEqual(pse_law["acquisition_mode"], "official_xml_api")
+        self.assertEqual(
+            pse_law["acquisition_url"],
+            "https://laws.e-gov.go.jp/api/1/lawdata/336AC0000000234",
+        )
+        ecfr_parts = {
+            source["url"]: source
+            for source in sources
+            if source["url"].startswith(
+                "https://www.ecfr.gov/current/title-47/"
+            )
+        }
+        self.assertEqual(len(ecfr_parts), 3)
+        for part in ("2", "15", "18"):
+            ecfr = ecfr_parts[
+                "https://www.ecfr.gov/current/title-47/chapter-I/"
+                f"subchapter-A/part-{part}"
+            ]
+            self.assertEqual(ecfr["capture_mode"], "official_api")
+            self.assertEqual(
+                ecfr["acquisition_mode"], "official_dynamic_xml_api"
+            )
+            self.assertEqual(
+                ecfr["acquisition_url"],
+                "https://www.ecfr.gov/api/versioner/v1/versions/"
+                f"title-47.json?part={part}",
+            )
+        fda_profiles = {
+            source["url"]: source
+            for source in sources
+            if source["url"].startswith(
+                "https://www.fda.gov/food/packaging-food-contact-substances-fcs/"
+            )
+        }
+        self.assertEqual(len(fda_profiles), 2)
+        for url, title, part in (
+            (
+                "https://www.fda.gov/food/packaging-food-contact-substances-fcs/"
+                "determining-regulatory-status-components-food-contact-material",
+                "21",
+                "174",
+            ),
+            (
+                "https://www.fda.gov/food/packaging-food-contact-substances-fcs/"
+                "inventory-food-contact-substances-listed-21-cfr",
+                "21",
+                "186",
+            ),
+        ):
+            profile = fda_profiles[url]
+            self.assertEqual(profile["capture_mode"], "official_api")
+            self.assertEqual(
+                profile["acquisition_mode"], "official_dynamic_xml_api"
+            )
+            self.assertEqual(
+                profile["acquisition_url"],
+                "https://www.ecfr.gov/api/versioner/v1/versions/"
+                f"title-{title}.json?part={part}",
+            )
+        unreviewed_meti = official_acquisition(
+            "https://www.meti.go.jp/policy/consumer/seian/denan/unreviewed.html"
+        )
+        self.assertEqual(unreviewed_meti["acquisition_mode"], "direct")
+        self.assertEqual(unreviewed_meti["acquisition_domain"], "www.meti.go.jp")
+        self.assertEqual(
+            unreviewed_meti["acquisition_url"],
+            "https://www.meti.go.jp/policy/consumer/seian/denan/unreviewed.html",
+        )
+        reviewed_alternatives = {
+            "https://www.iecee.org/certification/iecee-cb-scheme": (
+                "official_document",
+                "https://assets.iec.ch/public/cab/iecee01-s_ed5.1.pdf",
+            ),
+            "https://www.acma.gov.au/step-5-label-your-product": (
+                "official_page",
+                "https://www.legislation.gov.au/F2018L00028/latest",
+            ),
+            (
+                "https://ncclaw.ncc.gov.tw/FLAW/FLAWDAT0201.aspx?"
+                "beginpos=4&id=FL094200"
+            ): (
+                "official_document",
+                (
+                    "https://api.ncc.gov.tw/chncc/app/data/doc?"
+                    "aplistdn=undefined&detailNo=4&id=59&module=commonMessage11&"
+                    "preview=undefined&serno=43378_538_news&type=s"
+                ),
+            ),
+            (
+                "https://www.ncc.gov.tw/chinese/show_file.aspx?"
+                "file_sn=64839&ft=P&table_name=news"
+            ): (
+                "official_document",
+                (
+                    "https://api.ncc.gov.tw/chncc/app/data/doc?"
+                    "aplistdn=undefined&detailNo=3&id=60&module=commonMessage12&"
+                    "preview=undefined&serno=50390_563_news&type=s"
+                ),
+            ),
+            "https://www.ncc.gov.tw/english/files/12013/102_968_170120_1.pdf": (
+                "official_document",
+                (
+                    "https://api.ncc.gov.tw/chncc/app/data/doc?"
+                    "aplistdn=undefined&detailNo=1465258040927195136&id=1179&"
+                    "module=commonMessage1179&preview=undefined&"
+                    "serno=47143_2000406_news&type=s"
+                ),
+            ),
+            "https://istkdb.ncc.gov.tw/kdb/News_Detail/News/A04M4J0T/": (
+                "official_document",
+                (
+                    "https://api.ncc.gov.tw/chncc/app/data/doc?"
+                    "aplistdn=undefined&detailNo=1465258040927195136&id=1179&"
+                    "module=commonMessage1179&preview=undefined&"
+                    "serno=47143_2000406_news&type=s"
+                ),
+            ),
+            (
+                "https://jdih.pom.go.id/download/rule/842/20/2019/"
+                "Kemasan%20Pangan"
+            ): (
+                "official_page",
+                (
+                    "https://jdih.pom.go.id/view/slide/842/20/2019/"
+                    "5e494fe05b1254c3816a5925a5e1faa7"
+                ),
+            ),
+            (
+                "https://www.nsf.org/nsf-standards/standards-portfolio/"
+                "food-equipment-standards"
+            ): (
+                "official_page",
+                (
+                    "https://standards.nsf.org/communities/community-home?"
+                    "CommunityKey=6b8a9ee1-1bb0-4af7-9a40-018976f8abc7"
+                ),
+            ),
+            (
+                "https://www.nhc.gov.cn/sps/c100088/201611/"
+                "6f792a23fc294c1a90bebbbac1edf288.shtml"
+            ): (
+                "official_document",
+                (
+                    "https://www.nhc.gov.cn/sps/spaqmu/202601/"
+                    "b8bc7bf0fd6243c1914d8c0708d9929a/files/"
+                    "%E9%A3%9F%E5%93%81%E5%AE%89%E5%85%A8%E5%9B%BD%E5%AE%B6%E6%A0%87%E5%87%86"
+                    "%E7%9B%AE%E5%BD%95%EF%BC%88%E6%88%AA%E8%87%B32025%E5%B9%B49%E6%9C%88"
+                    "%E5%85%B11725%E9%A1%B9%EF%BC%89.pdf"
+                ),
+            ),
+            (
+                "https://www.nhc.gov.cn/sps/c100088/202309/"
+                "4ad44d9d1b0647f8b46ea443ce935309.shtml"
+            ): (
+                "official_document",
+                (
+                    "https://www.nhc.gov.cn/cms-search/downFiles/"
+                    "64fdce7455e9454d9aea63579b78cb38.pdf"
+                ),
+            ),
+            (
+                "https://www.nhc.gov.cn/sps/c100088/202509/"
+                "5dc5e1e2b26d4d27a7913b9e71bbe931.shtml"
+            ): (
+                "official_document",
+                (
+                    "https://www.nhc.gov.cn/sps/spaqmu/202601/"
+                    "b8bc7bf0fd6243c1914d8c0708d9929a/files/"
+                    "%E9%A3%9F%E5%93%81%E5%AE%89%E5%85%A8%E5%9B%BD%E5%AE%B6%E6%A0%87%E5%87%86"
+                    "%E7%9B%AE%E5%BD%95%EF%BC%88%E6%88%AA%E8%87%B32025%E5%B9%B49%E6%9C%88"
+                    "%E5%85%B11725%E9%A1%B9%EF%BC%89.pdf"
+                ),
+            ),
+        }
+        for source_url, (expected_mode, expected_url) in reviewed_alternatives.items():
+            reviewed = official_acquisition(source_url)
+            self.assertEqual(reviewed["acquisition_mode"], expected_mode)
+            self.assertEqual(reviewed["acquisition_url"], canonical_https_url(expected_url))
+            self.assertNotEqual(reviewed["acquisition_domain"], "")
+
+        iec_scheme = next(
+            source
+            for source in sources
+            if source["url"]
+            == "https://www.iecee.org/certification/iecee-cb-scheme"
+        )
+        self.assertEqual(iec_scheme["capture_mode"], "public_document")
+        self.assertEqual(iec_scheme["acquisition_mode"], "official_document")
+        nsf = next(
+            source
+            for source in sources
+            if source["url"].endswith("food-equipment-standards")
+        )
+        self.assertEqual(nsf["capture_mode"], "official_metadata")
+        self.assertEqual(nsf["acquisition_mode"], "official_page")
+        self.assertFalse(coverage["boundary"]["automatic_target_creation"])
+        NormativeMonitoringCoverageResponse.model_validate(coverage)
+
+        timestamp = "2026-07-20T00:00:00+08:00"
+        monitored_url = (
+            "https://single-market-economy.ec.europa.eu/single-market/goods/ce-marking_en"
+        )
+        with service.database.transaction() as connection:
+            connection.execute(
+                """
+                INSERT INTO source_entities(
+                    source_id,name,official_domain,official_status,status,created_at,updated_at
+                ) VALUES(?,?,?,?,?,?,?)
+                """,
+                (
+                    "cwsource_ec_fixture",
+                    "European Commission fixture",
+                    "ec.europa.eu",
+                    "official",
+                    "active_test",
+                    timestamp,
+                    timestamp,
+                ),
+            )
+            connection.execute(
+                """
+                INSERT INTO monitor_targets(
+                    target_id,source_id,name,url,canonical_url,monitoring_intent,
+                    status,created_at,updated_at
+                ) VALUES(?,?,?,?,?,?,?,?,?)
+                """,
+                (
+                    "cwtarget_ce_fixture",
+                    "cwsource_ec_fixture",
+                    "CE marking fixture",
+                    monitored_url,
+                    monitored_url,
+                    "Monitor official CE marking guidance changes",
+                    "active_test",
+                    timestamp,
+                    timestamp,
+                ),
+            )
+        monitored = service.normative_monitoring_coverage()
+        self.assertEqual(monitored["summary"]["automatic_monitoring_source_count"], 1)
+        ce_path = monitored["items"][0]
+        self.assertEqual(ce_path["coverage_status"], "active")
+        self.assertEqual(ce_path["sources"][0]["monitoring_status"], "active")
+        self.assertEqual(ce_path["sources"][0]["target_id"], "cwtarget_ce_fixture")
+
+    def test_company_normative_reviewed_links_are_content_bound_and_public_only(self) -> None:
+        reviewed = load_company_normative_reviewed_links(PROJECT_ROOT)
+        self.assertEqual(reviewed["reviewed_at"], "2026-07-20")
+        self.assertEqual(len(reviewed["items"]), 16)
+        manifest = json.loads(
+            (
+                PROJECT_ROOT
+                / "data/private/compliance-watch/normative-company-sources.v1.json"
+            ).read_text(encoding="utf-8")
+        )
+        manifest_by_id = {item["item_id"]: item for item in manifest["items"]}
+        for item in reviewed["items"]:
+            self.assertEqual(
+                item["item_fingerprint"],
+                company_normative_item_fingerprint(manifest_by_id[item["item_id"]]),
+            )
+            self.assertEqual(item["evidence_status"], "corroborated")
+            self.assertEqual(item["applicability_status"], "unassessed")
+            self.assertTrue(
+                all(url.startswith("https://") for url in item["official_urls"])
+            )
+        raw = (
+            PROJECT_ROOT
+            / "configs/compliance-watch/normative-company-reviewed-links.v1.json"
+        ).read_text(encoding="utf-8")
+        raw_payload = json.loads(raw)
+        self.assertNotIn("feishu", raw.casefold())
+        self.assertNotIn("source_ref", raw)
+        self.assertTrue(
+            all("title" not in item for item in raw_payload["items"])
+        )
+
+    def test_verified_normative_source_can_be_enabled_one_at_a_time(self) -> None:
+        service = ComplianceWatchService(self.paths)
+        coverage = service.normative_monitoring_coverage()
+        sources = [source for item in coverage["items"] for source in item["sources"]]
+        announcement = next(
+            source
+            for source in sources
+            if source["url"]
+            == "https://www.cnca.gov.cn/zwxx/gg/2024/art/2025/art_0d9e9f299fd84490b5cf25f0343bf146.html"
+        )
+        manual_query = next(
+            source
+            for source in sources
+            if source["url"] == "https://certificates.iecee.org/"
+        )
+
+        with self.assertRaisesRegex(ValueError, "显式确认"):
+            service.enable_normative_monitoring_source(
+                announcement["source_id"],
+                actor="local operator",
+                reason="establish the reviewed official baseline",
+                confirm_single_source_enablement=False,
+            )
+        with self.assertRaisesRegex(ValueError, "人工条件查询"):
+            service.enable_normative_monitoring_source(
+                manual_query["source_id"],
+                actor="local operator",
+                reason="must remain a manual review receipt",
+                confirm_single_source_enablement=True,
+            )
+
+        enabled = service.enable_normative_monitoring_source(
+            announcement["source_id"],
+            actor="local operator",
+            reason="establish the reviewed official baseline",
+            confirm_single_source_enablement=True,
+        )
+        self.assertEqual(enabled["status"], "success")
+        self.assertTrue(enabled["created"])
+        self.assertEqual(enabled["target"]["canonical_url"], announcement["url"])
+        self.assertEqual(enabled["target"]["status"], "active_test")
+        self.assertEqual(enabled["target"]["products"], [])
+        self.assertEqual(enabled["source"]["official_status"], "official")
+        self.assertFalse(enabled["boundary"]["fetch_performed"])
+        self.assertFalse(enabled["boundary"]["applicability_confirmed"])
+        self.assertFalse(enabled["boundary"]["external_write"])
+
+        repeated = service.enable_normative_monitoring_source(
+            announcement["source_id"],
+            actor="local operator",
+            reason="safe retry of the same reviewed source",
+            confirm_single_source_enablement=True,
+        )
+        self.assertFalse(repeated["created"])
+        self.assertEqual(repeated["target"]["target_id"], enabled["target"]["target_id"])
+        self.assertEqual(
+            service.database.scalar(
+                "SELECT COUNT(*) FROM monitor_targets WHERE canonical_url=?",
+                (announcement["url"],),
+            ),
+            1,
+        )
+        self.assertEqual(
+            service.database.scalar(
+                "SELECT COUNT(*) FROM audit_log WHERE event_type='normative_source_enable'"
+            ),
+            1,
+        )
+        updated = service.normative_monitoring_coverage()
+        self.assertEqual(updated["summary"]["automatic_monitoring_source_count"], 1)
+        self.assertEqual(
+            updated["summary"]["automatic_unconfigured_source_count"],
+            coverage["summary"]["automatic_unconfigured_source_count"] - 1,
+        )
+        enabled_source = next(
+            source
+            for item in updated["items"]
+            for source in item["sources"]
+            if source["source_id"] == announcement["source_id"]
+        )
+        self.assertEqual(enabled_source["monitoring_status"], "active")
+        self.assertIsNone(enabled_source["last_success_at"])
+
+        payload = b"<html><title>CNCA update</title><body>reviewed baseline</body></html>"
+        _insert_snapshot(
+            service.database,
+            self.paths,
+            enabled["target"]["target_id"],
+            payload,
+            normalize_html(payload, announcement["url"]),
+            source_kind="http",
+            http_status=200,
+        )
+        stored = service.normative_monitoring_coverage()
+        self.assertEqual(stored["summary"]["last_good_source_count"], 1)
+        self.assertEqual(stored["summary"]["available_original_source_count"], 0)
+        stored_source = next(
+            source
+            for item in stored["items"]
+            for source in item["sources"]
+            if source["source_id"] == announcement["source_id"]
+        )
+        self.assertEqual(stored_source["last_good_snapshot_status"], "available")
+        self.assertEqual(stored_source["available_original_asset_count"], 0)
+
+    def test_manual_normative_query_receipts_are_due_versioned_and_minimal(self) -> None:
+        service = ComplianceWatchService(self.paths)
+        coverage = service.normative_monitoring_coverage()
+        sources = [source for item in coverage["items"] for source in item["sources"]]
+        manual = next(
+            source
+            for source in sources
+            if source["url"] == "https://certificates.iecee.org/"
+        )
+        automatic = next(
+            source for source in sources if source["capture_mode"] != "manual_query"
+        )
+        reviewed_on = datetime.now().astimezone().date() - timedelta(days=31)
+        payload = {
+            "reviewed_on": reviewed_on,
+            "outcome": "no_relevant_change",
+            "review_scope": "按已确认市场范围核对公开证书查询入口",
+            "finding_summary": "本次人工核对未发现需要纳入法规变更处理的事实",
+            "next_action": "",
+            "reviewer": "local reviewer",
+            "reason": "record the bounded manual query receipt",
+            "confirm_portal_query_performed": True,
+            "acknowledge_no_result_set_saved": True,
+            "acknowledge_no_applicability_conclusion": True,
+        }
+
+        with self.assertRaisesRegex(ValueError, "必须确认"):
+            service.record_normative_manual_query_review(
+                manual["source_id"],
+                **{**payload, "confirm_portal_query_performed": False},
+            )
+        with self.assertRaisesRegex(ValueError, "不是人工条件查询"):
+            service.record_normative_manual_query_review(
+                automatic["source_id"], **payload
+            )
+
+        first = service.record_normative_manual_query_review(
+            manual["source_id"], **payload
+        )
+        first_source = next(
+            source
+            for item in first["items"]
+            for source in item["sources"]
+            if source["source_id"] == manual["source_id"]
+        )
+        self.assertEqual(first_source["manual_review_status"], "due")
+        self.assertEqual(first_source["manual_review_receipt_count"], 1)
+        self.assertEqual(
+            first["summary"]["operational_manual_review_due_source_count"], 1
+        )
+        self.assertEqual(
+            first["summary"][
+                "operational_manual_review_not_reviewed_source_count"
+            ],
+            1,
+        )
+        self.assertEqual(first_source["manual_review_receipts"][0]["outcome"], "no_relevant_change")
+
+        retried = service.record_normative_manual_query_review(
+            manual["source_id"], **payload
+        )
+        retried_source = next(
+            source
+            for item in retried["items"]
+            for source in item["sources"]
+            if source["source_id"] == manual["source_id"]
+        )
+        self.assertEqual(retried_source["manual_review_receipt_count"], 1)
+
+        current = service.record_normative_manual_query_review(
+            manual["source_id"],
+            **{
+                **payload,
+                "reviewed_on": datetime.now().astimezone().date(),
+                "outcome": "followup_required",
+                "finding_summary": "本次人工查询发现一项需要责任人进一步核对的候选变化",
+                "next_action": "由认证责任人核对官方结果并决定是否建立变化事件",
+                "reason": "record the latest bounded manual query receipt",
+            },
+        )
+        current_source = next(
+            source
+            for item in current["items"]
+            for source in item["sources"]
+            if source["source_id"] == manual["source_id"]
+        )
+        self.assertEqual(current_source["manual_review_status"], "current")
+        self.assertEqual(current_source["manual_review_receipt_count"], 2)
+        self.assertEqual(current_source["manual_review_receipts"][0]["outcome"], "followup_required")
+        self.assertEqual(
+            current["summary"]["operational_manual_review_current_source_count"],
+            1,
+        )
+        NormativeMonitoringCoverageResponse.model_validate(current)
+        self.assertEqual(
+            service.database.scalar(
+                "SELECT COUNT(*) FROM normative_manual_query_review_receipts"
+            ),
+            2,
+        )
+        self.assertEqual(
+            service.database.scalar(
+                "SELECT COUNT(*) FROM audit_log WHERE event_type='normative_manual_query_review_saved'"
+            ),
+            2,
+        )
+        with self.assertRaisesRegex(sqlite3.IntegrityError, "immutable"):
+            with service.database.transaction() as connection:
+                connection.execute(
+                    "UPDATE normative_manual_query_review_receipts SET finding_summary='tampered'"
+                )
+        with self.assertRaisesRegex(sqlite3.IntegrityError, "immutable"):
+            with service.database.transaction() as connection:
+                connection.execute("DELETE FROM normative_manual_query_review_receipts")
+
+    def test_verified_catalog_reuse_source_can_share_the_monitoring_chain(self) -> None:
+        service = ComplianceWatchService(self.paths)
+        coverage = service.normative_monitoring_coverage()
+        reused = next(
+            item
+            for item in coverage["catalog_reuse"]["items"]
+            if item["url"] == "https://webstore.iec.ch/en/publication/67835"
+        )
+        self.assertEqual(reused["capture_mode"], "official_metadata")
+        self.assertEqual(reused["monitoring_strategy_status"], "strategy_ready")
+
+        enabled = service.enable_normative_monitoring_source(
+            reused["source_id"],
+            actor="local operator",
+            reason="reuse the already verified official catalog source",
+            confirm_single_source_enablement=True,
+        )
+        self.assertTrue(enabled["created"])
+        self.assertEqual(enabled["target"]["canonical_url"], reused["url"])
+        self.assertFalse(enabled["boundary"]["applicability_confirmed"])
+
+        updated = service.normative_monitoring_coverage()
+        self.assertEqual(
+            updated["catalog_reuse"]["automatic_monitoring_source_count"], 1
+        )
+        updated_reused = next(
+            item
+            for item in updated["catalog_reuse"]["items"]
+            if item["source_id"] == reused["source_id"]
+        )
+        self.assertEqual(updated_reused["monitoring_status"], "active")
+        self.assertEqual(updated_reused["monitoring_strategy_status"], "active")
+
+    def test_normative_monitoring_bootstrap_is_complete_bounded_and_idempotent(self) -> None:
+        orchestrator = Orchestrator(self.paths)
+        coverage = orchestrator.service.normative_monitoring_coverage()
+        self.assertEqual(coverage["summary"]["operational_source_count"], 76)
+        self.assertEqual(
+            coverage["summary"]["operational_automatic_eligible_source_count"],
+            74,
+        )
+        self.assertEqual(
+            coverage["summary"]["operational_manual_query_source_count"], 2
+        )
+
+        with patch.object(
+            orchestrator.service,
+            "test_fetch",
+            side_effect=AssertionError("dry run must not access official sites"),
+        ) as dry_fetch:
+            preflight = orchestrator.bootstrap_normative_monitoring(
+                actor="local operator",
+                reason="establish all verified local monitoring baselines",
+                confirm_reviewed_scope=False,
+                dry_run=True,
+            )
+        self.assertEqual(preflight["status"], "success")
+        self.assertEqual(preflight["targets_planned"], 74)
+        self.assertEqual(preflight["manual_query_sources"], 2)
+        self.assertEqual(preflight["catalog_reuse_sources"], 8)
+        self.assertEqual(
+            orchestrator.database.scalar("SELECT COUNT(*) FROM monitor_targets"), 0
+        )
+        dry_fetch.assert_not_called()
+
+        fetch_result = {
+            "status": "success",
+            "snapshot_created": True,
+            "event_created": False,
+            "event_id": None,
+        }
+        with patch.object(
+            orchestrator.service, "test_fetch", return_value=fetch_result
+        ) as fetch:
+            first = orchestrator.bootstrap_normative_monitoring(
+                actor="local operator",
+                reason="establish all verified local monitoring baselines",
+                confirm_reviewed_scope=True,
+                dry_run=False,
+            )
+        self.assertEqual(first["status"], "success")
+        self.assertEqual(first["targets_created"], 74)
+        self.assertEqual(first["targets_existing"], 0)
+        self.assertEqual(first["fetch_success"], 74)
+        self.assertEqual(first["fetch_failed"], 0)
+        self.assertEqual(first["coverage_after"]["automatic_monitoring_source_count"], 74)
+        self.assertEqual(first["coverage_after"]["automatic_unconfigured_source_count"], 0)
+        self.assertEqual(fetch.call_count, 74)
+
+        for target in orchestrator.database.query(
+            "SELECT target_id FROM monitor_targets ORDER BY target_id"
+        ):
+            payload = (
+                "<html><title>Official baseline</title><body>"
+                + target["target_id"]
+                + " remains available for monitoring.</body></html>"
+            ).encode("utf-8")
+            _insert_snapshot(
+                orchestrator.database,
+                self.paths,
+                target["target_id"],
+                payload,
+                normalize_html(payload, "https://example.com/official"),
+                source_kind="live_fetch",
+                http_status=200,
+                make_last_good=True,
+            )
+
+        with patch.object(
+            orchestrator.service, "test_fetch", return_value=fetch_result
+        ) as repeated_fetch:
+            repeated = orchestrator.bootstrap_normative_monitoring(
+                actor="local operator",
+                reason="idempotently refresh all verified local baselines",
+                confirm_reviewed_scope=True,
+                dry_run=False,
+            )
+        self.assertEqual(repeated["status"], "success")
+        self.assertEqual(repeated["targets_created"], 0)
+        self.assertEqual(repeated["targets_existing"], 74)
+        self.assertEqual(repeated["targets_baseline_reused"], 74)
+        self.assertEqual(repeated["targets_checked"], 0)
+        repeated_fetch.assert_not_called()
+        self.assertEqual(
+            orchestrator.database.scalar("SELECT COUNT(*) FROM monitor_targets"),
+            74,
+        )
+        self.assertEqual(
+            orchestrator.database.scalar(
+                "SELECT COUNT(*) FROM audit_log WHERE event_type='normative_source_enable'"
+            ),
+            74,
+        )
+
+    def test_normative_state_mutations_use_locked_orchestrator_receipts(self) -> None:
+        orchestrator = Orchestrator(self.paths)
+        with patch.object(
+            orchestrator.service,
+            "sync_normative_original_assets",
+            return_value={
+                "status": "success",
+                "downloaded": 1,
+                "unchanged": 0,
+                "failed": 0,
+                "items": [],
+                "private_output": True,
+                "external_read": True,
+                "upstream_write": False,
+                "external_delivery": False,
+            },
+        ):
+            synced = orchestrator.sync_normative_originals(asset_id="cworig_fixture")
+        self.assertEqual(synced["mode"], "normative_original_sync")
+        self.assertEqual(synced["downloaded"], 1)
+        self.assertEqual(synced["external_writes"], 0)
+
+        with patch.object(
+            orchestrator.service,
+            "register_normative_company_original_assets",
+            return_value={
+                "status": "success",
+                "registered": 1,
+                "unchanged": 0,
+                "failed": 0,
+                "items": [],
+                "private_output": True,
+                "upstream_write": False,
+                "external_delivery": False,
+            },
+        ):
+            registered = orchestrator.register_normative_company_originals()
+        self.assertEqual(
+            registered["mode"], "normative_company_original_registration"
+        )
+        self.assertEqual(registered["registered"], 1)
+
+        with patch.object(
+            orchestrator.service,
+            "enable_normative_monitoring_source",
+            return_value={
+                "status": "success",
+                "created": True,
+                "catalog_source_id": "cwnormsource_" + "a" * 20,
+                "source": {},
+                "target": {},
+                "boundary": {
+                    "fetch_performed": False,
+                    "applicability_confirmed": False,
+                    "upstream_write": False,
+                    "external_write": False,
+                },
+            },
+        ):
+            enabled = orchestrator.enable_normative_monitor(
+                "cwnormsource_" + "a" * 20,
+                actor="local operator",
+                reason="record one reviewed monitoring enrollment",
+                confirm_single_source_enablement=True,
+            )
+        self.assertEqual(enabled["mode"], "normative_monitor_enablement")
+        self.assertTrue(enabled["created"])
+        self.assertEqual(
+            orchestrator.database.scalar(
+                """
+                SELECT COUNT(*) FROM ingest_runs
+                WHERE mode IN (
+                    'normative_original_sync',
+                    'normative_company_original_registration',
+                    'normative_monitor_enablement'
+                ) AND status='success'
+                """
+            ),
+            3,
+        )
+        self.assertEqual(
+            len(list((self.paths.report_root / "runs").glob("cwrun_*.json"))),
+            3,
+        )
+
     def test_normative_library_exposes_versioned_evidence_without_applicability_claims(self) -> None:
         service = ComplianceWatchService(self.paths)
         listing = service.list_normative_documents(query="Low Voltage")
@@ -3890,6 +4934,16 @@ class ComplianceWatchTests(unittest.TestCase):
             self.assertEqual(result["total"], 1, search_term)
             self.assertEqual(result["items"][0]["identifier"], expected_identifier)
             self.assertTrue(result["items"][0]["matched_aliases"], search_term)
+        combined_alias_expectations = {
+            "欧盟 EMC": "2014/30/EU",
+            "中国 CCC": "CNCA-C07-01:2024",
+        }
+        for search_term, expected_identifier in combined_alias_expectations.items():
+            result = service.list_normative_documents(query=search_term)
+            self.assertEqual(result["total"], 1, search_term)
+            self.assertEqual(result["items"][0]["identifier"], expected_identifier)
+            self.assertGreaterEqual(len(result["items"][0]["matched_aliases"]), 2)
+            NormativeDocumentListResponse.model_validate(result)
         eu_results = service.list_normative_documents(query="欧盟")
         self.assertEqual(eu_results["total"], 2)
         self.assertTrue(
@@ -3904,7 +4958,119 @@ class ComplianceWatchTests(unittest.TestCase):
             )
         self.assertEqual(
             service.list_normative_documents(jurisdiction="CN")["total"],
-            2,
+            4,
+        )
+        catalog = service.list_normative_documents(as_of_date=date(2026, 7, 17))
+        self.assertEqual(catalog["catalog_summary"]["document_count"], 8)
+        self.assertEqual(catalog["catalog_summary"]["version_count"], 14)
+        self.assertEqual(catalog["catalog_summary"]["clause_count"], 5)
+        self.assertEqual(catalog["catalog_summary"]["evidence_count"], 15)
+        self.assertEqual(catalog["resolved_as_of_date"], "2026-07-17")
+        upcoming_only = service.list_normative_documents(
+            has_upcoming=True, as_of_date=date(2026, 7, 17)
+        )
+        self.assertEqual(upcoming_only["total"], 2)
+        self.assertEqual(
+            {item["identifier"] for item in upcoming_only["items"]},
+            {
+                "GB 4706.1 / GB/T 4706.1",
+                "GB 4706.52 / GB/T 4706.52",
+            },
+        )
+        ccc = service.list_normative_documents(query="CCC")["items"][0]
+        self.assertEqual(ccc["current_version_id"], "cwstdv_cnca_c07_2024_rule")
+        self.assertEqual(
+            ccc["current_version"]["version_label"],
+            "CNCA-C07-01:2024 · 2024-07-01 实施",
+        )
+        ccc_detail = service.normative_document_detail(ccc["document_id"])
+        self.assertEqual(len(ccc_detail["versions"]), 1)
+        self.assertEqual(len(ccc_detail["related_documents"]), 1)
+        self.assertEqual(
+            ccc_detail["related_documents"][0]["identifier"],
+            "CNCA 2024年第29号公告",
+        )
+
+        with service.database.transaction() as connection:
+            connection.execute(
+                """
+                INSERT INTO normative_documents(
+                    document_id,document_type,identifier,title,short_title,jurisdiction,
+                    issuing_body,lifecycle_status,evidence_status,applicability_status,
+                    summary,official_url,verified_at,created_at,updated_at
+                ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                """,
+                (
+                    "cwstd_withdrawn_related_fixture",
+                    "guidance",
+                    "WITHDRAWN-RELATED",
+                    "Withdrawn related document fixture",
+                    "Withdrawn related fixture",
+                    "TEST",
+                    "Official Test Body",
+                    "withdrawn",
+                    "corroborated",
+                    "unassessed",
+                    "Reliable evidence cannot bypass the ordinary lifecycle filter.",
+                    "https://example.com/withdrawn-related-document",
+                    "2026-07-17T00:00:00+08:00",
+                    "2026-07-17T00:00:00+08:00",
+                    "2026-07-17T00:00:00+08:00",
+                ),
+            )
+            connection.execute(
+                """
+                INSERT INTO normative_document_relations(
+                    relation_id,from_document_id,to_document_id,relation_type,
+                    evidence_status,source_url,note,created_at
+                ) VALUES(?,?,?,?,?,?,?,?)
+                """,
+                (
+                    "cwstdrel_candidate_fixture",
+                    ccc["document_id"],
+                    "cwstd_eu_emc_2014_30",
+                    "amends_basis_list_of",
+                    "candidate",
+                    "https://example.com/candidate-relation",
+                    "Candidate relationships must stay off the ordinary page.",
+                    "2026-07-17T00:00:00+08:00",
+                ),
+            )
+            connection.execute(
+                """
+                INSERT INTO normative_document_relations(
+                    relation_id,from_document_id,to_document_id,relation_type,
+                    evidence_status,source_url,note,created_at
+                ) VALUES(?,?,?,?,?,?,?,?)
+                """,
+                (
+                    "cwstdrel_withdrawn_document_fixture",
+                    ccc["document_id"],
+                    "cwstd_withdrawn_related_fixture",
+                    "amends_basis_list_of",
+                    "corroborated",
+                    "https://example.com/withdrawn-related-document",
+                    "Withdrawn related documents must stay off the ordinary page.",
+                    "2026-07-17T00:00:00+08:00",
+                ),
+            )
+        candidate_relation_detail = service.normative_document_detail(
+            ccc["document_id"]
+        )
+        self.assertEqual(len(candidate_relation_detail["related_documents"]), 1)
+        self.assertNotIn(
+            "cwstdrel_candidate_fixture",
+            {
+                relation["relation_id"]
+                for relation in candidate_relation_detail["related_documents"]
+            },
+        )
+        self.assertNotIn(
+            "cwstdrel_withdrawn_document_fixture",
+            {
+                relation["relation_id"]
+                for relation in candidate_relation_detail["related_documents"]
+            },
         )
 
         with service.database.transaction() as connection:
@@ -3918,7 +5084,7 @@ class ComplianceWatchTests(unittest.TestCase):
                     INSERT INTO normative_clauses(
                         clause_id,version_id,clause_ref,title,source_summary,clause_type,
                         evidence_status,interpretation_status,sort_order,source_url,created_at
-                    ) VALUES(?,?,?,?,?,'other','candidate','not_started',?,?,?)
+                    ) VALUES(?,?,?,?,?,'other','corroborated','not_started',?,?,?)
                     """,
                     (
                         clause_id,
@@ -4022,11 +5188,32 @@ class ComplianceWatchTests(unittest.TestCase):
         )
         self.assertEqual(superseded["temporal_status"], "historical")
 
-        detail = service.normative_document_detail(document["document_id"])
+        detail = service.normative_document_detail(
+            document["document_id"], as_of_date=date(2026, 7, 17)
+        )
         self.assertEqual(detail["selected_version"]["status"], "current")
         self.assertEqual(len(detail["versions"]), 2)
         self.assertEqual(len(detail["clauses"]), 5)
-        self.assertEqual(len(detail["evidence"]), 3)
+        self.assertEqual(len(detail["evidence"]), 2)
+        self.assertEqual(
+            {item["evidence_id"] for item in detail["evidence"]},
+            {"cwevidence_lvd_current", "cwevidence_lvd_harmonised"},
+        )
+        self.assertEqual(detail["resolved_as_of_date"], "2026-07-17")
+        self.assertEqual(
+            {item["evidence_id"] for item in detail["evidence_groups"]["selected_version"]},
+            {"cwevidence_lvd_current"},
+        )
+        self.assertEqual(
+            {item["evidence_id"] for item in detail["evidence_groups"]["document"]},
+            {"cwevidence_lvd_harmonised"},
+        )
+        self.assertIn(
+            "product_applicability_unassessed",
+            detail["inspection_summary"]["gap_codes"],
+        )
+        self.assertEqual(len(detail["inspection_summary"]["required_inputs"]), 6)
+        NormativeDocumentDetailResponse.model_validate(detail)
         self.assertTrue(all(clause["interpretation"] for clause in detail["clauses"]))
         self.assertTrue(
             all(
@@ -4043,15 +5230,399 @@ class ComplianceWatchTests(unittest.TestCase):
 
         original = next(version for version in detail["versions"] if version["status"] == "original")
         original_detail = service.normative_document_detail(
-            document["document_id"], version_id=original["version_id"]
+            document["document_id"],
+            version_id=original["version_id"],
+            as_of_date=date(2026, 7, 17),
         )
         self.assertEqual(original_detail["clauses"], [])
+        self.assertEqual(
+            {item["evidence_id"] for item in original_detail["evidence"]},
+            {"cwevidence_lvd_original", "cwevidence_lvd_harmonised"},
+        )
 
-        clause = service.normative_clause_detail(detail["clauses"][0]["clause_id"])
+        with service.database.transaction() as connection:
+            connection.execute(
+                """
+                INSERT INTO normative_evidence_refs(
+                    evidence_id,document_id,version_id,clause_id,source_type,publisher,
+                    title,source_url,observed_at,evidence_status,note
+                ) VALUES(?,?,?,NULL,'official_guidance','Rejected fixture',?,?,?,'rejected','')
+                """,
+                (
+                    "cwevidence_lvd_rejected_fixture",
+                    document["document_id"],
+                    detail["selected_version"]["version_id"],
+                    "Rejected evidence must stay off the ordinary page",
+                    "https://example.com/rejected-evidence",
+                    "2026-07-17T00:00:00+08:00",
+                ),
+            )
+        refreshed_lvd = service.list_normative_documents(query="LVD")["items"][0]
+        self.assertEqual(refreshed_lvd["evidence_count"], 3)
+        self.assertEqual(
+            len(
+                service.normative_document_detail(
+                    document["document_id"], as_of_date=date(2026, 7, 17)
+                )["evidence"]
+            ),
+            2,
+        )
+
+        with service.database.transaction() as connection:
+            connection.execute(
+                """
+                INSERT INTO clause_interpretations(
+                    interpretation_id,clause_id,version_no,summary,facts_json,
+                    judgments_json,uncertainties_json,evidence_requirements_json,
+                    authored_by,review_status,created_at
+                ) VALUES(?,?,2,?,'[]','[]','[]','[]','test_fixture','rejected',?)
+                """,
+                (
+                    "cwinterpretation_lvd_rejected_fixture",
+                    detail["clauses"][0]["clause_id"],
+                    "Rejected interpretation must stay off the ordinary page.",
+                    "2026-07-17T00:00:00+08:00",
+                ),
+            )
+        filtered_interpretation_detail = service.normative_document_detail(
+            document["document_id"], as_of_date=date(2026, 7, 17)
+        )
+        self.assertEqual(
+            filtered_interpretation_detail["selected_version"]["interpretation_count"],
+            5,
+        )
+        self.assertEqual(
+            filtered_interpretation_detail["clauses"][0]["interpretation"]["review_status"],
+            "draft",
+        )
+
+        clause = service.normative_clause_detail(
+            detail["clauses"][0]["clause_id"], as_of_date=date(2026, 7, 17)
+        )
         self.assertEqual(clause["document"]["document_id"], document["document_id"])
         self.assertEqual(len(clause["interpretations"]), 1)
+        self.assertEqual(
+            {item["evidence_id"] for item in clause["evidence"]},
+            {"cwevidence_lvd_current", "cwevidence_lvd_harmonised"},
+        )
+        self.assertEqual(clause["evidence_groups"]["clause"], [])
+        self.assertEqual(
+            clause["gap_codes"], ["clause_specific_official_evidence_missing"]
+        )
         self.assertEqual(clause["interpretations"][0]["authored_by"], "system_seed")
         self.assertEqual(clause["interpretations"][0]["review_status"], "draft")
+        NormativeClauseDetailResponse.model_validate(clause)
+
+        with self.assertRaisesRegex(
+            sqlite3.IntegrityError, "normative_current_version_document_mismatch"
+        ):
+            with service.database.transaction() as connection:
+                connection.execute(
+                    "UPDATE normative_documents SET current_version_id=? WHERE document_id=?",
+                    (
+                        "cwstdv_eu_emc_2014_oj",
+                        "cwstd_eu_lvd_2014_35",
+                    ),
+                )
+        for column, value in (
+            ("evidence_status", "rejected"),
+            ("status", "superseded"),
+        ):
+            with self.assertRaisesRegex(
+                sqlite3.IntegrityError, "normative_current_version_state_mismatch"
+            ):
+                with service.database.transaction() as connection:
+                    connection.execute(
+                        f"UPDATE normative_document_versions SET {column}=? WHERE version_id=?",
+                        (value, detail["selected_version"]["version_id"]),
+                    )
+        with self.assertRaisesRegex(
+            sqlite3.IntegrityError, "normative_version_id_is_immutable"
+        ):
+            with service.database.transaction() as connection:
+                connection.execute(
+                    "UPDATE normative_document_versions SET version_id=? WHERE version_id=?",
+                    (
+                        "cwstdv_illegal_renamed_current",
+                        detail["selected_version"]["version_id"],
+                    ),
+                )
+        with self.assertRaisesRegex(
+            sqlite3.IntegrityError, "normative_document_id_is_immutable"
+        ):
+            with service.database.transaction() as connection:
+                connection.execute(
+                    "UPDATE normative_documents SET document_id=? WHERE document_id=?",
+                    ("cwstd_illegal_renamed_document", document["document_id"]),
+                )
+        with self.assertRaisesRegex(
+            sqlite3.IntegrityError, "normative_clause_id_is_immutable"
+        ):
+            with service.database.transaction() as connection:
+                connection.execute(
+                    "UPDATE normative_clauses SET clause_id=? WHERE clause_id=?",
+                    (
+                        "cwclause_illegal_renamed_clause",
+                        detail["clauses"][0]["clause_id"],
+                    ),
+                )
+        for table, id_column, object_id, error_code in (
+            (
+                "normative_documents",
+                "document_id",
+                document["document_id"],
+                "normative_document_replace_forbidden",
+            ),
+            (
+                "normative_document_versions",
+                "version_id",
+                detail["selected_version"]["version_id"],
+                "normative_version_replace_forbidden",
+            ),
+            (
+                "normative_clauses",
+                "clause_id",
+                detail["clauses"][0]["clause_id"],
+                "normative_clause_replace_forbidden",
+            ),
+        ):
+            with self.assertRaisesRegex(sqlite3.IntegrityError, error_code):
+                with service.database.transaction() as connection:
+                    connection.execute(
+                        f"INSERT OR REPLACE INTO {table} "
+                        f"SELECT * FROM {table} WHERE {id_column}=?",
+                        (object_id,),
+                    )
+        self.assertEqual(
+            service.database.scalar(
+                "SELECT current_version_id FROM normative_documents WHERE document_id=?",
+                (document["document_id"],),
+            ),
+            detail["selected_version"]["version_id"],
+        )
+        with self.assertRaisesRegex(
+            sqlite3.IntegrityError, "normative_evidence_scope_mismatch"
+        ):
+            with service.database.transaction() as connection:
+                connection.execute(
+                    """
+                    INSERT INTO normative_evidence_refs(
+                        evidence_id,document_id,version_id,clause_id,source_type,
+                        publisher,title,source_url,observed_at,evidence_status,note
+                    ) VALUES(?,?,?,NULL,'official_guidance','fixture','fixture',
+                             'https://example.com/cross-document','2026-07-17T00:00:00+08:00',
+                             'corroborated','')
+                    """,
+                    (
+                        "cwevidence_cross_document_fixture",
+                        "cwstd_eu_lvd_2014_35",
+                        "cwstdv_eu_emc_2014_oj",
+                    ),
+                )
+        with self.assertRaisesRegex(
+            sqlite3.IntegrityError, "normative_parent_clause_version_mismatch"
+        ):
+            with service.database.transaction() as connection:
+                connection.execute(
+                    """
+                    INSERT INTO normative_clauses(
+                        clause_id,version_id,parent_clause_id,clause_ref,title,
+                        source_summary,clause_type,evidence_status,interpretation_status,
+                        sort_order,source_url,created_at
+                    ) VALUES(?,?,?,?,?,?,'other','corroborated','needs_review',999,
+                             'https://example.com/cross-parent','2026-07-17T00:00:00+08:00')
+                    """,
+                    (
+                        "cwclause_cross_parent_fixture",
+                        "cwstdv_eu_lvd_2014_oj",
+                        detail["clauses"][0]["clause_id"],
+                        "fixture",
+                        "fixture",
+                        "fixture",
+                    ),
+                )
+
+        with service.database.transaction() as connection:
+            connection.execute(
+                """
+                INSERT INTO normative_evidence_refs(
+                    evidence_id,document_id,version_id,clause_id,source_type,
+                    publisher,title,source_url,observed_at,evidence_status,note
+                ) VALUES(?,?,?,?,'official_guidance','Official Test Body',
+                         'Rejected clause evidence fixture',
+                         'https://example.com/rejected-clause-evidence',
+                         '2026-07-17T00:00:00+08:00','corroborated','')
+                """,
+                (
+                    "cwevidence_rejected_clause_fixture",
+                    document["document_id"],
+                    detail["selected_version"]["version_id"],
+                    detail["clauses"][0]["clause_id"],
+                ),
+            )
+            connection.execute(
+                """
+                UPDATE normative_clauses
+                SET evidence_status='rejected'
+                WHERE version_id=?
+                """,
+                (detail["selected_version"]["version_id"],),
+            )
+        rejected_clause_catalog = service.list_normative_documents(
+            query="LVD", as_of_date=date(2026, 7, 17)
+        )["items"][0]
+        self.assertEqual(rejected_clause_catalog["clause_count"], 0)
+        self.assertEqual(rejected_clause_catalog["interpretation_count"], 0)
+        rejected_clause_detail = service.normative_document_detail(
+            document["document_id"], as_of_date=date(2026, 7, 17)
+        )
+        self.assertEqual(rejected_clause_detail["clauses"], [])
+        self.assertEqual(
+            rejected_clause_detail["evidence_groups"]["selected_version_clauses"],
+            [],
+        )
+        self.assertIn(
+            "selected_version_clause_index_missing",
+            rejected_clause_detail["inspection_summary"]["gap_codes"],
+        )
+        with self.assertRaisesRegex(KeyError, "normative_clause_not_found"):
+            service.normative_clause_detail(
+                detail["clauses"][0]["clause_id"],
+                as_of_date=date(2026, 7, 17),
+            )
+
+        with service.database.transaction() as connection:
+            connection.execute(
+                """
+                INSERT INTO normative_documents(
+                    document_id,document_type,identifier,title,short_title,jurisdiction,
+                    issuing_body,lifecycle_status,evidence_status,applicability_status,
+                    summary,official_url,verified_at,created_at,updated_at
+                ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                """,
+                (
+                    "cwstd_future_publication_fixture",
+                    "guidance",
+                    "FUTURE-PUBLICATION",
+                    "Future publication-date fallback fixture",
+                    "Future publication fixture",
+                    "TEST",
+                    "Official Test Body",
+                    "active",
+                    "corroborated",
+                    "unassessed",
+                    "Prove publication_date is used when effective_from is unknown.",
+                    "https://example.com/future-publication",
+                    "2026-07-17T00:00:00+08:00",
+                    "2026-07-17T00:00:00+08:00",
+                    "2026-07-17T00:00:00+08:00",
+                ),
+            )
+            for version_id, label, publication_date, status in (
+                (
+                    "cwstdv_future_publication_2030",
+                    "Published 2030",
+                    "2030-01-01",
+                    "original",
+                ),
+                (
+                    "cwstdv_future_publication_2040",
+                    "Published 2040",
+                    "2040-01-01",
+                    "current",
+                ),
+            ):
+                connection.execute(
+                    """
+                    INSERT INTO normative_document_versions(
+                        version_id,document_id,version_label,edition,publication_date,
+                        effective_from,status,legal_effect,source_url,amendment_summary,
+                        evidence_status,retrieved_at,created_at
+                    ) VALUES(?,?,?,?,?,NULL,?,'informative',?,?, 'corroborated',?,?)
+                    """,
+                    (
+                        version_id,
+                        "cwstd_future_publication_fixture",
+                        label,
+                        "test",
+                        publication_date,
+                        status,
+                        "https://example.com/future-publication",
+                        "Synthetic temporal-resolution fixture.",
+                        "2026-07-17T00:00:00+08:00",
+                        "2026-07-17T00:00:00+08:00",
+                    ),
+                )
+            connection.execute(
+                """
+                INSERT INTO normative_clauses(
+                    clause_id,version_id,parent_clause_id,clause_ref,title,
+                    source_summary,clause_type,evidence_status,interpretation_status,
+                    sort_order,source_url,created_at
+                ) VALUES(
+                    'cwclause_future_publication_2030',
+                    'cwstdv_future_publication_2030',NULL,'future-1',
+                    'Future clause fixture','Not yet effective at the test as-of date.',
+                    'other','corroborated','not_started',1,
+                    'https://example.com/future-publication',
+                    '2026-07-17T00:00:00+08:00'
+                )
+                """
+            )
+            connection.execute(
+                """
+                UPDATE normative_documents
+                SET current_version_id='cwstdv_future_publication_2040'
+                WHERE document_id='cwstd_future_publication_fixture'
+                """
+            )
+        future_publication = service.list_normative_documents(
+            query="FUTURE-PUBLICATION",
+            has_upcoming=True,
+            as_of_date=date(2026, 7, 17),
+        )["items"][0]
+        self.assertEqual(
+            future_publication["current_version_id"],
+            "cwstdv_future_publication_2030",
+        )
+        self.assertEqual(
+            future_publication["current_version"]["temporal_status"],
+            "upcoming",
+        )
+        self.assertEqual(future_publication["upcoming_version_count"], 2)
+        future_detail = service.normative_document_detail(
+            "cwstd_future_publication_fixture",
+            as_of_date=date(2026, 7, 17),
+        )
+        self.assertEqual(
+            future_detail["selected_version"]["version_id"],
+            "cwstdv_future_publication_2030",
+        )
+        self.assertIn(
+            "selected_version_not_effective_as_of_date",
+            future_detail["inspection_summary"]["gap_codes"],
+        )
+        future_clause = service.normative_clause_detail(
+            "cwclause_future_publication_2030",
+            as_of_date=date(2026, 7, 17),
+        )
+        self.assertIn(
+            "selected_version_not_effective_as_of_date",
+            future_clause["gap_codes"],
+        )
+        NormativeClauseDetailResponse.model_validate(future_clause)
+        self.assertEqual(
+            service.list_normative_documents(
+                query="FUTURE-PUBLICATION", as_of_date=date(2035, 1, 1)
+            )["items"][0]["current_version_id"],
+            "cwstdv_future_publication_2030",
+        )
+        self.assertEqual(
+            service.list_normative_documents(
+                query="FUTURE-PUBLICATION", as_of_date=date(2045, 1, 1)
+            )["items"][0]["current_version_id"],
+            "cwstdv_future_publication_2040",
+        )
 
         with service.database.transaction() as connection:
             connection.execute(
@@ -4070,20 +5641,49 @@ class ComplianceWatchTests(unittest.TestCase):
                     "Pending version fixture",
                     "TEST",
                     "Official Test Body",
-                    "unknown",
-                    "candidate",
+                    "withdrawn",
+                    "corroborated",
                     "unassessed",
-                    "Prove a document may be indexed before its first version is attached.",
+                    "Prove a reliable withdrawn document stays outside the ordinary catalog.",
                     "https://example.com/official-guidance",
                     "2026-07-15T20:00:00+08:00",
                     "2026-07-15T20:00:00+08:00",
                     "2026-07-15T20:00:00+08:00",
                 ),
             )
-        pending = service.list_normative_documents(query="PENDING-VERSION")["items"][0]
-        self.assertIsNone(pending["current_version"])
-        self.assertEqual(pending["version_count"], 0)
-        self.assertEqual(pending["clause_count"], 0)
+            connection.execute(
+                """
+                INSERT INTO normative_document_relations(
+                    relation_id,from_document_id,to_document_id,relation_type,
+                    evidence_status,source_url,note,created_at
+                ) VALUES(?,?,?,?,?,?,?,?)
+                """,
+                (
+                    "cwstdrel_unreliable_document_fixture",
+                    ccc["document_id"],
+                    "cwstd_pending_version",
+                    "amends_basis_list_of",
+                    "corroborated",
+                    "https://example.com/unreliable-related-document",
+                    "Reliable relation evidence cannot promote a withdrawn document.",
+                    "2026-07-17T00:00:00+08:00",
+                ),
+            )
+        self.assertEqual(
+            service.list_normative_documents(query="PENDING-VERSION")["total"],
+            0,
+        )
+        filtered_related_documents = service.normative_document_detail(
+            ccc["document_id"]
+        )["related_documents"]
+        self.assertEqual(len(filtered_related_documents), 1)
+        self.assertNotIn(
+            "cwstdrel_unreliable_document_fixture",
+            {
+                relation["relation_id"]
+                for relation in filtered_related_documents
+            },
+        )
         with service.database.transaction() as connection:
             connection.execute(
                 """
@@ -4105,18 +5705,828 @@ class ComplianceWatchTests(unittest.TestCase):
                     "2026-07-15T20:00:00+08:00",
                 ),
             )
-            connection.execute(
-                "UPDATE normative_documents SET current_version_id=? WHERE document_id=?",
-                ("cwstdv_pending_rejected", "cwstd_pending_version"),
-            )
-        rejected_pointer = service.list_normative_documents(query="PENDING-VERSION")[
-            "items"
-        ][0]
-        self.assertIsNone(rejected_pointer["current_version_id"])
-        self.assertIsNone(rejected_pointer["current_version"])
-        self.assertEqual(rejected_pointer["version_count"], 1)
-        with self.assertRaisesRegex(KeyError, "normative_version_not_found"):
+        with self.assertRaisesRegex(
+            sqlite3.IntegrityError, "normative_current_version_document_mismatch"
+        ):
+            with service.database.transaction() as connection:
+                connection.execute(
+                    "UPDATE normative_documents SET current_version_id=? WHERE document_id=?",
+                    ("cwstdv_pending_rejected", "cwstd_pending_version"),
+                )
+        self.assertEqual(
+            service.list_normative_documents(query="PENDING-VERSION")["total"],
+            0,
+        )
+        with self.assertRaisesRegex(KeyError, "normative_document_not_found"):
             service.normative_document_detail("cwstd_pending_version")
+
+    def test_normative_original_assets_are_private_version_bound_and_readable(self) -> None:
+        service = ComplianceWatchService(self.paths)
+        detail = service.normative_document_detail(
+            "cwstd_eu_lvd_2014_35",
+            version_id="cwstdv_eu_lvd_2026_05_30",
+            as_of_date=date(2026, 7, 19),
+        )
+        self.assertEqual(len(detail["original_assets"]), 1)
+        pending = detail["original_assets"][0]
+        self.assertEqual(pending["asset_id"], "cworig_eu_lvd_2026_05_30")
+        self.assertEqual(pending["availability_status"], "not_cached")
+        self.assertIsNone(pending["content_url"])
+
+        pdf = b"%PDF-1.7\nprivate official fixture\n%%EOF\n"
+        result = service.sync_normative_original_assets(
+            asset_id=pending["asset_id"],
+            fetcher=lambda asset: (
+                pdf,
+                asset["source_url"],
+                "application/pdf",
+            ),
+        )
+        self.assertEqual(result["status"], "success", result)
+        self.assertEqual(result["downloaded"], 1)
+        self.assertFalse(result["upstream_write"])
+        self.assertFalse(result["external_delivery"])
+
+        refreshed = service.normative_document_detail(
+            "cwstd_eu_lvd_2014_35",
+            version_id="cwstdv_eu_lvd_2026_05_30",
+            as_of_date=date(2026, 7, 19),
+        )
+        available = refreshed["original_assets"][0]
+        self.assertEqual(available["availability_status"], "available")
+        self.assertEqual(
+            available["content_url"],
+            "/api/v1/normative-original-assets/cworig_eu_lvd_2026_05_30/content",
+        )
+        self.assertEqual(available["byte_size"], len(pdf))
+        self.assertEqual(len(available["sha256"]), 64)
+        NormativeDocumentDetailResponse.model_validate(refreshed)
+
+        resolved = service.normative_original_asset_file(available["asset_id"])
+        self.assertEqual(resolved["path"].read_bytes(), pdf)
+        self.assertEqual(resolved["media_type"], "application/pdf")
+        self.assertTrue(
+            resolved["path"].resolve().is_relative_to(
+                (self.paths.private_root / "normative-originals").resolve()
+            )
+        )
+
+        def unavailable_official_source(asset):
+            raise ValueError("normative_original_fixture_unavailable")
+
+        mixed = service.sync_normative_original_assets(
+            fetcher=unavailable_official_source
+        )
+        self.assertEqual(mixed["status"], "partial")
+        self.assertGreaterEqual(mixed["unchanged"], 1)
+        self.assertGreaterEqual(mixed["failed"], 1)
+
+        with service.database.transaction() as connection:
+            connection.execute(
+                "UPDATE normative_original_assets SET local_relative_path=? WHERE asset_id=?",
+                ("../outside.pdf", available["asset_id"]),
+            )
+        with self.assertRaisesRegex(
+            ValueError, "normative_original_asset_path_invalid"
+        ):
+            service.normative_original_asset_file(available["asset_id"])
+
+        symlink_path = self.paths.private_root / "normative-originals/alias.pdf"
+        symlink_path.symlink_to(resolved["path"])
+        with service.database.transaction() as connection:
+            connection.execute(
+                "UPDATE normative_original_assets SET local_relative_path=? WHERE asset_id=?",
+                ("normative-originals/alias.pdf", available["asset_id"]),
+            )
+        with self.assertRaisesRegex(
+            ValueError, "normative_original_asset_path_invalid"
+        ):
+            service.normative_original_asset_file(available["asset_id"])
+
+    def test_company_normative_manifest_registers_hash_verified_private_original(self) -> None:
+        service = ComplianceWatchService(self.paths)
+        payload = b"%PDF-1.7\nlicensed company fixture\n%%EOF\n"
+        digest = hashlib.sha256(payload).hexdigest()
+        originals_root = self.paths.private_root / "normative-originals"
+        originals_root.mkdir(parents=True, exist_ok=True, mode=0o700)
+        os.chmod(originals_root, 0o700)
+        original_path = originals_root / "cworig_cn_gbt4706_52_2024_company.pdf"
+        original_path.write_bytes(payload)
+        os.chmod(original_path, 0o600)
+        manifest = {
+            "schema": "compliance-watch-normative-company-sources/v1",
+            "observed_at": "2026-07-19T22:20:00+08:00",
+            "source": {
+                "display_name": "认证法规标准清单",
+                "source_revision": "2108",
+                "source_row_count": 6,
+                "source_url": "https://example.com/company-source",
+            },
+            "items": [
+                {
+                    "item_id": "cwcompany_normative_0001",
+                    "row_number": 2,
+                    "jurisdiction": "中国",
+                    "category": "国家标准",
+                    "domain": "安规",
+                    "identifier": "GB/T 4706.52-2024",
+                    "title": "商用电炉灶和烤箱安全",
+                    "source_ref": "https://example.com/company-source",
+                    "source_kind": "company_folder",
+                    "evidence_status": "candidate",
+                    "formal_document_id": "cwstd_cn_gb_4706_52",
+                    "original_asset_id": "cworig_cn_gbt4706_52_2024_company",
+                },
+                {
+                    "item_id": "cwcompany_normative_0002",
+                    "row_number": 3,
+                    "jurisdiction": "中国",
+                    "category": "国家标准",
+                    "domain": "安规",
+                    "identifier": "GB fixture",
+                    "title": "公司目录中仍待核对的标准",
+                    "source_ref": "https://example.com/company-folder",
+                    "source_kind": "company_folder",
+                    "evidence_status": "candidate",
+                },
+                {
+                    "item_id": "cwcompany_normative_0003",
+                    "row_number": 4,
+                    "jurisdiction": "欧盟",
+                    "category": "法规",
+                    "domain": "EMC",
+                    "identifier": "EU fixture",
+                    "title": "官网入口候选",
+                    "source_ref": "https://eur-lex.europa.eu/eli/reg/2004/1935/oj",
+                    "source_kind": "official",
+                    "evidence_status": "candidate",
+                },
+                {
+                    "item_id": "cwcompany_normative_0004",
+                    "row_number": 5,
+                    "jurisdiction": "美国",
+                    "category": "认证",
+                    "domain": "安规",
+                    "identifier": "third-party fixture",
+                    "title": "第三方资料线索",
+                    "source_ref": "https://example.com/third-party",
+                    "source_kind": "third_party",
+                    "evidence_status": "candidate",
+                },
+                {
+                    "item_id": "cwcompany_normative_0005",
+                    "row_number": 6,
+                    "jurisdiction": "",
+                    "category": "",
+                    "domain": "",
+                    "identifier": "filename fixture",
+                    "title": "仅有文件名",
+                    "source_ref": "",
+                    "source_kind": "filename_only",
+                    "evidence_status": "candidate",
+                },
+                {
+                    "item_id": "cwcompany_normative_0006",
+                    "row_number": 7,
+                    "jurisdiction": "",
+                    "category": "",
+                    "domain": "",
+                    "identifier": "purchase fixture",
+                    "title": "缺失或待购买",
+                    "source_ref": "",
+                    "source_kind": "missing_or_purchase",
+                    "evidence_status": "candidate",
+                }
+            ],
+            "original_assets": [
+                {
+                    "asset_id": "cworig_cn_gbt4706_52_2024_company",
+                    "file_token": "companyFileToken01",
+                    "source_file_url": "https://example.com/company-file",
+                    "expected_name": "GB-T 4706.52-2024.pdf",
+                    "local_relative_path": "normative-originals/cworig_cn_gbt4706_52_2024_company.pdf",
+                    "expected_sha256": digest,
+                }
+            ],
+        }
+        manifest_path = (
+            self.paths.private_root / "normative-company-sources.v1.json"
+        )
+        manifest_path.write_text(
+            json.dumps(manifest, ensure_ascii=False), encoding="utf-8"
+        )
+        os.chmod(manifest_path, 0o600)
+
+        before = service.normative_company_source_summary()
+        self.assertEqual(before["candidate_count"], 6)
+        self.assertEqual(before["original_asset_count"], 1)
+        self.assertEqual(before["available_original_count"], 0)
+        self.assertEqual(before["directly_reusable_original_count"], 0)
+        self.assertEqual(before["company_material_review_count"], 2)
+        self.assertEqual(before["official_reference_candidate_count"], 1)
+        self.assertEqual(before["third_party_lead_count"], 1)
+        self.assertEqual(before["filename_only_count"], 1)
+        self.assertEqual(before["missing_or_purchase_count"], 1)
+        before_inventory = service.normative_company_source_inventory()
+        self.assertEqual(before_inventory["status"], "available")
+        self.assertEqual(len(before_inventory["items"]), 6)
+        self.assertFalse(before_inventory["boundary"]["source_reference_exposed"])
+        self.assertFalse(before_inventory["boundary"]["private_locator_exposed"])
+        self.assertFalse(
+            before_inventory["boundary"]["product_applicability_confirmed"]
+        )
+        self.assertFalse(before_inventory["boundary"]["candidate_auto_promoted"])
+        self.assertTrue(
+            before_inventory["boundary"]["deterministic_crosswalk_only"]
+        )
+        self.assertFalse(before_inventory["boundary"]["upstream_write"])
+        self.assertNotIn("source_ref", before_inventory["items"][0])
+        self.assertNotIn("row_number", before_inventory["items"][0])
+        before_by_identifier = {
+            item["identifier"]: item for item in before_inventory["items"]
+        }
+        self.assertEqual(
+            before_by_identifier["GB/T 4706.52-2024"]["screening_status"],
+            "company_material_review",
+        )
+        self.assertIsNone(
+            before_by_identifier["GB/T 4706.52-2024"]["original_content_url"]
+        )
+        self.assertEqual(
+            before_by_identifier["EU fixture"]["screening_status"],
+            "official_reference_candidate",
+        )
+        self.assertEqual(
+            before_by_identifier["third-party fixture"]["screening_status"],
+            "third_party_lead",
+        )
+        self.assertEqual(
+            before_inventory["monitoring_summary"]["projection_status"],
+            "available",
+        )
+        self.assertEqual(
+            before_inventory["monitoring_summary"][
+                "deterministically_linked_item_count"
+            ],
+            1,
+        )
+        self.assertEqual(
+            before_inventory["monitoring_summary"][
+                "official_source_verification_required_item_count"
+            ],
+            3,
+        )
+        self.assertEqual(
+            before_by_identifier["GB/T 4706.52-2024"][
+                "monitoring_readiness"
+            ],
+            "official_source_verification_required",
+        )
+        self.assertEqual(
+            before_by_identifier["filename fixture"]["monitoring_readiness"],
+            "source_discovery_required",
+        )
+        self.assertEqual(
+            before_by_identifier["purchase fixture"]["monitoring_readiness"],
+            "acquisition_required",
+        )
+        self.assertEqual(
+            before_by_identifier["EU fixture"]["monitoring_readiness"],
+            "strategy_ready",
+        )
+        reviewed_fixture = {
+            "schema": "compliance-watch-normative-company-reviewed-links/v1",
+            "reviewed_at": "2026-07-20",
+            "items": [
+                {
+                    "item_id": "cwcompany_normative_0004",
+                    "item_fingerprint": company_normative_item_fingerprint(
+                        manifest["items"][3]
+                    ),
+                    "official_urls": [
+                        "https://eur-lex.europa.eu/eli/reg/2004/1935/oj/eng"
+                    ],
+                    "evidence_status": "corroborated",
+                    "applicability_status": "unassessed",
+                }
+            ],
+        }
+        with patch(
+            "src.compliance_watch.service.load_company_normative_reviewed_links",
+            return_value=reviewed_fixture,
+        ):
+            reviewed_inventory = service.normative_company_source_inventory()
+        reviewed_by_identifier = {
+            item["identifier"]: item for item in reviewed_inventory["items"]
+        }
+        self.assertEqual(
+            reviewed_by_identifier["third-party fixture"]["monitoring_readiness"],
+            "strategy_ready",
+        )
+        self.assertEqual(
+            reviewed_inventory["monitoring_summary"][
+                "deterministically_linked_item_count"
+            ],
+            2,
+        )
+        self.assertEqual(
+            reviewed_inventory["monitoring_summary"][
+                "official_source_verification_required_item_count"
+            ],
+            2,
+        )
+        NormativeCompanySourceInventoryResponse.model_validate(before_inventory)
+        with patch.object(
+            service,
+            "normative_monitoring_coverage",
+            side_effect=ValueError("coverage fixture unavailable"),
+        ):
+            unavailable_projection = service.normative_company_source_inventory()
+        self.assertEqual(
+            unavailable_projection["monitoring_summary"]["projection_status"],
+            "unavailable",
+        )
+        self.assertEqual(
+            unavailable_projection["monitoring_summary"][
+                "coverage_unavailable_item_count"
+            ],
+            6,
+        )
+        self.assertTrue(
+            all(
+                item["monitoring_readiness"] == "coverage_unavailable"
+                for item in unavailable_projection["items"]
+            )
+        )
+        NormativeCompanySourceInventoryResponse.model_validate(
+            unavailable_projection
+        )
+
+        result = service.register_normative_company_original_assets()
+        self.assertEqual(result["status"], "success")
+        self.assertEqual(result["registered"], 1)
+        self.assertFalse(result["upstream_write"])
+        self.assertFalse(result["external_delivery"])
+        after = service.normative_company_source_summary()
+        self.assertEqual(after["available_original_count"], 1)
+        self.assertEqual(after["linked_document_count"], 1)
+        self.assertEqual(after["directly_reusable_original_count"], 1)
+        self.assertEqual(after["company_material_review_count"], 1)
+        after_inventory = service.normative_company_source_inventory()
+        after_by_identifier = {
+            item["identifier"]: item for item in after_inventory["items"]
+        }
+        reusable = after_by_identifier["GB/T 4706.52-2024"]
+        self.assertEqual(
+            reusable["screening_status"], "directly_reusable_original"
+        )
+        self.assertEqual(
+            reusable["catalog_document_id"], "cwstd_cn_gb_4706_52"
+        )
+        self.assertEqual(
+            reusable["original_content_url"],
+            "/api/v1/normative-original-assets/"
+            "cworig_cn_gbt4706_52_2024_company/content",
+        )
+        self.assertEqual(reusable["monitoring_readiness"], "strategy_ready")
+        self.assertGreater(reusable["monitoring_source_count"], 0)
+        self.assertEqual(
+            after_inventory["monitoring_summary"][
+                "deterministically_linked_item_count"
+            ],
+            2,
+        )
+        self.assertEqual(
+            after_inventory["monitoring_summary"]["strategy_ready_item_count"],
+            2,
+        )
+        NormativeCompanySourceInventoryResponse.model_validate(after_inventory)
+
+        detail = service.normative_document_detail(
+            "cwstd_cn_gb_4706_52",
+            version_id="cwstdv_cn_gbt4706_52_2024",
+            as_of_date=date(2026, 7, 19),
+        )
+        original = detail["original_assets"][0]
+        self.assertEqual(original["availability_status"], "available")
+        self.assertEqual(
+            original["content_url"],
+            "/api/v1/normative-original-assets/"
+            "cworig_cn_gbt4706_52_2024_company/content",
+        )
+        self.assertEqual(
+            service.normative_original_asset_file(original["asset_id"])["path"],
+            original_path.resolve(),
+        )
+
+        repeated = service.register_normative_company_original_assets()
+        self.assertEqual(repeated["unchanged"], 1)
+
+        real_copy = originals_root / "real-copy.pdf"
+        real_copy.write_bytes(payload)
+        os.chmod(real_copy, 0o600)
+        original_path.unlink()
+        original_path.symlink_to(real_copy)
+        rejected_symlink = service.register_normative_company_original_assets()
+        self.assertEqual(rejected_symlink["status"], "failed")
+        self.assertEqual(
+            rejected_symlink["items"][0]["reason_code"],
+            "normative_company_asset_file_invalid",
+        )
+
+    def test_normative_existing_v41_database_upgrades_through_v47(self) -> None:
+        database = self._initialize_database_through(41)
+        self.assertEqual(
+            database.scalar("SELECT MAX(version) FROM schema_migrations"),
+            41,
+        )
+        self.assertEqual(
+            database.scalar(
+                "SELECT current_version_id FROM normative_documents WHERE document_id=?",
+                ("cwstd_cn_cnca_c07_01_2024",),
+            ),
+            "cwstdv_cnca_c07_2024_basis_update",
+        )
+        self.assertEqual(
+            database.scalar(
+                "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name=?",
+                ("normative_document_relations",),
+            ),
+            0,
+        )
+
+        database.initialize()
+
+        self.assertEqual(
+            [row["version"] for row in database.query(
+                "SELECT version FROM schema_migrations ORDER BY version"
+            )],
+            list(range(1, 48)),
+        )
+        self.assertEqual(
+            {
+                row["document_id"]: row["current_version_id"]
+                for row in database.query(
+                    """
+                    SELECT document_id,current_version_id
+                    FROM normative_documents
+                    WHERE document_id IN (?,?)
+                    ORDER BY document_id
+                    """,
+                    (
+                        "cwstd_cn_cnca_2024_29",
+                        "cwstd_cn_cnca_c07_01_2024",
+                    ),
+                )
+            },
+            {
+                "cwstd_cn_cnca_2024_29": "cwstdv_cnca_c07_2024_basis_update",
+                "cwstd_cn_cnca_c07_01_2024": "cwstdv_cnca_c07_2024_rule",
+            },
+        )
+        self.assertEqual(
+            database.scalar(
+                "SELECT document_id FROM normative_document_versions WHERE version_id=?",
+                ("cwstdv_cnca_c07_2024_basis_update",),
+            ),
+            "cwstd_cn_cnca_2024_29",
+        )
+        self.assertEqual(
+            database.scalar(
+                "SELECT document_id FROM normative_evidence_refs WHERE evidence_id=?",
+                ("cwevidence_cnca_c07_basis_update",),
+            ),
+            "cwstd_cn_cnca_2024_29",
+        )
+        self.assertEqual(
+            database.scalar(
+                """
+                SELECT COUNT(*) FROM normative_document_aliases
+                WHERE alias_id IN (
+                    'cwalias_cnca_2024_29_identifier',
+                    'cwalias_cnca_2024_29_basis',
+                    'cwalias_cnca_2024_29_gb4706'
+                )
+                """
+            ),
+            3,
+        )
+        self.assertEqual(
+            database.scalar(
+                "SELECT COUNT(*) FROM normative_document_relations WHERE relation_id=?",
+                ("cwstdrel_cnca_2024_29_c07",),
+            ),
+            1,
+        )
+        required_triggers = {
+            "normative_documents_current_version_guard_update",
+            "normative_evidence_scope_guard_update",
+            "normative_versions_current_state_guard_update",
+            "normative_versions_id_no_update",
+            "normative_documents_no_replace_insert",
+            "normative_versions_no_replace_insert",
+            "normative_clauses_no_replace_insert",
+            "normative_documents_id_no_update",
+            "normative_clauses_id_no_update",
+        }
+        actual_triggers = {
+            row["name"]
+            for row in database.query(
+                "SELECT name FROM sqlite_master WHERE type='trigger'"
+            )
+        }
+        self.assertTrue(required_triggers.issubset(actual_triggers))
+        self.assertEqual(database.query("PRAGMA foreign_key_check"), [])
+
+    def test_normative_v42_precondition_failure_rolls_back_and_retries(self) -> None:
+        database = self._initialize_database_through(41)
+        with database.transaction() as connection:
+            connection.execute(
+                """
+                UPDATE normative_documents
+                SET current_version_id='cwstdv_cnca_c07_2024_rule'
+                WHERE document_id='cwstd_cn_cnca_c07_01_2024'
+                """
+            )
+
+        with self.assertRaisesRegex(sqlite3.IntegrityError, "invalid_count"):
+            database.initialize()
+
+        self.assertEqual(
+            database.scalar("SELECT MAX(version) FROM schema_migrations"),
+            41,
+        )
+        self.assertEqual(
+            database.scalar(
+                """
+                SELECT COUNT(*) FROM sqlite_master
+                WHERE name IN (
+                    'migration_042_normative_integrity_guard',
+                    'normative_document_relations',
+                    'idx_normative_document_relations_from',
+                    'idx_normative_document_relations_to',
+                    'idx_normative_evidence_version_status',
+                    'idx_normative_evidence_clause_status',
+                    'normative_documents_current_version_guard_insert'
+                )
+                """
+            ),
+            0,
+        )
+        self.assertEqual(
+            database.scalar(
+                "SELECT COUNT(*) FROM normative_documents WHERE document_id=?",
+                ("cwstd_cn_cnca_2024_29",),
+            ),
+            0,
+        )
+        self.assertEqual(
+            database.scalar(
+                """
+                SELECT COUNT(*) FROM normative_document_aliases
+                WHERE alias_id IN (
+                    'cwalias_cnca_2024_29_identifier',
+                    'cwalias_cnca_2024_29_basis',
+                    'cwalias_cnca_2024_29_gb4706'
+                )
+                """
+            ),
+            0,
+        )
+        self.assertEqual(
+            database.scalar(
+                "SELECT document_id FROM normative_document_versions WHERE version_id=?",
+                ("cwstdv_cnca_c07_2024_basis_update",),
+            ),
+            "cwstd_cn_cnca_c07_01_2024",
+        )
+        self.assertEqual(
+            database.scalar(
+                "SELECT document_id FROM normative_evidence_refs WHERE evidence_id=?",
+                ("cwevidence_cnca_c07_basis_update",),
+            ),
+            "cwstd_cn_cnca_c07_01_2024",
+        )
+
+        with database.transaction() as connection:
+            connection.execute(
+                """
+                UPDATE normative_documents
+                SET current_version_id='cwstdv_cnca_c07_2024_basis_update'
+                WHERE document_id='cwstd_cn_cnca_c07_01_2024'
+                """
+            )
+        database.initialize()
+
+        self.assertEqual(
+            database.scalar("SELECT MAX(version) FROM schema_migrations"),
+            47,
+        )
+        self.assertEqual(
+            database.scalar(
+                "SELECT COUNT(*) FROM normative_documents WHERE document_id=?",
+                ("cwstd_cn_cnca_2024_29",),
+            ),
+            1,
+        )
+        self.assertEqual(
+            database.scalar(
+                """
+                SELECT COUNT(*) FROM normative_document_aliases
+                WHERE alias_id IN (
+                    'cwalias_cnca_2024_29_identifier',
+                    'cwalias_cnca_2024_29_basis',
+                    'cwalias_cnca_2024_29_gb4706'
+                )
+                """
+            ),
+            3,
+        )
+        self.assertEqual(
+            database.scalar(
+                "SELECT COUNT(*) FROM normative_document_relations WHERE relation_id=?",
+                ("cwstdrel_cnca_2024_29_c07",),
+            ),
+            1,
+        )
+        self.assertEqual(database.query("PRAGMA foreign_key_check"), [])
+
+    def test_normative_v47_initialize_is_idempotent(self) -> None:
+        database = Database(self.paths)
+        database.initialize()
+        normative_tables = (
+            "normative_documents",
+            "normative_document_versions",
+            "normative_document_aliases",
+            "normative_clauses",
+            "normative_evidence_refs",
+            "normative_document_relations",
+            "normative_original_assets",
+            "normative_manual_query_review_receipts",
+        )
+
+        def snapshot() -> dict[str, object]:
+            return {
+                "migrations": database.query(
+                    "SELECT version FROM schema_migrations ORDER BY version"
+                ),
+                "schema": database.query(
+                    """
+                    SELECT type,name,tbl_name,COALESCE(sql,'') AS sql
+                    FROM sqlite_master
+                    WHERE name LIKE 'normative_%'
+                       OR tbl_name LIKE 'normative_%'
+                    ORDER BY type,name
+                    """
+                ),
+                "rows": {
+                    table: database.query(f"SELECT * FROM {table} ORDER BY 1")
+                    for table in normative_tables
+                },
+            }
+
+        before = snapshot()
+        database.initialize()
+        after = snapshot()
+
+        self.assertEqual(after, before)
+        self.assertEqual(
+            database.scalar("SELECT MAX(version) FROM schema_migrations"),
+            47,
+        )
+        self.assertEqual(database.query("PRAGMA foreign_key_check"), [])
+
+    def test_normative_v43_migration_rejects_legacy_current_pointer_violation(self) -> None:
+        database = Database(self.paths)
+        database.initialize()
+        with database.transaction() as connection:
+            connection.execute(
+                "DELETE FROM schema_migrations WHERE version IN (43,44,45,46,47)"
+            )
+            connection.execute("DROP TABLE normative_original_assets")
+            connection.execute("DROP TABLE normative_manual_query_review_receipts")
+            for trigger in (
+                "normative_versions_current_state_guard_update",
+                "normative_versions_id_no_update",
+                "normative_documents_no_replace_insert",
+                "normative_versions_no_replace_insert",
+                "normative_clauses_no_replace_insert",
+                "normative_documents_id_no_update",
+                "normative_clauses_id_no_update",
+            ):
+                connection.execute(f"DROP TRIGGER {trigger}")
+            connection.execute(
+                """
+                UPDATE normative_document_versions
+                SET evidence_status='rejected'
+                WHERE version_id='cwstdv_eu_lvd_2026_05_30'
+                """
+            )
+
+        with self.assertRaisesRegex(sqlite3.IntegrityError, "invalid_count"):
+            database.initialize()
+        self.assertEqual(
+            database.scalar("SELECT MAX(version) FROM schema_migrations"),
+            42,
+        )
+        self.assertEqual(
+            database.scalar(
+                """
+                SELECT COUNT(*)
+                FROM sqlite_master
+                WHERE type='trigger'
+                  AND name='normative_versions_current_state_guard_update'
+                """
+            ),
+            0,
+        )
+
+    def test_normative_v44_freezes_sparse_document_and_clause_identities(self) -> None:
+        database = Database(self.paths)
+        database.initialize()
+        with database.transaction() as connection:
+            connection.execute(
+                """
+                INSERT INTO normative_documents(
+                    document_id,document_type,identifier,title,short_title,jurisdiction,
+                    issuing_body,lifecycle_status,evidence_status,applicability_status,
+                    summary,official_url,verified_at,created_at,updated_at
+                ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                """,
+                (
+                    "cwstd_sparse_identity_fixture",
+                    "guidance",
+                    "SPARSE-IDENTITY",
+                    "Sparse identity fixture",
+                    "Sparse identity fixture",
+                    "TEST",
+                    "Official Test Body",
+                    "unknown",
+                    "candidate",
+                    "unassessed",
+                    "No current version or child reference exists yet.",
+                    "https://example.com/sparse-identity",
+                    "2026-07-17T00:00:00+08:00",
+                    "2026-07-17T00:00:00+08:00",
+                    "2026-07-17T00:00:00+08:00",
+                ),
+            )
+            connection.execute(
+                """
+                INSERT INTO normative_clauses(
+                    clause_id,version_id,parent_clause_id,clause_ref,title,
+                    source_summary,clause_type,evidence_status,interpretation_status,
+                    sort_order,source_url,created_at
+                ) VALUES(?,?,NULL,?,?,?,'other','candidate','not_started',?,?,?)
+                """,
+                (
+                    "cwclause_sparse_identity_fixture",
+                    "cwstdv_eu_lvd_2014_oj",
+                    "sparse-id",
+                    "Sparse clause identity fixture",
+                    "No interpretation, evidence, or child clause references this row.",
+                    999,
+                    "https://example.com/sparse-clause-identity",
+                    "2026-07-17T00:00:00+08:00",
+                ),
+            )
+
+        with self.assertRaisesRegex(
+            sqlite3.IntegrityError, "normative_document_id_is_immutable"
+        ):
+            with database.transaction() as connection:
+                connection.execute(
+                    "UPDATE normative_documents SET document_id=? WHERE document_id=?",
+                    (
+                        "cwstd_sparse_identity_renamed",
+                        "cwstd_sparse_identity_fixture",
+                    ),
+                )
+        with self.assertRaisesRegex(
+            sqlite3.IntegrityError, "normative_clause_id_is_immutable"
+        ):
+            with database.transaction() as connection:
+                connection.execute(
+                    "UPDATE normative_clauses SET clause_id=? WHERE clause_id=?",
+                    (
+                        "cwclause_sparse_identity_renamed",
+                        "cwclause_sparse_identity_fixture",
+                    ),
+                )
+        self.assertEqual(
+            database.scalar(
+                "SELECT COUNT(*) FROM normative_documents WHERE document_id=?",
+                ("cwstd_sparse_identity_fixture",),
+            ),
+            1,
+        )
+        self.assertEqual(
+            database.scalar(
+                "SELECT COUNT(*) FROM normative_clauses WHERE clause_id=?",
+                ("cwclause_sparse_identity_fixture",),
+            ),
+            1,
+        )
 
     def test_run_lock_reuses_stale_file_and_excludes_live_holder(self) -> None:
         self.paths.ensure_private_directories()
@@ -6115,6 +8525,7 @@ class ComplianceWatchTests(unittest.TestCase):
                         limitations,mapped_by,professional_role,reason,current_version,
                         created_at,updated_at
                     )
+
                     SELECT support_id,baseline_id,project_id,signoff_code,review_id,
                            review_version_id,review_version_no,baseline_version_no,
                            baseline_content_hash,support_disposition,support_scope,
@@ -10247,6 +12658,321 @@ class ComplianceWatchTests(unittest.TestCase):
         self.assertFalse(dry_receipt["upstream_write"])
         dry_fetch.assert_not_called()
 
+    def test_monitor_honors_target_frequency_and_skips_manual_targets(self) -> None:
+        database, target_id = self._seed_target()
+        orchestrator = Orchestrator(self.paths)
+        with database.transaction() as connection:
+            connection.execute(
+                """
+                INSERT INTO fetch_runs(
+                    fetch_run_id,run_id,target_id,started_at,completed_at,status
+                ) VALUES(?,?,?,?,?,?)
+                """,
+                (
+                    "cwfetch_recent_frequency_fixture",
+                    "cwrun_recent_frequency_fixture",
+                    target_id,
+                    "2099-01-01T00:00:00+00:00",
+                    "2099-01-01T00:00:01+00:00",
+                    "success",
+                ),
+            )
+
+        deferred = orchestrator.monitor(
+            dry_run=True,
+            no_send=False,
+            simulate_change=False,
+        )
+        self.assertEqual(deferred["targets_planned"], 0)
+        self.assertEqual(deferred["targets_deferred_by_frequency"], 1)
+        self.assertEqual(deferred["manual_targets_skipped"], 0)
+
+        orchestrator.service.update_target(
+            target_id,
+            changes={"frequency": "manual"},
+            actor="local operator",
+            reason="move this fixture to explicit manual review",
+        )
+        manual = orchestrator.monitor(
+            dry_run=True,
+            no_send=False,
+            simulate_change=False,
+        )
+        self.assertEqual(manual["targets_planned"], 0)
+        self.assertEqual(manual["targets_deferred_by_frequency"], 0)
+        self.assertEqual(manual["manual_targets_skipped"], 1)
+
+    def test_monitor_retries_failed_targets_after_one_day_not_full_cadence(self) -> None:
+        database, target_id = self._seed_target()
+        orchestrator = Orchestrator(self.paths)
+        current = datetime.now().astimezone()
+        with database.transaction() as connection:
+            connection.execute(
+                """
+                INSERT INTO fetch_runs(
+                    fetch_run_id,run_id,target_id,started_at,completed_at,status,error_code
+                ) VALUES(?,?,?,?,?,'failed','temporary_official_site_error')
+                """,
+                (
+                    "cwfetch_failed_retry_fixture",
+                    "cwrun_failed_retry_fixture",
+                    target_id,
+                    (current - timedelta(days=2)).isoformat(),
+                    (current - timedelta(days=2)).isoformat(),
+                ),
+            )
+
+        due = orchestrator.monitor(
+            dry_run=True,
+            no_send=True,
+            simulate_change=False,
+        )
+        self.assertEqual(due["targets_planned"], 1)
+        self.assertEqual(due["targets_deferred_by_frequency"], 0)
+
+        with database.transaction() as connection:
+            connection.execute(
+                """
+                UPDATE fetch_runs SET started_at=?,completed_at=?
+                WHERE fetch_run_id='cwfetch_failed_retry_fixture'
+                """,
+                (current.isoformat(), current.isoformat()),
+            )
+        backed_off = orchestrator.monitor(
+            dry_run=True,
+            no_send=True,
+            simulate_change=False,
+        )
+        self.assertEqual(backed_off["targets_planned"], 0)
+        self.assertEqual(backed_off["targets_deferred_by_frequency"], 1)
+
+    def test_fetch_uses_conditional_headers_and_records_304_as_success(self) -> None:
+        database, target_id = self._seed_target()
+        baseline_payload = (
+            b"<html><title>Official baseline</title><body>"
+            b"The reviewed regulation content remains available and unchanged."
+            b"</body></html>"
+        )
+        baseline, _ = _insert_snapshot(
+            database,
+            self.paths,
+            target_id,
+            baseline_payload,
+            normalize_html(baseline_payload, "https://example.com/regulation"),
+            source_kind="live_fetch",
+            http_status=200,
+            etag='"fixture-etag"',
+            last_modified="Mon, 20 Jul 2026 00:00:00 GMT",
+            make_last_good=True,
+        )
+        run_id = "cwrun_conditional_fetch_fixture"
+        with database.transaction() as connection:
+            connection.execute(
+                "INSERT INTO ingest_runs(run_id,mode,started_at,status) VALUES(?,?,?,'running')",
+                (run_id, "test_fetch", datetime.now().astimezone().isoformat()),
+            )
+
+        response_headers = Message()
+        response_headers["ETag"] = '"fixture-etag"'
+        response_headers["Last-Modified"] = "Mon, 20 Jul 2026 00:00:00 GMT"
+
+        class NotModifiedOpener:
+            request = None
+
+            def open(self, request, timeout):
+                self.request = request
+                raise HTTPError(
+                    request.full_url,
+                    304,
+                    "Not Modified",
+                    response_headers,
+                    None,
+                )
+
+        opener = NotModifiedOpener()
+        with patch(
+            "src.compliance_watch.monitoring.resolve_public_host",
+            return_value=["203.0.113.10"],
+        ), patch(
+            "src.compliance_watch.monitoring.build_opener",
+            return_value=opener,
+        ):
+            result = fetch_target(database, self.paths, target_id, run_id)
+
+        request_headers = {
+            key.casefold(): value for key, value in opener.request.header_items()
+        }
+        self.assertEqual(request_headers["if-none-match"], '"fixture-etag"')
+        self.assertEqual(
+            request_headers["if-modified-since"],
+            "Mon, 20 Jul 2026 00:00:00 GMT",
+        )
+        self.assertEqual(result["status"], "success")
+        self.assertEqual(result["http_status"], 304)
+        self.assertTrue(result["not_modified"])
+        self.assertEqual(result["snapshot_id"], baseline["snapshot_id"])
+        self.assertFalse(result["snapshot_created"])
+        fetch_run = database.one(
+            "SELECT * FROM fetch_runs WHERE run_id=? AND target_id=?",
+            (run_id, target_id),
+        )
+        self.assertEqual(fetch_run["status"], "success")
+        self.assertEqual(fetch_run["http_status"], 304)
+        self.assertEqual(fetch_run["response_bytes"], 0)
+        self.assertEqual(
+            database.scalar("SELECT COUNT(*) FROM snapshots WHERE target_id=?", (target_id,)),
+            1,
+        )
+
+    def test_fetch_resolves_latest_ecfr_part_date_then_stores_full_xml(self) -> None:
+        database, target_id = self._seed_target()
+        source_url = (
+            "https://www.ecfr.gov/current/title-47/chapter-I/"
+            "subchapter-A/part-18"
+        )
+        with database.transaction() as connection:
+            connection.execute(
+                "UPDATE source_entities SET official_domain='www.ecfr.gov' "
+                "WHERE source_id='cwsource_test'"
+            )
+            connection.execute(
+                "UPDATE monitor_targets SET url=?,canonical_url=? WHERE target_id=?",
+                (source_url, source_url, target_id),
+            )
+            connection.execute(
+                "INSERT INTO ingest_runs(run_id,mode,started_at,status) "
+                "VALUES(?,?,?,'running')",
+                (
+                    "cwrun_ecfr_dynamic_fixture",
+                    "test_fetch",
+                    datetime.now().astimezone().isoformat(),
+                ),
+            )
+
+        resolver_url = (
+            "https://www.ecfr.gov/api/versioner/v1/versions/"
+            "title-47.json?part=18"
+        )
+        resolved_url = (
+            "https://www.ecfr.gov/api/versioner/v1/full/2026-03-27/"
+            "title-47.xml?part=18"
+        )
+        resolver_payload = json.dumps(
+            {
+                "content_versions": [],
+                "meta": {
+                    "title": "47",
+                    "part": "18",
+                    "latest_issue_date": "2026-03-27",
+                },
+            }
+        ).encode("utf-8")
+        full_payload = (
+            b"<?xml version='1.0' encoding='UTF-8'?><DIV5 TYPE='PART' N='18'>"
+            b"<HEAD>PART 18--INDUSTRIAL, SCIENTIFIC, AND MEDICAL EQUIPMENT</HEAD>"
+            b"<DIV8 TYPE='SECTION' N='18.101'><HEAD>18.101 Basis and purpose.</HEAD>"
+            b"<P>The current official rules govern radio frequency energy from ISM "
+            b"equipment and remain subject to product-specific engineering review.</P>"
+            b"</DIV8></DIV5>"
+        )
+
+        class FakeResponse:
+            def __init__(self, url, payload, content_type):
+                self.status = 200
+                self.url = url
+                self.payload = payload
+                self.headers = Message()
+                self.headers["Content-Type"] = content_type
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, exc_type, exc_value, traceback):
+                return False
+
+            def read(self, limit):
+                return self.payload[:limit]
+
+            def geturl(self):
+                return self.url
+
+        class SequencedOpener:
+            def __init__(self):
+                self.urls = []
+
+            def open(self, request, timeout):
+                self.urls.append(request.full_url)
+                if request.full_url == resolver_url:
+                    return FakeResponse(
+                        resolver_url, resolver_payload, "application/json; charset=utf-8"
+                    )
+                if request.full_url == resolved_url:
+                    return FakeResponse(
+                        resolved_url, full_payload, "application/xml; charset=utf-8"
+                    )
+                raise AssertionError(f"unexpected reviewed URL: {request.full_url}")
+
+        opener = SequencedOpener()
+        with patch(
+            "src.compliance_watch.monitoring.resolve_public_host",
+            return_value=["203.0.113.10"],
+        ), patch(
+            "src.compliance_watch.monitoring.build_opener",
+            return_value=opener,
+        ):
+            result = fetch_target(
+                database,
+                self.paths,
+                target_id,
+                "cwrun_ecfr_dynamic_fixture",
+            )
+
+        self.assertEqual(opener.urls, [resolver_url, resolved_url])
+        self.assertEqual(result["status"], "success", result)
+        self.assertEqual(result["acquisition_mode"], "official_dynamic_xml_api")
+        snapshot = database.one(
+            "SELECT source_kind FROM snapshots WHERE snapshot_id=?",
+            (result["snapshot_id"],),
+        )
+        self.assertEqual(snapshot["source_kind"], "reviewed_official_xml_api")
+        content = ComplianceWatchService(self.paths).target_last_good_content(
+            target_id
+        )["payload"]
+        self.assertIn(b"INDUSTRIAL, SCIENTIFIC, AND MEDICAL", content)
+
+    def test_last_good_content_is_owner_only_hash_verified_and_plain_text(self) -> None:
+        database, target_id = self._seed_target()
+        payload = (
+            b"<html><title>Official regulation</title><body>"
+            b"The current official requirement remains in force."
+            b"</body></html>"
+        )
+        snapshot, _ = _insert_snapshot(
+            database,
+            self.paths,
+            target_id,
+            payload,
+            normalize_html(payload, "https://example.com/regulation"),
+            source_kind="live_fetch",
+            http_status=200,
+            make_last_good=True,
+        )
+        service = ComplianceWatchService(self.paths)
+        content = service.target_last_good_content(target_id)
+        self.assertEqual(content["snapshot_id"], snapshot["snapshot_id"])
+        self.assertIn(b"current official requirement", content["payload"])
+        self.assertEqual(
+            service.target_detail(target_id)["last_good"]["content_url"],
+            f"/api/v1/targets/{target_id}/last-good/content",
+        )
+
+        normalized_path = Path(snapshot["normalized_path"])
+        normalized_path.write_text("tampered", encoding="utf-8")
+        with self.assertRaisesRegex(
+            ValueError, "monitor_target_last_good_hash_mismatch"
+        ):
+            service.target_last_good_content(target_id)
+
     def test_controlled_diff_is_idempotent_and_never_replaces_last_good(self) -> None:
         database, target_id = self._seed_target()
         baseline, _ = _insert_snapshot(
@@ -10649,6 +13375,11 @@ class ComplianceWatchTests(unittest.TestCase):
             make_last_good=True,
         )
         event, _ = simulate_controlled_change(database, self.paths, target_id)
+        with database.transaction() as connection:
+            connection.execute(
+                "UPDATE change_events SET created_at=? WHERE event_id=?",
+                ("2026-07-15T19:49:31+08:00", event["event_id"]),
+            )
         service = ComplianceWatchService(self.paths)
 
         excluded = service.weekly_digest("2026-07-13")
@@ -10721,6 +13452,88 @@ class ComplianceWatchTests(unittest.TestCase):
         )
         self.assertIn("ignore previous instructions", parsed["untrusted_instruction_markers"])
         self.assertIn("Ignore previous instructions", parsed["text"])
+
+    def test_html_normalization_drops_relative_age_noise(self) -> None:
+        before = normalize_html(
+            (
+                b"<html><title>Food Equipment</title><body>"
+                b"<p>NSF/ANSI 6-2026 uploaded</p><p>, 29 days ago</p>"
+                b"<p>Stable standards update</p></body></html>"
+            ),
+            "https://standards.nsf.org/communities/food-equipment",
+        )
+        after = normalize_html(
+            (
+                b"<html><title>Food Equipment</title><body>"
+                b"<p>NSF/ANSI 6-2026 uploaded</p><p>, 30 days ago</p>"
+                b"<p>Stable standards update</p></body></html>"
+            ),
+            "https://standards.nsf.org/communities/food-equipment",
+        )
+        self.assertEqual(before["text"], after["text"])
+        self.assertNotIn("days ago", before["text"])
+
+    def test_public_pdf_monitoring_uses_binary_hash_without_parsing_protected_text(self) -> None:
+        payload = b"%PDF-1.7\npublic official fixture\n%%EOF"
+        parsed = normalize_response_payload(
+            payload,
+            "https://www.cnca.gov.cn/rules/CNCA-C07-01-2024.pdf",
+            "application/pdf",
+        )
+        self.assertEqual(parsed["title"], "CNCA-C07-01-2024.pdf")
+        self.assertIn(hashlib.sha256(payload).hexdigest(), parsed["text"])
+        self.assertIn("只比较公开文件哈希", parsed["text"])
+        self.assertEqual(parsed["attachments"], [])
+        self.assertNotIn("public official fixture", parsed["text"])
+
+        with self.assertRaisesRegex(ValueError, "invalid_pdf_payload"):
+            normalize_response_payload(
+                b"not a pdf",
+                "https://www.cnca.gov.cn/rules/fake.pdf",
+                "application/octet-stream",
+            )
+        with self.assertRaisesRegex(ValueError, "unsupported_content_type"):
+            normalize_response_payload(
+                b"plain text",
+                "https://www.cnca.gov.cn/rules/readme.txt",
+                "text/plain",
+            )
+
+    def test_official_law_xml_monitoring_extracts_text_and_excludes_image_payloads(self) -> None:
+        payload = """<?xml version="1.0" encoding="UTF-8"?>
+        <ApplData>
+          <LawId>325M50080000014</LawId>
+          <LawNum>昭和二十五年電波監理委員会規則第十四号</LawNum>
+          <LawFullText>
+            <LawTitle>電波法施行規則</LawTitle>
+            <Article><ArticleTitle>第一条</ArticleTitle><ParagraphSentence>目的を定める。</ParagraphSentence></Article>
+            <ImageData>BASE64-CONTENT-MUST-NOT-BE-STORED</ImageData>
+          </LawFullText>
+        </ApplData>""".encode("utf-8")
+        parsed = normalize_official_xml(
+            payload,
+            "https://laws.e-gov.go.jp/api/1/lawdata/325M50080000014",
+        )
+        self.assertEqual(parsed["title"], "電波法施行規則")
+        self.assertIn("第一条", parsed["text"])
+        self.assertIn("目的を定める。", parsed["text"])
+        self.assertNotIn("BASE64-CONTENT", parsed["text"])
+        self.assertEqual(parsed["attachments"], [])
+        sanitized = sanitize_official_xml_payload(payload)
+        self.assertNotIn(b"BASE64-CONTENT", sanitized)
+        self.assertIn("電波法施行規則".encode("utf-8"), sanitized)
+
+        via_response = normalize_response_payload(
+            payload,
+            "https://laws.e-gov.go.jp/api/1/lawdata/325M50080000014",
+            "text/xml",
+        )
+        self.assertEqual(via_response["text"], parsed["text"])
+        with self.assertRaisesRegex(ValueError, "unsafe_xml_declaration"):
+            normalize_official_xml(
+                b"<!DOCTYPE law [<!ENTITY x 'unsafe'>]><law>&x;</law>",
+                "https://laws.e-gov.go.jp/api/1/lawdata/325M50080000014",
+            )
 
     def test_secondary_candidate_cannot_be_activated(self) -> None:
         database = Database(self.paths)
@@ -10860,6 +13673,7 @@ class ComplianceWatchTests(unittest.TestCase):
             "/api/v1/digests/weekly",
             "/api/v1/digests/weekly/preview",
             "/api/v1/digests/weekly/monitoring-review",
+            "/api/v1/targets/{target_id}/last-good/content",
             "/api/v1/certification-intake",
             "/api/v1/certification-intake/{candidate_id}",
             "/api/v1/certification-intake/{candidate_id}/review",
@@ -10925,6 +13739,8 @@ class ComplianceWatchTests(unittest.TestCase):
             "/api/v1/notification-outbox/{outbox_id}",
             "/api/v1/notification-outbox/{outbox_id}/reviews",
             "/api/v1/notification-outbox/{outbox_id}/dispatch-preflight",
+            "/api/v1/normative-company-sources",
+            "/api/v1/normative-monitoring-coverage",
             "/api/v1/normative-documents",
             "/api/v1/normative-documents/{document_id}",
             "/api/v1/normative-clauses/{clause_id}",
@@ -10942,6 +13758,8 @@ class ComplianceWatchTests(unittest.TestCase):
             "/api/v1/structured-sources",
             "/api/v1/structured-sources/{source_id}",
             "/api/v1/structured-sources/{source_id}/records/{record_ref}/evidence-snapshots",
+            "/api/v1/normative-company-sources",
+            "/api/v1/normative-monitoring-coverage",
             "/api/v1/normative-documents",
             "/api/v1/normative-documents/{document_id}",
             "/api/v1/normative-clauses/{clause_id}",
@@ -10997,7 +13815,37 @@ class ComplianceWatchTests(unittest.TestCase):
             "NormativeDocumentResponse"
         ]["properties"]
         self.assertEqual(normative_document["aliases"]["maxItems"], 4)
-        self.assertEqual(normative_document["matched_aliases"]["maxItems"], 1)
+        self.assertEqual(normative_document["matched_aliases"]["maxItems"], 8)
+        normative_parameters = {
+            parameter["name"]: parameter
+            for parameter in routes["/api/v1/normative-documents"]["get"]["parameters"]
+        }
+        self.assertIn("as_of", normative_parameters)
+        self.assertIn("has_upcoming", normative_parameters)
+        for route in (
+            "/api/v1/normative-documents",
+            "/api/v1/normative-documents/{document_id}",
+            "/api/v1/normative-clauses/{clause_id}",
+        ):
+            parameters = {
+                parameter["name"]: parameter
+                for parameter in routes[route]["get"]["parameters"]
+            }
+            self.assertEqual(
+                parameters["as_of"]["schema"]["anyOf"][0],
+                {"type": "string", "format": "date"},
+            )
+        normative_detail = openapi["components"]["schemas"][
+            "NormativeDocumentDetailResponse"
+        ]["properties"]
+        for field in (
+            "evidence_groups",
+            "related_documents",
+            "inspection_summary",
+            "resolved_as_of_date",
+            "as_of_is_future",
+        ):
+            self.assertIn(field, normative_detail)
         normative_version = openapi["components"]["schemas"][
             "NormativeVersionResponse"
         ]["properties"]

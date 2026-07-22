@@ -9,6 +9,7 @@ import os
 import re
 import tempfile
 import time
+import xml.etree.ElementTree as ElementTree
 from datetime import datetime
 from html import unescape
 from html.parser import HTMLParser
@@ -19,6 +20,7 @@ from urllib.parse import urljoin, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from .config import RuntimePaths
+from .official_acquisition import official_acquisition
 from .security import (
     canonical_https_url,
     host_matches,
@@ -38,6 +40,10 @@ DROP_LINES = (
     re.compile(r"^copyright\s+\d{4}\b", re.IGNORECASE),
     re.compile(r"^all rights reserved\.?$", re.IGNORECASE),
     re.compile(r"^last visited\b", re.IGNORECASE),
+    re.compile(
+        r"^,?\s*(?:an?\s+|\d+\s+)(?:minute|hour|day|week|month|year)s?\s+ago$",
+        re.IGNORECASE,
+    ),
 )
 PROMPT_INJECTION_MARKERS = (
     "ignore previous instructions",
@@ -151,6 +157,183 @@ def normalize_html(payload: bytes, base_url: str, encoding: str = "utf-8") -> di
     }
 
 
+def _xml_local_name(tag: str) -> str:
+    return tag.rsplit("}", 1)[-1]
+
+
+def _parse_official_xml(payload: bytes) -> ElementTree.Element:
+    upper_prefix = payload[:4096].upper()
+    if b"<!DOCTYPE" in upper_prefix or b"<!ENTITY" in upper_prefix:
+        raise ValueError("unsafe_xml_declaration")
+    try:
+        return ElementTree.fromstring(payload)
+    except ElementTree.ParseError as error:
+        raise ValueError("invalid_xml_payload") from error
+
+
+def sanitize_official_xml_payload(payload: bytes) -> bytes:
+    """Remove embedded binary image payloads before owner-only raw storage."""
+
+    root = _parse_official_xml(payload)
+    for parent in root.iter():
+        for child in list(parent):
+            if _xml_local_name(child.tag) == "ImageData":
+                parent.remove(child)
+    return ElementTree.tostring(root, encoding="utf-8", xml_declaration=True)
+
+
+def normalize_official_xml(payload: bytes, base_url: str) -> dict[str, Any]:
+    """Normalize reviewed e-Gov or eCFR XML into stable legal text."""
+
+    root = _parse_official_xml(payload)
+
+    law_text = next(
+        (element for element in root.iter() if _xml_local_name(element.tag) == "LawFullText"),
+        None,
+    )
+    if law_text is None:
+        part = next(
+            (
+                element
+                for element in root.iter()
+                if str(element.attrib.get("TYPE") or "").upper() == "PART"
+            ),
+            None,
+        )
+        if part is None or not re.fullmatch(
+            r"DIV[0-9]+", _xml_local_name(part.tag).upper()
+        ):
+            raise ValueError("official_law_xml_missing_full_text")
+        normalized = [
+            "公开官方 eCFR API 全文快照",
+            f"来源 URL：{base_url}",
+        ]
+        seen = {line.casefold() for line in normalized}
+
+        def collect_ecfr(element: ElementTree.Element) -> None:
+            if _xml_local_name(element.tag) == "ImageData":
+                return
+            value = re.sub(r"\s+", " ", redact(element.text or "")).strip()
+            if value and value.casefold() not in seen:
+                seen.add(value.casefold())
+                normalized.append(value)
+            for child in element:
+                collect_ecfr(child)
+                tail = re.sub(r"\s+", " ", redact(child.tail or "")).strip()
+                if tail and tail.casefold() not in seen:
+                    seen.add(tail.casefold())
+                    normalized.append(tail)
+
+        collect_ecfr(part)
+        title = next(
+            (
+                safe_excerpt(
+                    re.sub(r"\s+", " ", "".join(element.itertext())).strip(),
+                    300,
+                )
+                for element in part.iter()
+                if _xml_local_name(element.tag) == "HEAD"
+                and "".join(element.itertext()).strip()
+            ),
+            "eCFR official part",
+        )
+        return {
+            "title": title,
+            "text": "\n".join(normalized),
+            "attachments": [],
+            "untrusted_instruction_markers": sorted(
+                marker
+                for marker in PROMPT_INJECTION_MARKERS
+                if marker in "\n".join(normalized).casefold()
+            ),
+        }
+
+    def first_text(tag_name: str) -> str:
+        for element in root.iter():
+            if _xml_local_name(element.tag) == tag_name:
+                return re.sub(r"\s+", " ", "".join(element.itertext())).strip()
+        return ""
+
+    normalized: list[str] = [
+        "公开官方法令 API 快照",
+        f"来源 URL：{base_url}",
+    ]
+    law_id = first_text("LawId")
+    law_number = first_text("LawNum")
+    if law_id:
+        normalized.append(f"法令 ID：{law_id}")
+    if law_number:
+        normalized.append(f"法令编号：{law_number}")
+
+    seen = {line.casefold() for line in normalized}
+
+    def collect(element: ElementTree.Element) -> None:
+        if _xml_local_name(element.tag) == "ImageData":
+            return
+        value = re.sub(r"\s+", " ", redact(element.text or "")).strip()
+        if value and value.casefold() not in seen:
+            seen.add(value.casefold())
+            normalized.append(value)
+        for child in element:
+            collect(child)
+            tail = re.sub(r"\s+", " ", redact(child.tail or "")).strip()
+            if tail and tail.casefold() not in seen:
+                seen.add(tail.casefold())
+                normalized.append(tail)
+
+    collect(law_text)
+    title = safe_excerpt(first_text("LawTitle") or law_number or "官方法令", 300)
+    return {
+        "title": title,
+        "text": "\n".join(normalized),
+        "attachments": [],
+        "untrusted_instruction_markers": sorted(
+            marker
+            for marker in PROMPT_INJECTION_MARKERS
+            if marker in "\n".join(normalized).casefold()
+        ),
+    }
+
+
+def normalize_response_payload(
+    payload: bytes,
+    base_url: str,
+    content_type: str,
+    encoding: str = "utf-8",
+) -> dict[str, Any]:
+    """Normalize supported official responses without parsing protected PDF text."""
+
+    if content_type in {"text/html", "application/xhtml+xml"}:
+        return normalize_html(payload, base_url, encoding)
+    if content_type in {"text/xml", "application/xml"}:
+        return normalize_official_xml(payload, base_url)
+    if content_type in {
+        "application/pdf",
+        "application/octet-stream",
+        "binary/octet-stream",
+    }:
+        if not payload.startswith(b"%PDF-"):
+            raise ValueError("invalid_pdf_payload")
+        file_name = safe_excerpt(Path(urlsplit(base_url).path).name or "official.pdf", 300)
+        digest = hashlib.sha256(payload).hexdigest()
+        return {
+            "title": file_name,
+            "text": "\n".join(
+                [
+                    "公开官方 PDF 文件监控快照",
+                    f"来源 URL：{base_url}",
+                    f"文件名：{file_name}",
+                    f"文件大小：{len(payload)} bytes",
+                    f"SHA-256：{digest}",
+                    "监控层只比较公开文件哈希；正文阅读使用已登记的本机原文资产或公司授权副本。",
+                ]
+            ),
+            "attachments": [],
+            "untrusted_instruction_markers": [],
+        }
+    raise ValueError(f"unsupported_content_type:{content_type}")
+
+
 class SafeRedirectHandler(HTTPRedirectHandler):
     def __init__(self, official_domain: str):
         super().__init__()
@@ -256,8 +439,18 @@ def _insert_snapshot(
                 (target_id, snapshot_id),
             )
             connection.execute(
-                "UPDATE snapshots SET is_last_good=1,fetched_at=? WHERE snapshot_id=?",
-                (timestamp, snapshot_id),
+                """
+                UPDATE snapshots
+                SET is_last_good=1,fetched_at=?,http_status=?,etag=?,last_modified=?
+                WHERE snapshot_id=?
+                """,
+                (
+                    timestamp,
+                    http_status,
+                    etag,
+                    last_modified,
+                    snapshot_id,
+                ),
             )
     snapshot = database.one("SELECT * FROM snapshots WHERE snapshot_id=?", (snapshot_id,))
     assert snapshot is not None
@@ -403,12 +596,12 @@ def create_change_event(
             created = True
     event = database.one("SELECT * FROM change_events WHERE event_id=?", (event_id,))
     assert event is not None
-    ensure_four_layer_interpretation(database, event, target)
+    ensure_four_layer_interpretation(database, event)
     return event, created
 
 
 def ensure_four_layer_interpretation(
-    database: Database, event: dict[str, Any], target: dict[str, Any]
+    database: Database, event: dict[str, Any]
 ) -> dict[str, Any]:
     existing = database.one(
         "SELECT * FROM ai_interpretation_versions WHERE event_id=? ORDER BY version_no DESC LIMIT 1",
@@ -475,6 +668,77 @@ def ensure_four_layer_interpretation(
     return result
 
 
+def _resolve_reviewed_acquisition_url(
+    acquisition: dict[str, Any], *, timeout_seconds: int
+) -> str:
+    """Resolve a reviewed dynamic endpoint without accepting arbitrary URLs."""
+
+    if acquisition.get("acquisition_mode") != "official_dynamic_xml_api":
+        return str(acquisition["acquisition_url"])
+    if acquisition.get("resolver_kind") != "ecfr_latest_part_xml":
+        raise ValueError("unsupported_dynamic_acquisition_resolver")
+
+    resolver_url = canonical_https_url(str(acquisition.get("resolver_url") or ""))
+    acquisition_domain = str(acquisition.get("acquisition_domain") or "")
+    resolver_host = validate_https_shape(resolver_url).hostname or ""
+    if not acquisition_domain or not host_matches(
+        resolver_host, acquisition_domain
+    ):
+        raise ValueError("reviewed acquisition resolver left approved domain")
+    resolve_public_host(resolver_host)
+    request = Request(
+        resolver_url,
+        headers={
+            "User-Agent": "ComplianceWatch/0.1 (local read-only monitor)",
+            "Accept": "application/json",
+        },
+        method="GET",
+    )
+    opener = build_opener(SafeRedirectHandler(acquisition_domain))
+    with opener.open(request, timeout=timeout_seconds) as response:
+        if int(response.status) != 200:
+            raise ValueError("dynamic_acquisition_resolver_failed")
+        response_limit = int(
+            acquisition.get("resolver_max_response_bytes") or 2 * 1024 * 1024
+        )
+        payload = response.read(response_limit + 1)
+        if len(payload) > response_limit:
+            raise ValueError("dynamic_acquisition_resolver_response_too_large")
+    try:
+        resolved = json.loads(payload.decode("utf-8"))
+    except (UnicodeError, json.JSONDecodeError) as error:
+        raise ValueError("dynamic_acquisition_resolver_invalid_json") from error
+
+    expected_title = str(acquisition.get("ecfr_title") or "")
+    expected_part = str(acquisition.get("ecfr_part") or "")
+    meta = resolved.get("meta") if isinstance(resolved, dict) else None
+    if (
+        not re.fullmatch(r"[1-9][0-9]?", expected_title)
+        or not re.fullmatch(r"[1-9][0-9]{0,3}", expected_part)
+        or not isinstance(meta, dict)
+        or str(meta.get("title")) != expected_title
+        or str(meta.get("part")) != expected_part
+    ):
+        raise ValueError("dynamic_acquisition_resolver_scope_mismatch")
+    latest_issue_date = str(meta.get("latest_issue_date") or "")
+    try:
+        datetime.strptime(latest_issue_date, "%Y-%m-%d")
+    except ValueError as error:
+        raise ValueError("dynamic_acquisition_resolver_date_invalid") from error
+
+    # eCFR requires the resolved edition date for full XML. Keeping title and
+    # part in the reviewed profile prevents resolver output from changing scope.
+    # Source: https://www.ecfr.gov/developers/documentation/api/v1
+    resolved_url = canonical_https_url(
+        "https://www.ecfr.gov/api/versioner/v1/full/"
+        f"{latest_issue_date}/title-{expected_title}.xml?part={expected_part}"
+    )
+    resolved_host = validate_https_shape(resolved_url).hostname or ""
+    if not host_matches(resolved_host, acquisition_domain):
+        raise ValueError("dynamic acquisition endpoint left approved domain")
+    return resolved_url
+
+
 def fetch_target(
     database: Database,
     paths: RuntimePaths,
@@ -500,40 +764,126 @@ def fetch_target(
             (fetch_run_id, run_id, target_id, started, "running"),
         )
     try:
+        acquisition = official_acquisition(target["canonical_url"])
+        acquisition_url = _resolve_reviewed_acquisition_url(
+            acquisition,
+            timeout_seconds=int(target["timeout_seconds"]),
+        )
+        acquisition_host = validate_https_shape(acquisition_url).hostname or ""
+        acquisition_domain = str(acquisition.get("acquisition_domain") or "")
+        if not acquisition_domain or not host_matches(
+            acquisition_host, acquisition_domain
+        ):
+            raise ValueError("reviewed acquisition endpoint left approved domain")
+        resolve_public_host(acquisition_host)
         request = Request(
-            target["canonical_url"],
+            acquisition_url,
             headers={
                 "User-Agent": "ComplianceWatch/0.1 (local read-only monitor)",
-                "Accept": "text/html,application/xhtml+xml,application/pdf;q=0.8",
+                "Accept": (
+                    "text/html,application/xhtml+xml,application/xml,text/xml,"
+                    "application/pdf;q=0.8"
+                ),
             },
             method="GET",
         )
-        opener = build_opener(SafeRedirectHandler(target["official_domain"]))
-        with opener.open(request, timeout=int(target["timeout_seconds"])) as response:
+        if previous and previous.get("etag"):
+            request.add_header("If-None-Match", str(previous["etag"]))
+        if previous and previous.get("last_modified"):
+            request.add_header("If-Modified-Since", str(previous["last_modified"]))
+        opener = build_opener(SafeRedirectHandler(acquisition_domain))
+        try:
+            response_context = opener.open(
+                request, timeout=int(target["timeout_seconds"])
+            )
+        except HTTPError as error:
+            if error.code != 304 or not previous:
+                raise
+            duration_ms = int((time.monotonic() - started_monotonic) * 1000)
+            response_headers = error.headers
+            etag = (
+                response_headers.get("ETag", "")
+                if response_headers is not None
+                else ""
+            ) or previous.get("etag", "")
+            last_modified = (
+                response_headers.get("Last-Modified", "")
+                if response_headers is not None
+                else ""
+            ) or previous.get("last_modified", "")
+            with database.transaction() as connection:
+                connection.execute(
+                    """
+                    UPDATE fetch_runs SET completed_at=?,status='success',http_status=304,
+                        response_bytes=0,duration_ms=?,etag=?,last_modified=?,snapshot_id=?
+                    WHERE fetch_run_id=?
+                    """,
+                    (
+                        now_iso(),
+                        duration_ms,
+                        etag,
+                        last_modified,
+                        previous["snapshot_id"],
+                        fetch_run_id,
+                    ),
+                )
+            return {
+                "status": "success",
+                "target_id": target_id,
+                "snapshot_id": previous["snapshot_id"],
+                "snapshot_created": False,
+                "event_id": None,
+                "event_created": False,
+                "content_hash": previous["content_hash"],
+                "http_status": 304,
+                "duration_ms": duration_ms,
+                "acquisition_mode": acquisition["acquisition_mode"],
+                "raw_response_bytes": 0,
+                "stored_response_bytes": 0,
+                "not_modified": True,
+            }
+        with response_context as response:
             http_status = int(response.status)
-            payload = response.read(MAX_RESPONSE_BYTES + 1)
-            if len(payload) > MAX_RESPONSE_BYTES:
+            response_limit = int(acquisition.get("max_response_bytes") or MAX_RESPONSE_BYTES)
+            payload = response.read(response_limit + 1)
+            if len(payload) > response_limit:
                 raise ValueError("response_too_large")
             content_type = response.headers.get_content_type()
-            if content_type not in {"text/html", "application/xhtml+xml"}:
-                raise ValueError(f"unsupported_content_type:{content_type}")
-            normalized = normalize_html(
-                payload,
+            response_etag = response.headers.get("ETag", "")
+            response_last_modified = response.headers.get("Last-Modified", "")
+            stored_payload = (
+                sanitize_official_xml_payload(payload)
+                if acquisition.get("sanitize_embedded_images")
+                else payload
+            )
+            normalized = normalize_response_payload(
+                stored_payload,
                 response.geturl(),
+                content_type,
                 response.headers.get_content_charset() or "utf-8",
             )
             if len(normalized["text"].strip()) < 80:
                 raise ValueError("normalized_content_too_short")
+            acquisition_mode = str(acquisition["acquisition_mode"])
+            source_kind = {
+                "direct": "live_fetch",
+                "official_xml_api": "official_xml_api_sanitized",
+                "official_dynamic_xml_api": "reviewed_official_xml_api",
+                "official_document": "reviewed_official_document",
+                "official_page": "reviewed_official_page",
+            }.get(acquisition_mode)
+            if not source_kind:
+                raise ValueError("unsupported_acquisition_mode")
             snapshot, snapshot_created = _insert_snapshot(
                 database,
                 paths,
                 target_id,
-                payload,
+                stored_payload,
                 normalized,
-                source_kind="live_fetch",
+                source_kind=source_kind,
                 http_status=http_status,
-                etag=response.headers.get("ETag", ""),
-                last_modified=response.headers.get("Last-Modified", ""),
+                etag=response_etag,
+                last_modified=response_last_modified,
                 make_last_good=True,
             )
         event = None
@@ -555,8 +905,8 @@ def fetch_target(
                     http_status,
                     len(payload),
                     duration_ms,
-                    snapshot.get("etag", ""),
-                    snapshot.get("last_modified", ""),
+                    response_etag,
+                    response_last_modified,
                     snapshot["snapshot_id"],
                     fetch_run_id,
                 ),
@@ -571,6 +921,9 @@ def fetch_target(
             "content_hash": snapshot["content_hash"],
             "http_status": http_status,
             "duration_ms": duration_ms,
+            "acquisition_mode": acquisition["acquisition_mode"],
+            "raw_response_bytes": len(payload),
+            "stored_response_bytes": len(stored_payload),
         }
     except (HTTPError, URLError, TimeoutError, ValueError, OSError) as error:
         duration_ms = int((time.monotonic() - started_monotonic) * 1000)

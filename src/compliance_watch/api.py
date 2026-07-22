@@ -6,11 +6,10 @@ import ipaddress
 import re
 import uuid
 from datetime import date
-from pathlib import Path
 from typing import Annotated, Any, Literal, Optional
 
 from fastapi import FastAPI, HTTPException, Path as ApiPath, Query, Request
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import (
     BaseModel,
@@ -24,12 +23,13 @@ from pydantic import (
 
 from .config import RuntimePaths
 from .orchestration import Orchestrator
-from .security import safe_excerpt, stable_id
+from .security import safe_excerpt
 from .service import ComplianceWatchService
 from .structured_source_verification import LarkReadError
 
 
 HttpsUrl = Annotated[HttpUrl, UrlConstraints(allowed_schemes=["https"])]
+WORK_ITEM_ID = re.compile(r"^cwworkitem_[0-9a-f]{20}$")
 StructuredSourceArchetype = Literal[
     "project_plan_risk",
     "product_sample_baseline",
@@ -1486,8 +1486,7 @@ class CertificationProjectWorkItemCreateAction(BaseModel):
     def validate_dependency_ids(cls, values: list[str]) -> list[str]:
         if len(values) != len(set(values)):
             raise ValueError("项目行动计划依赖项不得重复")
-        pattern = re.compile(r"^cwworkitem_[0-9a-f]{20}$")
-        if any(not pattern.fullmatch(value) for value in values):
+        if any(not WORK_ITEM_ID.fullmatch(value) for value in values):
             raise ValueError("项目行动计划依赖项 ID 无效")
         return values
 
@@ -1530,8 +1529,7 @@ class CertificationProjectWorkItemUpdateAction(BaseModel):
     def validate_dependency_ids(cls, values: list[str]) -> list[str]:
         if len(values) != len(set(values)):
             raise ValueError("项目行动计划依赖项不得重复")
-        pattern = re.compile(r"^cwworkitem_[0-9a-f]{20}$")
-        if any(not pattern.fullmatch(value) for value in values):
+        if any(not WORK_ITEM_ID.fullmatch(value) for value in values):
             raise ValueError("项目行动计划依赖项 ID 无效")
         return values
 
@@ -4280,6 +4278,8 @@ class NormativeVersionResponse(BaseModel):
     created_at: str
     clause_count: int = 0
     interpretation_count: int = 0
+    original_asset_count: int = Field(default=0, ge=0)
+    available_original_count: int = Field(default=0, ge=0)
 
 
 class ClauseInterpretationResponse(BaseModel):
@@ -4334,6 +4334,41 @@ class NormativeEvidenceResponse(BaseModel):
     note: str
 
 
+class NormativeOriginalAssetResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    asset_id: str = Field(pattern=r"^cworig_[A-Za-z0-9_]+$")
+    document_id: str
+    version_id: str
+    asset_kind: Literal[
+        "official_public_pdf",
+        "official_public_page_snapshot",
+        "official_platform_copy",
+        "licensed_company_copy",
+    ]
+    title: str
+    language: str
+    source_url: HttpsUrl
+    media_type: Literal["application/pdf", "text/plain; charset=utf-8"]
+    availability_status: Literal[
+        "not_cached",
+        "available",
+        "source_review_required",
+        "license_required",
+        "failed",
+    ]
+    sha256: str = Field(pattern=r"^(|[0-9a-f]{64})$")
+    byte_size: int = Field(ge=0)
+    rights_note: str
+    failure_reason_code: str
+    retrieved_at: Optional[str] = None
+    verified_at: str
+    content_url: Optional[str] = Field(
+        default=None,
+        pattern=r"^/api/v1/normative-original-assets/cworig_[A-Za-z0-9_]+/content$",
+    )
+
+
 class NormativeDocumentResponse(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -4360,8 +4395,319 @@ class NormativeDocumentResponse(BaseModel):
     interpretation_count: int = 0
     evidence_count: int = 0
     aliases: list[str] = Field(default_factory=list, max_length=4)
-    matched_aliases: list[str] = Field(default_factory=list, max_length=1)
+    matched_aliases: list[str] = Field(default_factory=list, max_length=8)
     current_version: Optional[NormativeVersionResponse] = None
+
+
+class NormativeCompanySourceSummaryResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    status: Literal["not_configured", "invalid", "available"]
+    candidate_count: int = Field(ge=0)
+    original_asset_count: int = Field(ge=0)
+    available_original_count: int = Field(ge=0)
+    linked_document_count: int = Field(ge=0)
+    directly_reusable_original_count: int = Field(ge=0)
+    company_material_review_count: int = Field(ge=0)
+    official_reference_candidate_count: int = Field(ge=0)
+    third_party_lead_count: int = Field(ge=0)
+    filename_only_count: int = Field(ge=0)
+    missing_or_purchase_count: int = Field(ge=0)
+    observed_at: Optional[str] = None
+
+
+class NormativeCompanySourceReviewItemResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    item_id: str = Field(pattern=r"^cwcompany_normative_[0-9]{4}$")
+    jurisdiction: str = Field(max_length=160)
+    category: str = Field(max_length=80)
+    domain: str = Field(max_length=80)
+    identifier: str = Field(max_length=300)
+    title: str = Field(max_length=800)
+    screening_status: Literal[
+        "directly_reusable_original",
+        "company_material_review",
+        "official_reference_candidate",
+        "third_party_lead",
+        "filename_only",
+        "missing_or_purchase",
+    ]
+    catalog_document_id: Optional[str] = Field(
+        default=None, pattern=r"^[A-Za-z0-9_.:-]+$"
+    )
+    original_content_url: Optional[str] = Field(
+        default=None,
+        pattern=(
+            r"^/api/v1/normative-original-assets/"
+            r"cworig_[A-Za-z0-9_]{4,112}/content$"
+        ),
+    )
+    monitoring_readiness: Literal[
+        "automatic_last_good",
+        "automatic_pending",
+        "manual_review",
+        "paused",
+        "strategy_ready",
+        "official_source_verification_required",
+        "source_discovery_required",
+        "acquisition_required",
+        "coverage_unavailable",
+    ]
+    monitoring_source_count: int = Field(ge=0)
+    automatic_monitoring_source_count: int = Field(ge=0)
+    manual_review_source_count: int = Field(ge=0)
+    last_good_source_count: int = Field(ge=0)
+
+
+class NormativeCompanyMonitoringSummaryResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    projection_status: Literal["available", "unavailable"]
+    deterministically_linked_item_count: int = Field(ge=0)
+    automatic_last_good_item_count: int = Field(ge=0)
+    automatic_pending_item_count: int = Field(ge=0)
+    manual_review_item_count: int = Field(ge=0)
+    paused_item_count: int = Field(ge=0)
+    strategy_ready_item_count: int = Field(ge=0)
+    official_source_verification_required_item_count: int = Field(ge=0)
+    source_discovery_required_item_count: int = Field(ge=0)
+    acquisition_required_item_count: int = Field(ge=0)
+    coverage_unavailable_item_count: int = Field(ge=0)
+
+
+class NormativeCompanySourceInventoryBoundaryResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    source_reference_exposed: Literal[False]
+    private_locator_exposed: Literal[False]
+    product_applicability_confirmed: Literal[False]
+    candidate_auto_promoted: Literal[False]
+    deterministic_crosswalk_only: Literal[True]
+    upstream_write: Literal[False]
+
+
+class NormativeCompanySourceInventoryResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    status: Literal["not_configured", "invalid", "available"]
+    observed_at: Optional[str] = None
+    summary: NormativeCompanySourceSummaryResponse
+    monitoring_summary: NormativeCompanyMonitoringSummaryResponse
+    items: list[NormativeCompanySourceReviewItemResponse] = Field(max_length=500)
+    generated_at: str
+    boundary: NormativeCompanySourceInventoryBoundaryResponse
+
+
+class NormativeManualQueryReviewAction(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    reviewed_on: date
+    outcome: Literal[
+        "no_relevant_change", "followup_required", "access_blocked"
+    ]
+    review_scope: str = Field(min_length=8, max_length=1000)
+    finding_summary: str = Field(min_length=8, max_length=1000)
+    next_action: str = Field(default="", max_length=1000)
+    reviewer: str = Field(min_length=2, max_length=120)
+    reason: str = Field(min_length=4, max_length=1000)
+    confirm_portal_query_performed: bool
+    acknowledge_no_result_set_saved: bool
+    acknowledge_no_applicability_conclusion: bool
+
+
+class NormativeManualQueryReviewReceiptResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    receipt_id: str = Field(pattern=r"^cwnormmanual_[0-9a-f]{20}$")
+    source_id: str = Field(pattern=r"^cwnormsource_[0-9a-f]{20}$")
+    reviewed_on: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    outcome: Literal[
+        "no_relevant_change", "followup_required", "access_blocked"
+    ]
+    review_scope: str
+    finding_summary: str
+    next_action: str
+    reviewer: str
+    reason: str
+    content_hash: str = Field(pattern=r"^[0-9a-f]{64}$")
+    created_at: str
+
+
+class NormativeMonitoringSourceResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    source_id: str = Field(pattern=r"^cwnormsource_[0-9a-f]{20}$")
+    label: str
+    url: HttpsUrl
+    capture_mode: Literal[
+        "public_document", "public_page", "official_metadata", "official_api", "manual_query"
+    ]
+    acquisition_mode: Literal[
+        "direct",
+        "official_xml_api",
+        "official_dynamic_xml_api",
+        "official_document",
+        "official_page",
+    ]
+    acquisition_url: HttpsUrl
+    frequency: Literal["weekly", "monthly", "manual"]
+    storage_policy: Literal[
+        "owner_only_snapshot_and_diff",
+        "owner_only_metadata_and_diff",
+        "review_receipt_only",
+    ]
+    rights_boundary: str
+    monitoring_status: Literal["active", "paused", "not_configured"]
+    target_id: Optional[str] = None
+    target_name: Optional[str] = None
+    last_fetch_at: Optional[str] = None
+    last_success_at: Optional[str] = None
+    last_fetch_status: Optional[Literal["running", "success", "failed"]] = None
+    last_error_code: Optional[str] = None
+    last_good_snapshot_status: Literal["available", "not_available"]
+    available_original_asset_count: int = Field(ge=0)
+    linked_document_ids: list[str] = Field(default_factory=list, max_length=20)
+    manual_review_status: Literal[
+        "not_applicable", "not_reviewed", "current", "due"
+    ]
+    manual_review_cadence_days: Optional[int] = Field(ge=1, le=365)
+    manual_review_receipt_count: int = Field(ge=0)
+    manual_review_next_due_on: Optional[str] = Field(
+        pattern=r"^\d{4}-\d{2}-\d{2}$"
+    )
+    manual_review_receipts: list[
+        NormativeManualQueryReviewReceiptResponse
+    ] = Field(max_length=50)
+
+
+class NormativeMonitoringPathResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    coverage_id: str = Field(pattern=r"^cwnormcoverage_[0-9]{2}$")
+    sequence: int = Field(ge=1, le=500)
+    jurisdiction: str
+    name: str
+    nature: str
+    company_evidence_status: str
+    official_body: str
+    next_step: str
+    applicability_status: Literal["unassessed"]
+    coverage_status: Literal[
+        "active", "paused", "catalog_linked", "strategy_only"
+    ]
+    sources: list[NormativeMonitoringSourceResponse] = Field(
+        min_length=1, max_length=4
+    )
+
+
+class NormativeMonitoringCoverageSummaryResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    path_count: int = Field(ge=0)
+    official_source_count: int = Field(ge=0)
+    strategy_defined_source_count: int = Field(ge=0)
+    automatic_eligible_source_count: int = Field(ge=0)
+    automatic_monitoring_source_count: int = Field(ge=0)
+    automatic_unconfigured_source_count: int = Field(ge=0)
+    paused_monitoring_source_count: int = Field(ge=0)
+    last_good_source_count: int = Field(ge=0)
+    available_original_source_count: int = Field(ge=0)
+    catalog_linked_path_count: int = Field(ge=0)
+    manual_query_source_count: int = Field(ge=0)
+    unconfigured_source_count: int = Field(ge=0)
+    operational_source_count: int = Field(ge=0)
+    operational_automatic_eligible_source_count: int = Field(ge=0)
+    operational_automatic_monitoring_source_count: int = Field(ge=0)
+    operational_automatic_unconfigured_source_count: int = Field(ge=0)
+    operational_paused_monitoring_source_count: int = Field(ge=0)
+    operational_last_good_source_count: int = Field(ge=0)
+    operational_available_original_source_count: int = Field(ge=0)
+    operational_fetch_blocked_source_count: int = Field(ge=0)
+    operational_manual_query_source_count: int = Field(ge=0)
+    operational_manual_review_current_source_count: int = Field(ge=0)
+    operational_manual_review_due_source_count: int = Field(ge=0)
+    operational_manual_review_not_reviewed_source_count: int = Field(ge=0)
+
+
+class NormativeMonitoringCoverageBoundaryResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    applicability_confirmed: Literal[False]
+    automatic_target_creation: Literal[False]
+    upstream_write: Literal[False]
+    external_write: Literal[False]
+
+
+class NormativeMonitoringCatalogReuseItemResponse(
+    NormativeMonitoringSourceResponse
+):
+
+    gap_id: str = Field(pattern=r"^cwnormgap_[0-9a-f]{20}$")
+    document_ids: list[str] = Field(min_length=1, max_length=20)
+    document_labels: list[str] = Field(min_length=1, max_length=20)
+    evidence_scope: Literal["verified_catalog_reference"]
+    monitoring_strategy_status: Literal["strategy_ready", "active", "paused"]
+    applicability_status: Literal["unassessed"]
+
+
+class NormativeMonitoringCatalogReuseBoundaryResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    source_reference_reusable: Literal[True]
+    product_applicability_confirmed: Literal[False]
+    automatic_target_creation: Literal[False]
+
+
+class NormativeMonitoringCatalogReuseResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    source_count: int = Field(ge=0)
+    covered_source_count: int = Field(ge=0)
+    uncovered_source_count: int = Field(ge=0)
+    uncovered_document_count: int = Field(ge=0)
+    automatic_eligible_source_count: int = Field(ge=0)
+    automatic_monitoring_source_count: int = Field(ge=0)
+    automatic_unconfigured_source_count: int = Field(ge=0)
+    paused_monitoring_source_count: int = Field(ge=0)
+    last_good_source_count: int = Field(ge=0)
+    available_original_source_count: int = Field(ge=0)
+    fetch_blocked_source_count: int = Field(ge=0)
+    manual_query_source_count: int = Field(ge=0)
+    items: list[NormativeMonitoringCatalogReuseItemResponse] = Field(max_length=100)
+    boundary: NormativeMonitoringCatalogReuseBoundaryResponse
+
+
+class NormativeMonitoringCoverageResponse(BaseModel):
+    # Keep the public JSON key while avoiding BaseModel.schema shadowing.
+    # Source: https://pydantic.dev/docs/validation/latest/concepts/alias/
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+
+    schema_: Literal["compliance-watch-normative-monitoring-coverage/v1"] = Field(
+        alias="schema"
+    )
+    verified_at: str
+    reference_path: str
+    generated_at: str
+    summary: NormativeMonitoringCoverageSummaryResponse
+    items: list[NormativeMonitoringPathResponse] = Field(
+        min_length=1, max_length=500
+    )
+    catalog_reuse: NormativeMonitoringCatalogReuseResponse
+    boundary: NormativeMonitoringCoverageBoundaryResponse
+
+
+class NormativeCatalogSummaryResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    document_count: int
+    version_count: int
+    clause_count: int
+    evidence_count: int
+    jurisdiction_count: int
+    jurisdictions: list[str]
+    document_types: list[str]
+    company_sources: NormativeCompanySourceSummaryResponse
 
 
 class NormativeDocumentListResponse(BaseModel):
@@ -4370,6 +4716,79 @@ class NormativeDocumentListResponse(BaseModel):
     limit: int
     offset: int
     generated_at: str
+    resolved_as_of_date: str
+    as_of_is_future: bool
+    catalog_summary: NormativeCatalogSummaryResponse
+
+
+class NormativeRelatedDocumentResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    relation_id: str
+    relation_type: Literal["amends_basis_list_of"]
+    direction: Literal["outgoing", "incoming"]
+    document_id: str
+    document_type: str
+    identifier: str
+    short_title: str
+    summary: str
+    official_url: HttpsUrl
+    evidence_status: str
+    source_url: HttpsUrl
+    note: str
+
+
+class NormativeDocumentEvidenceGroupsResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    document: list[NormativeEvidenceResponse]
+    selected_version: list[NormativeEvidenceResponse]
+    selected_version_clauses: list[NormativeEvidenceResponse]
+
+
+class NormativeClauseEvidenceGroupsResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    clause: list[NormativeEvidenceResponse]
+    version: list[NormativeEvidenceResponse]
+    document: list[NormativeEvidenceResponse]
+
+
+class NormativeInspectionRequiredInputResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    code: Literal[
+        "product_or_model",
+        "intended_use",
+        "electrical_rating",
+        "target_market",
+        "target_date",
+        "professional_owner",
+    ]
+    label: str
+
+
+class NormativeInspectionSummaryResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    status: Literal[
+        "evidence_gap",
+        "needs_product_scope",
+        "ready_for_professional_review",
+    ]
+    gap_codes: list[
+        Literal[
+            "selected_version_official_evidence_missing",
+            "selected_version_clause_index_missing",
+            "product_applicability_unassessed",
+            "selected_version_not_effective_as_of_date",
+            "selected_version_is_documentation_only",
+        ]
+    ]
+    document_evidence_count: int
+    selected_version_evidence_count: int
+    selected_version_clause_evidence_count: int
+    required_inputs: list[NormativeInspectionRequiredInputResponse]
 
 
 class NormativeDocumentDetailResponse(BaseModel):
@@ -4378,6 +4797,12 @@ class NormativeDocumentDetailResponse(BaseModel):
     versions: list[NormativeVersionResponse]
     clauses: list[NormativeClauseResponse]
     evidence: list[NormativeEvidenceResponse]
+    original_assets: list[NormativeOriginalAssetResponse] = Field(default_factory=list)
+    evidence_groups: NormativeDocumentEvidenceGroupsResponse
+    related_documents: list[NormativeRelatedDocumentResponse]
+    resolved_as_of_date: str
+    as_of_is_future: bool
+    inspection_summary: NormativeInspectionSummaryResponse
 
 
 class NormativeClauseDetailResponse(BaseModel):
@@ -4386,6 +4811,15 @@ class NormativeClauseDetailResponse(BaseModel):
     clause: NormativeClauseResponse
     interpretations: list[ClauseInterpretationResponse]
     evidence: list[NormativeEvidenceResponse]
+    evidence_groups: NormativeClauseEvidenceGroupsResponse
+    gap_codes: list[
+        Literal[
+            "clause_specific_official_evidence_missing",
+            "selected_version_not_effective_as_of_date",
+        ]
+    ]
+    resolved_as_of_date: str
+    as_of_is_future: bool
 
 
 def _raise(error: Exception) -> None:
@@ -5796,6 +6230,40 @@ def create_app(paths: Optional[RuntimePaths] = None, include_frontend: bool = Tr
         except Exception as error:
             _raise(error)
 
+    @app.get(
+        "/api/v1/targets/{target_id}/last-good/content",
+        tags=["sources", "standards"],
+        response_class=Response,
+        responses={
+            200: {
+                "description": "Verified owner-only normalized last-good content",
+                "content": {"text/plain": {}},
+            },
+            404: {"description": "Target or last-good snapshot not found"},
+            409: {"description": "Snapshot integrity check failed"},
+        },
+    )
+    def target_last_good_content(
+        target_id: str = ApiPath(
+            min_length=8,
+            max_length=120,
+            pattern=r"^cwtarget_[0-9a-f]{20}$",
+        ),
+    ):
+        try:
+            content = service.target_last_good_content(target_id)
+            return Response(
+                content=content["payload"],
+                media_type="text/plain; charset=utf-8",
+                headers={
+                    "Cache-Control": "private, no-store",
+                    "Content-Security-Policy": "sandbox; default-src 'none'",
+                    "X-Content-Type-Options": "nosniff",
+                },
+            )
+        except Exception as error:
+            _raise(error)
+
     @app.patch("/api/v1/targets/{target_id}", tags=["sources"], response_model=MonitorTargetResponse)
     def update_target(target_id: str, payload: TargetUpdate):
         changes = payload.model_dump(
@@ -5989,6 +6457,64 @@ def create_app(paths: Optional[RuntimePaths] = None, include_frontend: bool = Tr
             _raise(error)
 
     @app.get(
+        "/api/v1/normative-monitoring-coverage",
+        tags=["standards"],
+        # The response model validates, documents, and filters the public shape.
+        # Source: https://fastapi.tiangolo.com/tutorial/response-model/
+        response_model=NormativeMonitoringCoverageResponse,
+    )
+    def normative_monitoring_coverage():
+        try:
+            return service.normative_monitoring_coverage()
+        except Exception as error:
+            _raise(error)
+
+    @app.get(
+        "/api/v1/normative-company-sources",
+        tags=["standards"],
+        # Keep private source references outside the response model. FastAPI
+        # filters returned data to this declared public shape.
+        # Source: https://fastapi.tiangolo.com/tutorial/response-model/
+        response_model=NormativeCompanySourceInventoryResponse,
+    )
+    def normative_company_sources():
+        try:
+            return service.normative_company_source_inventory()
+        except Exception as error:
+            _raise(error)
+
+    @app.post(
+        "/api/v1/normative-monitoring-coverage/manual-queries/{source_id}/receipts",
+        tags=["standards"],
+        response_model=NormativeMonitoringCoverageResponse,
+    )
+    def record_normative_manual_query_review(
+        source_id: str, payload: NormativeManualQueryReviewAction
+    ):
+        try:
+            return service.record_normative_manual_query_review(
+                source_id,
+                reviewed_on=payload.reviewed_on,
+                outcome=payload.outcome,
+                review_scope=payload.review_scope,
+                finding_summary=payload.finding_summary,
+                next_action=payload.next_action,
+                reviewer=payload.reviewer,
+                reason=payload.reason,
+                confirm_portal_query_performed=(
+                    payload.confirm_portal_query_performed
+                ),
+                acknowledge_no_result_set_saved=(
+                    payload.acknowledge_no_result_set_saved
+                ),
+                acknowledge_no_applicability_conclusion=(
+                    payload.acknowledge_no_applicability_conclusion
+                ),
+            )
+        except Exception as error:
+            _raise(error)
+
+    @app.get(
         "/api/v1/normative-documents",
         tags=["standards"],
         response_model=NormativeDocumentListResponse,
@@ -5997,6 +6523,8 @@ def create_app(paths: Optional[RuntimePaths] = None, include_frontend: bool = Tr
         q: Optional[str] = Query(default=None, max_length=160),
         document_type: Optional[Literal["regulation", "standard", "guidance"]] = None,
         jurisdiction: Optional[str] = Query(default=None, max_length=120),
+        has_upcoming: Optional[bool] = Query(default=None),
+        as_of: Optional[date] = Query(default=None),
         limit: int = Query(default=100, ge=1, le=200),
         offset: int = Query(default=0, ge=0, le=100000),
     ):
@@ -6004,6 +6532,8 @@ def create_app(paths: Optional[RuntimePaths] = None, include_frontend: bool = Tr
             query=q,
             document_type=document_type,
             jurisdiction=jurisdiction,
+            has_upcoming=has_upcoming,
+            as_of_date=as_of,
             limit=limit,
             offset=offset,
         )
@@ -6020,9 +6550,51 @@ def create_app(paths: Optional[RuntimePaths] = None, include_frontend: bool = Tr
             pattern=r"^[A-Za-z0-9_.:-]+$",
         ),
         version_id: Optional[str] = Query(default=None, max_length=160),
+        as_of: Optional[date] = Query(default=None),
     ):
         try:
-            return service.normative_document_detail(document_id, version_id=version_id)
+            return service.normative_document_detail(
+                document_id,
+                version_id=version_id,
+                as_of_date=as_of,
+            )
+        except Exception as error:
+            _raise(error)
+
+    @app.get(
+        "/api/v1/normative-original-assets/{asset_id}/content",
+        tags=["standards"],
+        response_class=FileResponse,
+        responses={
+            200: {
+                "description": "Owner-only cached official original",
+                "content": {
+                    "application/pdf": {},
+                    "text/plain": {},
+                },
+            },
+            404: {"description": "Asset not found"},
+            409: {"description": "Asset unavailable or integrity check failed"},
+        },
+    )
+    def normative_original_asset_content(
+        asset_id: str = ApiPath(
+            min_length=8,
+            max_length=120,
+            pattern=r"^cworig_[A-Za-z0-9_]+$",
+        ),
+    ):
+        try:
+            asset = service.normative_original_asset_file(asset_id)
+            return FileResponse(
+                asset["path"],
+                media_type=asset["media_type"],
+                headers={
+                    "Cache-Control": "private, no-store",
+                    "Content-Security-Policy": "sandbox; default-src 'none'",
+                    "X-Content-Type-Options": "nosniff",
+                },
+            )
         except Exception as error:
             _raise(error)
 
@@ -6037,9 +6609,10 @@ def create_app(paths: Optional[RuntimePaths] = None, include_frontend: bool = Tr
             max_length=160,
             pattern=r"^[A-Za-z0-9_.:-]+$",
         ),
+        as_of: Optional[date] = Query(default=None),
     ):
         try:
-            return service.normative_clause_detail(clause_id)
+            return service.normative_clause_detail(clause_id, as_of_date=as_of)
         except Exception as error:
             _raise(error)
 

@@ -1182,6 +1182,23 @@ export interface paths {
         patch: operations["update_target_api_v1_targets__target_id__patch"];
         trace?: never;
     };
+    "/api/v1/targets/{target_id}/last-good/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Target Last Good Content */
+        get: operations["target_last_good_content_api_v1_targets__target_id__last_good_content_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/targets/{target_id}/pause": {
         parameters: {
             query?: never;
@@ -1421,6 +1438,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/normative-monitoring-coverage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Normative Monitoring Coverage */
+        get: operations["normative_monitoring_coverage_api_v1_normative_monitoring_coverage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/normative-company-sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Normative Company Sources */
+        get: operations["normative_company_sources_api_v1_normative_company_sources_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/normative-monitoring-coverage/manual-queries/{source_id}/receipts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record Normative Manual Query Review */
+        post: operations["record_normative_manual_query_review_api_v1_normative_monitoring_coverage_manual_queries__source_id__receipts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/normative-documents": {
         parameters: {
             query?: never;
@@ -1447,6 +1515,23 @@ export interface paths {
         };
         /** Normative Document Detail */
         get: operations["normative_document_detail_api_v1_normative_documents__document_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/normative-original-assets/{asset_id}/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Normative Original Asset Content */
+        get: operations["normative_original_asset_content_api_v1_normative_original_assets__asset_id__content_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7043,6 +7128,24 @@ export interface components {
                 [key: string]: unknown;
             }[];
         };
+        /** NormativeCatalogSummaryResponse */
+        NormativeCatalogSummaryResponse: {
+            /** Document Count */
+            document_count: number;
+            /** Version Count */
+            version_count: number;
+            /** Clause Count */
+            clause_count: number;
+            /** Evidence Count */
+            evidence_count: number;
+            /** Jurisdiction Count */
+            jurisdiction_count: number;
+            /** Jurisdictions */
+            jurisdictions: string[];
+            /** Document Types */
+            document_types: string[];
+            company_sources: components["schemas"]["NormativeCompanySourceSummaryResponse"];
+        };
         /** NormativeClauseDetailResponse */
         NormativeClauseDetailResponse: {
             document: components["schemas"]["NormativeDocumentResponse"];
@@ -7052,6 +7155,22 @@ export interface components {
             interpretations: components["schemas"]["ClauseInterpretationResponse"][];
             /** Evidence */
             evidence: components["schemas"]["NormativeEvidenceResponse"][];
+            evidence_groups: components["schemas"]["NormativeClauseEvidenceGroupsResponse"];
+            /** Gap Codes */
+            gap_codes: ("clause_specific_official_evidence_missing" | "selected_version_not_effective_as_of_date")[];
+            /** Resolved As Of Date */
+            resolved_as_of_date: string;
+            /** As Of Is Future */
+            as_of_is_future: boolean;
+        };
+        /** NormativeClauseEvidenceGroupsResponse */
+        NormativeClauseEvidenceGroupsResponse: {
+            /** Clause */
+            clause: components["schemas"]["NormativeEvidenceResponse"][];
+            /** Version */
+            version: components["schemas"]["NormativeEvidenceResponse"][];
+            /** Document */
+            document: components["schemas"]["NormativeEvidenceResponse"][];
         };
         /** NormativeClauseResponse */
         NormativeClauseResponse: {
@@ -7084,6 +7203,151 @@ export interface components {
             created_at: string;
             interpretation?: components["schemas"]["ClauseInterpretationResponse"] | null;
         };
+        /** NormativeCompanyMonitoringSummaryResponse */
+        NormativeCompanyMonitoringSummaryResponse: {
+            /**
+             * Projection Status
+             * @enum {string}
+             */
+            projection_status: "available" | "unavailable";
+            /** Deterministically Linked Item Count */
+            deterministically_linked_item_count: number;
+            /** Automatic Last Good Item Count */
+            automatic_last_good_item_count: number;
+            /** Automatic Pending Item Count */
+            automatic_pending_item_count: number;
+            /** Manual Review Item Count */
+            manual_review_item_count: number;
+            /** Paused Item Count */
+            paused_item_count: number;
+            /** Strategy Ready Item Count */
+            strategy_ready_item_count: number;
+            /** Official Source Verification Required Item Count */
+            official_source_verification_required_item_count: number;
+            /** Source Discovery Required Item Count */
+            source_discovery_required_item_count: number;
+            /** Acquisition Required Item Count */
+            acquisition_required_item_count: number;
+            /** Coverage Unavailable Item Count */
+            coverage_unavailable_item_count: number;
+        };
+        /** NormativeCompanySourceInventoryBoundaryResponse */
+        NormativeCompanySourceInventoryBoundaryResponse: {
+            /**
+             * Source Reference Exposed
+             * @constant
+             */
+            source_reference_exposed: false;
+            /**
+             * Private Locator Exposed
+             * @constant
+             */
+            private_locator_exposed: false;
+            /**
+             * Product Applicability Confirmed
+             * @constant
+             */
+            product_applicability_confirmed: false;
+            /**
+             * Candidate Auto Promoted
+             * @constant
+             */
+            candidate_auto_promoted: false;
+            /**
+             * Deterministic Crosswalk Only
+             * @constant
+             */
+            deterministic_crosswalk_only: true;
+            /**
+             * Upstream Write
+             * @constant
+             */
+            upstream_write: false;
+        };
+        /** NormativeCompanySourceInventoryResponse */
+        NormativeCompanySourceInventoryResponse: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "not_configured" | "invalid" | "available";
+            /** Observed At */
+            observed_at?: string | null;
+            summary: components["schemas"]["NormativeCompanySourceSummaryResponse"];
+            monitoring_summary: components["schemas"]["NormativeCompanyMonitoringSummaryResponse"];
+            /** Items */
+            items: components["schemas"]["NormativeCompanySourceReviewItemResponse"][];
+            /** Generated At */
+            generated_at: string;
+            boundary: components["schemas"]["NormativeCompanySourceInventoryBoundaryResponse"];
+        };
+        /** NormativeCompanySourceReviewItemResponse */
+        NormativeCompanySourceReviewItemResponse: {
+            /** Item Id */
+            item_id: string;
+            /** Jurisdiction */
+            jurisdiction: string;
+            /** Category */
+            category: string;
+            /** Domain */
+            domain: string;
+            /** Identifier */
+            identifier: string;
+            /** Title */
+            title: string;
+            /**
+             * Screening Status
+             * @enum {string}
+             */
+            screening_status: "directly_reusable_original" | "company_material_review" | "official_reference_candidate" | "third_party_lead" | "filename_only" | "missing_or_purchase";
+            /** Catalog Document Id */
+            catalog_document_id?: string | null;
+            /** Original Content Url */
+            original_content_url?: string | null;
+            /**
+             * Monitoring Readiness
+             * @enum {string}
+             */
+            monitoring_readiness: "automatic_last_good" | "automatic_pending" | "manual_review" | "paused" | "strategy_ready" | "official_source_verification_required" | "source_discovery_required" | "acquisition_required" | "coverage_unavailable";
+            /** Monitoring Source Count */
+            monitoring_source_count: number;
+            /** Automatic Monitoring Source Count */
+            automatic_monitoring_source_count: number;
+            /** Manual Review Source Count */
+            manual_review_source_count: number;
+            /** Last Good Source Count */
+            last_good_source_count: number;
+        };
+        /** NormativeCompanySourceSummaryResponse */
+        NormativeCompanySourceSummaryResponse: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "not_configured" | "invalid" | "available";
+            /** Candidate Count */
+            candidate_count: number;
+            /** Original Asset Count */
+            original_asset_count: number;
+            /** Available Original Count */
+            available_original_count: number;
+            /** Linked Document Count */
+            linked_document_count: number;
+            /** Directly Reusable Original Count */
+            directly_reusable_original_count: number;
+            /** Company Material Review Count */
+            company_material_review_count: number;
+            /** Official Reference Candidate Count */
+            official_reference_candidate_count: number;
+            /** Third Party Lead Count */
+            third_party_lead_count: number;
+            /** Filename Only Count */
+            filename_only_count: number;
+            /** Missing Or Purchase Count */
+            missing_or_purchase_count: number;
+            /** Observed At */
+            observed_at?: string | null;
+        };
         /** NormativeDocumentDetailResponse */
         NormativeDocumentDetailResponse: {
             document: components["schemas"]["NormativeDocumentResponse"];
@@ -7094,6 +7358,25 @@ export interface components {
             clauses: components["schemas"]["NormativeClauseResponse"][];
             /** Evidence */
             evidence: components["schemas"]["NormativeEvidenceResponse"][];
+            /** Original Assets */
+            original_assets?: components["schemas"]["NormativeOriginalAssetResponse"][];
+            evidence_groups: components["schemas"]["NormativeDocumentEvidenceGroupsResponse"];
+            /** Related Documents */
+            related_documents: components["schemas"]["NormativeRelatedDocumentResponse"][];
+            /** Resolved As Of Date */
+            resolved_as_of_date: string;
+            /** As Of Is Future */
+            as_of_is_future: boolean;
+            inspection_summary: components["schemas"]["NormativeInspectionSummaryResponse"];
+        };
+        /** NormativeDocumentEvidenceGroupsResponse */
+        NormativeDocumentEvidenceGroupsResponse: {
+            /** Document */
+            document: components["schemas"]["NormativeEvidenceResponse"][];
+            /** Selected Version */
+            selected_version: components["schemas"]["NormativeEvidenceResponse"][];
+            /** Selected Version Clauses */
+            selected_version_clauses: components["schemas"]["NormativeEvidenceResponse"][];
         };
         /** NormativeDocumentListResponse */
         NormativeDocumentListResponse: {
@@ -7107,6 +7390,11 @@ export interface components {
             offset: number;
             /** Generated At */
             generated_at: string;
+            /** Resolved As Of Date */
+            resolved_as_of_date: string;
+            /** As Of Is Future */
+            as_of_is_future: boolean;
+            catalog_summary: components["schemas"]["NormativeCatalogSummaryResponse"];
         };
         /** NormativeDocumentResponse */
         NormativeDocumentResponse: {
@@ -7206,6 +7494,529 @@ export interface components {
             /** Note */
             note: string;
         };
+        /** NormativeInspectionRequiredInputResponse */
+        NormativeInspectionRequiredInputResponse: {
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "product_or_model" | "intended_use" | "electrical_rating" | "target_market" | "target_date" | "professional_owner";
+            /** Label */
+            label: string;
+        };
+        /** NormativeInspectionSummaryResponse */
+        NormativeInspectionSummaryResponse: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "evidence_gap" | "needs_product_scope" | "ready_for_professional_review";
+            /** Gap Codes */
+            gap_codes: ("selected_version_official_evidence_missing" | "selected_version_clause_index_missing" | "product_applicability_unassessed" | "selected_version_not_effective_as_of_date" | "selected_version_is_documentation_only")[];
+            /** Document Evidence Count */
+            document_evidence_count: number;
+            /** Selected Version Evidence Count */
+            selected_version_evidence_count: number;
+            /** Selected Version Clause Evidence Count */
+            selected_version_clause_evidence_count: number;
+            /** Required Inputs */
+            required_inputs: components["schemas"]["NormativeInspectionRequiredInputResponse"][];
+        };
+        /** NormativeManualQueryReviewAction */
+        NormativeManualQueryReviewAction: {
+            /**
+             * Reviewed On
+             * Format: date
+             */
+            reviewed_on: string;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "no_relevant_change" | "followup_required" | "access_blocked";
+            /** Review Scope */
+            review_scope: string;
+            /** Finding Summary */
+            finding_summary: string;
+            /**
+             * Next Action
+             * @default
+             */
+            next_action: string;
+            /** Reviewer */
+            reviewer: string;
+            /** Reason */
+            reason: string;
+            /** Confirm Portal Query Performed */
+            confirm_portal_query_performed: boolean;
+            /** Acknowledge No Result Set Saved */
+            acknowledge_no_result_set_saved: boolean;
+            /** Acknowledge No Applicability Conclusion */
+            acknowledge_no_applicability_conclusion: boolean;
+        };
+        /** NormativeManualQueryReviewReceiptResponse */
+        NormativeManualQueryReviewReceiptResponse: {
+            /** Receipt Id */
+            receipt_id: string;
+            /** Source Id */
+            source_id: string;
+            /** Reviewed On */
+            reviewed_on: string;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "no_relevant_change" | "followup_required" | "access_blocked";
+            /** Review Scope */
+            review_scope: string;
+            /** Finding Summary */
+            finding_summary: string;
+            /** Next Action */
+            next_action: string;
+            /** Reviewer */
+            reviewer: string;
+            /** Reason */
+            reason: string;
+            /** Content Hash */
+            content_hash: string;
+            /** Created At */
+            created_at: string;
+        };
+        /** NormativeMonitoringCatalogReuseBoundaryResponse */
+        NormativeMonitoringCatalogReuseBoundaryResponse: {
+            /**
+             * Source Reference Reusable
+             * @constant
+             */
+            source_reference_reusable: true;
+            /**
+             * Product Applicability Confirmed
+             * @constant
+             */
+            product_applicability_confirmed: false;
+            /**
+             * Automatic Target Creation
+             * @constant
+             */
+            automatic_target_creation: false;
+        };
+        /** NormativeMonitoringCatalogReuseItemResponse */
+        NormativeMonitoringCatalogReuseItemResponse: {
+            /** Source Id */
+            source_id: string;
+            /** Label */
+            label: string;
+            /**
+             * Url
+             * Format: uri
+             */
+            url: string;
+            /**
+             * Capture Mode
+             * @enum {string}
+             */
+            capture_mode: "public_document" | "public_page" | "official_metadata" | "official_api" | "manual_query";
+            /**
+             * Acquisition Mode
+             * @enum {string}
+             */
+            acquisition_mode: "direct" | "official_xml_api" | "official_dynamic_xml_api" | "official_document" | "official_page";
+            /**
+             * Acquisition Url
+             * Format: uri
+             */
+            acquisition_url: string;
+            /**
+             * Frequency
+             * @enum {string}
+             */
+            frequency: "weekly" | "monthly" | "manual";
+            /**
+             * Storage Policy
+             * @enum {string}
+             */
+            storage_policy: "owner_only_snapshot_and_diff" | "owner_only_metadata_and_diff" | "review_receipt_only";
+            /** Rights Boundary */
+            rights_boundary: string;
+            /**
+             * Monitoring Status
+             * @enum {string}
+             */
+            monitoring_status: "active" | "paused" | "not_configured";
+            /** Target Id */
+            target_id?: string | null;
+            /** Target Name */
+            target_name?: string | null;
+            /** Last Fetch At */
+            last_fetch_at?: string | null;
+            /** Last Success At */
+            last_success_at?: string | null;
+            /** Last Fetch Status */
+            last_fetch_status?: ("running" | "success" | "failed") | null;
+            /** Last Error Code */
+            last_error_code?: string | null;
+            /**
+             * Last Good Snapshot Status
+             * @enum {string}
+             */
+            last_good_snapshot_status: "available" | "not_available";
+            /** Available Original Asset Count */
+            available_original_asset_count: number;
+            /** Linked Document Ids */
+            linked_document_ids?: string[];
+            /**
+             * Manual Review Status
+             * @enum {string}
+             */
+            manual_review_status: "not_applicable" | "not_reviewed" | "current" | "due";
+            /** Manual Review Cadence Days */
+            manual_review_cadence_days: number | null;
+            /** Manual Review Receipt Count */
+            manual_review_receipt_count: number;
+            /** Manual Review Next Due On */
+            manual_review_next_due_on: string | null;
+            /** Manual Review Receipts */
+            manual_review_receipts: components["schemas"]["NormativeManualQueryReviewReceiptResponse"][];
+            /** Gap Id */
+            gap_id: string;
+            /** Document Ids */
+            document_ids: string[];
+            /** Document Labels */
+            document_labels: string[];
+            /**
+             * Evidence Scope
+             * @constant
+             */
+            evidence_scope: "verified_catalog_reference";
+            /**
+             * Monitoring Strategy Status
+             * @enum {string}
+             */
+            monitoring_strategy_status: "strategy_ready" | "active" | "paused";
+            /**
+             * Applicability Status
+             * @constant
+             */
+            applicability_status: "unassessed";
+        };
+        /** NormativeMonitoringCatalogReuseResponse */
+        NormativeMonitoringCatalogReuseResponse: {
+            /** Source Count */
+            source_count: number;
+            /** Covered Source Count */
+            covered_source_count: number;
+            /** Uncovered Source Count */
+            uncovered_source_count: number;
+            /** Uncovered Document Count */
+            uncovered_document_count: number;
+            /** Automatic Eligible Source Count */
+            automatic_eligible_source_count: number;
+            /** Automatic Monitoring Source Count */
+            automatic_monitoring_source_count: number;
+            /** Automatic Unconfigured Source Count */
+            automatic_unconfigured_source_count: number;
+            /** Paused Monitoring Source Count */
+            paused_monitoring_source_count: number;
+            /** Last Good Source Count */
+            last_good_source_count: number;
+            /** Available Original Source Count */
+            available_original_source_count: number;
+            /** Fetch Blocked Source Count */
+            fetch_blocked_source_count: number;
+            /** Manual Query Source Count */
+            manual_query_source_count: number;
+            /** Items */
+            items: components["schemas"]["NormativeMonitoringCatalogReuseItemResponse"][];
+            boundary: components["schemas"]["NormativeMonitoringCatalogReuseBoundaryResponse"];
+        };
+        /** NormativeMonitoringCoverageBoundaryResponse */
+        NormativeMonitoringCoverageBoundaryResponse: {
+            /**
+             * Applicability Confirmed
+             * @constant
+             */
+            applicability_confirmed: false;
+            /**
+             * Automatic Target Creation
+             * @constant
+             */
+            automatic_target_creation: false;
+            /**
+             * Upstream Write
+             * @constant
+             */
+            upstream_write: false;
+            /**
+             * External Write
+             * @constant
+             */
+            external_write: false;
+        };
+        /** NormativeMonitoringCoverageResponse */
+        NormativeMonitoringCoverageResponse: {
+            /**
+             * Schema
+             * @constant
+             */
+            schema: "compliance-watch-normative-monitoring-coverage/v1";
+            /** Verified At */
+            verified_at: string;
+            /** Reference Path */
+            reference_path: string;
+            /** Generated At */
+            generated_at: string;
+            summary: components["schemas"]["NormativeMonitoringCoverageSummaryResponse"];
+            /** Items */
+            items: components["schemas"]["NormativeMonitoringPathResponse"][];
+            catalog_reuse: components["schemas"]["NormativeMonitoringCatalogReuseResponse"];
+            boundary: components["schemas"]["NormativeMonitoringCoverageBoundaryResponse"];
+        };
+        /** NormativeMonitoringCoverageSummaryResponse */
+        NormativeMonitoringCoverageSummaryResponse: {
+            /** Path Count */
+            path_count: number;
+            /** Official Source Count */
+            official_source_count: number;
+            /** Strategy Defined Source Count */
+            strategy_defined_source_count: number;
+            /** Automatic Eligible Source Count */
+            automatic_eligible_source_count: number;
+            /** Automatic Monitoring Source Count */
+            automatic_monitoring_source_count: number;
+            /** Automatic Unconfigured Source Count */
+            automatic_unconfigured_source_count: number;
+            /** Paused Monitoring Source Count */
+            paused_monitoring_source_count: number;
+            /** Last Good Source Count */
+            last_good_source_count: number;
+            /** Available Original Source Count */
+            available_original_source_count: number;
+            /** Catalog Linked Path Count */
+            catalog_linked_path_count: number;
+            /** Manual Query Source Count */
+            manual_query_source_count: number;
+            /** Unconfigured Source Count */
+            unconfigured_source_count: number;
+            /** Operational Source Count */
+            operational_source_count: number;
+            /** Operational Automatic Eligible Source Count */
+            operational_automatic_eligible_source_count: number;
+            /** Operational Automatic Monitoring Source Count */
+            operational_automatic_monitoring_source_count: number;
+            /** Operational Automatic Unconfigured Source Count */
+            operational_automatic_unconfigured_source_count: number;
+            /** Operational Paused Monitoring Source Count */
+            operational_paused_monitoring_source_count: number;
+            /** Operational Last Good Source Count */
+            operational_last_good_source_count: number;
+            /** Operational Available Original Source Count */
+            operational_available_original_source_count: number;
+            /** Operational Fetch Blocked Source Count */
+            operational_fetch_blocked_source_count: number;
+            /** Operational Manual Query Source Count */
+            operational_manual_query_source_count: number;
+            /** Operational Manual Review Current Source Count */
+            operational_manual_review_current_source_count: number;
+            /** Operational Manual Review Due Source Count */
+            operational_manual_review_due_source_count: number;
+            /** Operational Manual Review Not Reviewed Source Count */
+            operational_manual_review_not_reviewed_source_count: number;
+        };
+        /** NormativeMonitoringPathResponse */
+        NormativeMonitoringPathResponse: {
+            /** Coverage Id */
+            coverage_id: string;
+            /** Sequence */
+            sequence: number;
+            /** Jurisdiction */
+            jurisdiction: string;
+            /** Name */
+            name: string;
+            /** Nature */
+            nature: string;
+            /** Company Evidence Status */
+            company_evidence_status: string;
+            /** Official Body */
+            official_body: string;
+            /** Next Step */
+            next_step: string;
+            /**
+             * Applicability Status
+             * @constant
+             */
+            applicability_status: "unassessed";
+            /**
+             * Coverage Status
+             * @enum {string}
+             */
+            coverage_status: "active" | "paused" | "catalog_linked" | "strategy_only";
+            /** Sources */
+            sources: components["schemas"]["NormativeMonitoringSourceResponse"][];
+        };
+        /** NormativeMonitoringSourceResponse */
+        NormativeMonitoringSourceResponse: {
+            /** Source Id */
+            source_id: string;
+            /** Label */
+            label: string;
+            /**
+             * Url
+             * Format: uri
+             */
+            url: string;
+            /**
+             * Capture Mode
+             * @enum {string}
+             */
+            capture_mode: "public_document" | "public_page" | "official_metadata" | "official_api" | "manual_query";
+            /**
+             * Acquisition Mode
+             * @enum {string}
+             */
+            acquisition_mode: "direct" | "official_xml_api" | "official_dynamic_xml_api" | "official_document" | "official_page";
+            /**
+             * Acquisition Url
+             * Format: uri
+             */
+            acquisition_url: string;
+            /**
+             * Frequency
+             * @enum {string}
+             */
+            frequency: "weekly" | "monthly" | "manual";
+            /**
+             * Storage Policy
+             * @enum {string}
+             */
+            storage_policy: "owner_only_snapshot_and_diff" | "owner_only_metadata_and_diff" | "review_receipt_only";
+            /** Rights Boundary */
+            rights_boundary: string;
+            /**
+             * Monitoring Status
+             * @enum {string}
+             */
+            monitoring_status: "active" | "paused" | "not_configured";
+            /** Target Id */
+            target_id?: string | null;
+            /** Target Name */
+            target_name?: string | null;
+            /** Last Fetch At */
+            last_fetch_at?: string | null;
+            /** Last Success At */
+            last_success_at?: string | null;
+            /** Last Fetch Status */
+            last_fetch_status?: ("running" | "success" | "failed") | null;
+            /** Last Error Code */
+            last_error_code?: string | null;
+            /**
+             * Last Good Snapshot Status
+             * @enum {string}
+             */
+            last_good_snapshot_status: "available" | "not_available";
+            /** Available Original Asset Count */
+            available_original_asset_count: number;
+            /** Linked Document Ids */
+            linked_document_ids?: string[];
+            /**
+             * Manual Review Status
+             * @enum {string}
+             */
+            manual_review_status: "not_applicable" | "not_reviewed" | "current" | "due";
+            /** Manual Review Cadence Days */
+            manual_review_cadence_days: number | null;
+            /** Manual Review Receipt Count */
+            manual_review_receipt_count: number;
+            /** Manual Review Next Due On */
+            manual_review_next_due_on: string | null;
+            /** Manual Review Receipts */
+            manual_review_receipts: components["schemas"]["NormativeManualQueryReviewReceiptResponse"][];
+        };
+        /** NormativeOriginalAssetResponse */
+        NormativeOriginalAssetResponse: {
+            /** Asset Id */
+            asset_id: string;
+            /** Document Id */
+            document_id: string;
+            /** Version Id */
+            version_id: string;
+            /**
+             * Asset Kind
+             * @enum {string}
+             */
+            asset_kind: "official_public_pdf" | "official_public_page_snapshot" | "official_platform_copy" | "licensed_company_copy";
+            /** Title */
+            title: string;
+            /** Language */
+            language: string;
+            /**
+             * Source Url
+             * Format: uri
+             */
+            source_url: string;
+            /**
+             * Media Type
+             * @enum {string}
+             */
+            media_type: "application/pdf" | "text/plain; charset=utf-8";
+            /**
+             * Availability Status
+             * @enum {string}
+             */
+            availability_status: "not_cached" | "available" | "source_review_required" | "license_required" | "failed";
+            /** Sha256 */
+            sha256: string;
+            /** Byte Size */
+            byte_size: number;
+            /** Rights Note */
+            rights_note: string;
+            /** Failure Reason Code */
+            failure_reason_code: string;
+            /** Retrieved At */
+            retrieved_at?: string | null;
+            /** Verified At */
+            verified_at: string;
+            /** Content Url */
+            content_url?: string | null;
+        };
+        /** NormativeRelatedDocumentResponse */
+        NormativeRelatedDocumentResponse: {
+            /** Relation Id */
+            relation_id: string;
+            /**
+             * Relation Type
+             * @constant
+             */
+            relation_type: "amends_basis_list_of";
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "outgoing" | "incoming";
+            /** Document Id */
+            document_id: string;
+            /** Document Type */
+            document_type: string;
+            /** Identifier */
+            identifier: string;
+            /** Short Title */
+            short_title: string;
+            /** Summary */
+            summary: string;
+            /**
+             * Official Url
+             * Format: uri
+             */
+            official_url: string;
+            /** Evidence Status */
+            evidence_status: string;
+            /**
+             * Source Url
+             * Format: uri
+             */
+            source_url: string;
+            /** Note */
+            note: string;
+        };
         /** NormativeVersionResponse */
         NormativeVersionResponse: {
             /** Version Id */
@@ -7252,6 +8063,16 @@ export interface components {
              * @default 0
              */
             interpretation_count: number;
+            /**
+             * Original Asset Count
+             * @default 0
+             */
+            original_asset_count: number;
+            /**
+             * Available Original Count
+             * @default 0
+             */
+            available_original_count: number;
         };
         /** NotificationDispatchPreflightAction */
         NotificationDispatchPreflightAction: {
@@ -11610,6 +12431,51 @@ export interface operations {
             };
         };
     };
+    target_last_good_content_api_v1_targets__target_id__last_good_content_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                target_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Verified owner-only normalized last-good content */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": unknown;
+                };
+            };
+            /** @description Target or last-good snapshot not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Snapshot integrity check failed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     pause_target_api_v1_targets__target_id__pause_post: {
         parameters: {
             query?: never;
@@ -12104,12 +12970,89 @@ export interface operations {
             };
         };
     };
+    normative_monitoring_coverage_api_v1_normative_monitoring_coverage_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NormativeMonitoringCoverageResponse"];
+                };
+            };
+        };
+    };
+    normative_company_sources_api_v1_normative_company_sources_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NormativeCompanySourceInventoryResponse"];
+                };
+            };
+        };
+    };
+    record_normative_manual_query_review_api_v1_normative_monitoring_coverage_manual_queries__source_id__receipts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NormativeManualQueryReviewAction"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NormativeMonitoringCoverageResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     normative_documents_api_v1_normative_documents_get: {
         parameters: {
             query?: {
                 q?: string | null;
                 document_type?: ("regulation" | "standard" | "guidance") | null;
                 jurisdiction?: string | null;
+                has_upcoming?: boolean | null;
+                as_of?: string | null;
                 limit?: number;
                 offset?: number;
             };
@@ -12143,6 +13086,7 @@ export interface operations {
         parameters: {
             query?: {
                 version_id?: string | null;
+                as_of?: string | null;
             };
             header?: never;
             path: {
@@ -12172,9 +13116,57 @@ export interface operations {
             };
         };
     };
-    normative_clause_detail_api_v1_normative_clauses__clause_id__get: {
+    normative_original_asset_content_api_v1_normative_original_assets__asset_id__content_get: {
         parameters: {
             query?: never;
+            header?: never;
+            path: {
+                asset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Owner-only cached official original */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                    "text/plain": unknown;
+                };
+            };
+            /** @description Asset not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Asset unavailable or integrity check failed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    normative_clause_detail_api_v1_normative_clauses__clause_id__get: {
+        parameters: {
+            query?: {
+                as_of?: string | null;
+            };
             header?: never;
             path: {
                 clause_id: string;

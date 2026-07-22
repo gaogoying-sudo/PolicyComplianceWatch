@@ -2,16 +2,26 @@
 
 本仓库是 EMC、安规及相关认证工作的本地管理入口。目标是把分散在飞书群消息、文档、任务、会议和报告里的信息，整理成可追溯、可交接、可签字的认证交付闭环。
 
-## 开始工作前
+## 当前请求优先与任务模式
 
-依次阅读：
+- 用户最新的显式请求优先于长期目标、heartbeat、automation、执行计划和连续性收据。新请求到来后，先暂停长期目标；除非用户明确要求继续，否则不得自动恢复功能扩展。
+- 只有用户本人提出的自然语言业务请求才算“新的显式请求”。`environment_context`、权限说明、插件清单、`AGENTS.md` 注入、内部 continuation/goal 信封和其他运行元数据只提供约束或恢复上下文，不得覆盖尚未完成的用户目标。
+- 若活动目标、连续性收据或当前计划仍有未完成项，且用户没有提出新的业务请求，直接从下一项未达成验收继续；禁止用“请告诉我这次希望完成什么任务”等话术要求用户重述。只有确有无法从本地事实消除的阻塞问题时才能提问。
+- 在准备以“没有任务”为由结束前，先运行 `task-continuity doctor` 并检查当前线程收据；钩子异常时优先修复或明确报告异常，不得把连续性故障转嫁给用户。
+- 用户提出“体验、打开页面、给我看看、怎么使用、页面呢、展示、预览”时，立即进入体验交付模式，把它视为人工验收门。
+- 体验交付依次执行：检查现有服务；必要时通过固定入口启动；使用 Codex 应用内浏览器真实打开目标页面；输出地址、点击路径、体验 SOP 和已知限制。
+- 页面成功打开前，不扫描 Git 历史，不运行全量测试，不调用子代理；只有页面无法启动时，才检查必要日志、配置和相关代码。
+- 全量回归只用于用户明确要求的发布验收、完整验证或代码变更收口。
 
-1. `README.md`
-2. `docs/project-charter.md`
-3. `docs/current-state.md`
-4. `docs/certification-operating-model.md`
-5. `docs/source-and-evidence-policy.md`
-6. `docs/delivery-roadmap.md`
+## 渐进式读取
+
+按当前任务只读必要资料：
+
+- 体验或打开页面：读取 `README.md` 的体验入口和对应 runbook。
+- 回答当前状态：读取 `docs/current-state.md` 的当前摘要。
+- 法规、证据或技术结论：再读取 `docs/certification-operating-model.md` 与 `docs/source-and-evidence-policy.md`。
+- 架构、大型开发或路线调整：完整读取 `README.md`、`docs/project-charter.md`、`docs/current-state.md`、`docs/certification-operating-model.md`、`docs/source-and-evidence-policy.md`、`docs/delivery-roadmap.md`。
+- 修改代码：另读取直接相关的源码、测试和一份同类实现。
 
 若能力边界、事实状态、路线或架构发生变化，同步更新对应文档；关键且不易逆转的决定写入 `docs/decisions/`。
 
