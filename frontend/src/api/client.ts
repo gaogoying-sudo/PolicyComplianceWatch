@@ -76,6 +76,8 @@ export type NormativeDocumentDetailResponse =
   paths["/api/v1/normative-documents/{document_id}"]["get"]["responses"]["200"]["content"]["application/json"];
 export type NormativeClauseDetailResponse =
   paths["/api/v1/normative-clauses/{clause_id}"]["get"]["responses"]["200"]["content"]["application/json"];
+export type NormativeClauseBilingualResponse =
+  paths["/api/v1/normative-documents/{document_id}/clause-texts"]["get"]["responses"]["200"]["content"]["application/json"];
 export type StructuredSourceListResponse =
   paths["/api/v1/structured-sources"]["get"]["responses"]["200"]["content"]["application/json"];
 export type StructuredSourceDetailResponse =
@@ -628,6 +630,15 @@ export const api = {
     request<NormativeClauseDetailResponse>(
       `/api/v1/normative-clauses/${encodeURIComponent(id)}${asOf ? `?as_of=${encodeURIComponent(asOf)}` : ""}`,
     ),
+  standardClauseTexts: (id: string, versionId = "", asOf = "") => {
+    const params = new URLSearchParams();
+    if (versionId) params.set("version_id", versionId);
+    if (asOf) params.set("as_of", asOf);
+    const search = params.toString();
+    return request<NormativeClauseBilingualResponse>(
+      `/api/v1/normative-documents/${encodeURIComponent(id)}/clause-texts${search ? `?${search}` : ""}`,
+    );
+  },
   structuredSources: (search = "") =>
     request<StructuredSourceListResponse>(`/api/v1/structured-sources${search}`),
   structuredSource: (id: string) =>

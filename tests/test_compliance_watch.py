@@ -57,6 +57,7 @@ from src.compliance_watch.api import (
     ChecklistTemplateListResponse,
     ChecklistTemplateRevisionDraftCreateAction,
     ChecklistTemplateReviewAction,
+    NormativeClauseBilingualResponse,
     NormativeClauseDetailResponse,
     NormativeCompanySourceInventoryResponse,
     NormativeDocumentDetailResponse,
@@ -149,7 +150,7 @@ class ComplianceWatchTests(unittest.TestCase):
     def test_private_database_migrates_owner_only(self) -> None:
         database = Database(self.paths)
         database.initialize()
-        self.assertEqual(database.scalar("SELECT MAX(version) FROM schema_migrations"), 47)
+        self.assertEqual(database.scalar("SELECT MAX(version) FROM schema_migrations"), 48)
         indexes = {
             row["name"] for row in database.query("PRAGMA index_list('fetch_runs')")
         }
@@ -362,12 +363,25 @@ class ComplianceWatchTests(unittest.TestCase):
         }
         self.assertIn("idx_notification_outbox_notification", outbox_indexes)
         self.assertIn("idx_notification_outbox_status", outbox_indexes)
-        self.assertEqual(database.scalar("SELECT COUNT(*) FROM normative_documents"), 8)
-        self.assertEqual(database.scalar("SELECT COUNT(*) FROM normative_document_versions"), 14)
-        self.assertEqual(database.scalar("SELECT COUNT(*) FROM normative_clauses"), 5)
+        self.assertEqual(database.scalar("SELECT COUNT(*) FROM normative_documents"), 9)
+        self.assertEqual(database.scalar("SELECT COUNT(*) FROM normative_document_versions"), 15)
+        self.assertEqual(database.scalar("SELECT COUNT(*) FROM normative_clauses"), 9)
         self.assertEqual(database.scalar("SELECT COUNT(*) FROM clause_interpretations"), 5)
-        self.assertEqual(database.scalar("SELECT COUNT(*) FROM normative_evidence_refs"), 15)
-        self.assertEqual(database.scalar("SELECT COUNT(*) FROM normative_document_aliases"), 55)
+        self.assertEqual(database.scalar("SELECT COUNT(*) FROM normative_evidence_refs"), 16)
+        self.assertEqual(database.scalar("SELECT COUNT(*) FROM normative_document_aliases"), 60)
+        self.assertEqual(
+            database.scalar("SELECT COUNT(*) FROM normative_clause_texts"), 9
+        )
+        self.assertEqual(
+            database.scalar(
+                """
+                SELECT COUNT(*)
+                FROM normative_clause_texts
+                WHERE translation_status='machine_reference'
+                """
+            ),
+            9,
+        )
         self.assertEqual(
             database.scalar(
                 """
@@ -377,7 +391,7 @@ class ComplianceWatchTests(unittest.TestCase):
                   ON version.version_id = document.current_version_id
                 """
             ),
-            8,
+            9,
         )
         self.assertEqual(
             database.scalar(
@@ -4100,8 +4114,8 @@ class ComplianceWatchTests(unittest.TestCase):
         self.assertEqual(coverage["summary"]["manual_query_source_count"], 2)
         self.assertEqual(coverage["summary"]["automatic_monitoring_source_count"], 0)
         self.assertEqual(coverage["summary"]["automatic_unconfigured_source_count"], 66)
-        self.assertEqual(coverage["catalog_reuse"]["source_count"], 16)
-        self.assertEqual(coverage["catalog_reuse"]["covered_source_count"], 8)
+        self.assertEqual(coverage["catalog_reuse"]["source_count"], 17)
+        self.assertEqual(coverage["catalog_reuse"]["covered_source_count"], 9)
         self.assertEqual(coverage["catalog_reuse"]["uncovered_source_count"], 8)
         self.assertEqual(coverage["catalog_reuse"]["uncovered_document_count"], 5)
         gap_urls = {item["url"] for item in coverage["catalog_reuse"]["items"]}
@@ -4945,7 +4959,7 @@ class ComplianceWatchTests(unittest.TestCase):
             self.assertGreaterEqual(len(result["items"][0]["matched_aliases"]), 2)
             NormativeDocumentListResponse.model_validate(result)
         eu_results = service.list_normative_documents(query="欧盟")
-        self.assertEqual(eu_results["total"], 2)
+        self.assertEqual(eu_results["total"], 3)
         self.assertTrue(
             all(item["matched_aliases"] == ["欧盟"] for item in eu_results["items"])
         )
@@ -4961,10 +4975,10 @@ class ComplianceWatchTests(unittest.TestCase):
             4,
         )
         catalog = service.list_normative_documents(as_of_date=date(2026, 7, 17))
-        self.assertEqual(catalog["catalog_summary"]["document_count"], 8)
-        self.assertEqual(catalog["catalog_summary"]["version_count"], 14)
-        self.assertEqual(catalog["catalog_summary"]["clause_count"], 5)
-        self.assertEqual(catalog["catalog_summary"]["evidence_count"], 15)
+        self.assertEqual(catalog["catalog_summary"]["document_count"], 9)
+        self.assertEqual(catalog["catalog_summary"]["version_count"], 15)
+        self.assertEqual(catalog["catalog_summary"]["clause_count"], 9)
+        self.assertEqual(catalog["catalog_summary"]["evidence_count"], 16)
         self.assertEqual(catalog["resolved_as_of_date"], "2026-07-17")
         upcoming_only = service.list_normative_documents(
             has_upcoming=True, as_of_date=date(2026, 7, 17)
@@ -5720,6 +5734,188 @@ class ComplianceWatchTests(unittest.TestCase):
         with self.assertRaisesRegex(KeyError, "normative_document_not_found"):
             service.normative_document_detail("cwstd_pending_version")
 
+    def test_normative_clause_bilingual_texts_expose_labeled_translations(self) -> None:
+        service = ComplianceWatchService(self.paths)
+        listing = service.list_normative_documents(query="RoHS")
+        self.assertEqual(listing["total"], 1)
+        document = listing["items"][0]
+        self.assertEqual(document["identifier"], "2011/65/EU")
+        self.assertEqual(document["bilingual_clause_count"], 4)
+        NormativeDocumentListResponse.model_validate(listing)
+
+        compare = service.normative_clause_bilingual_texts(document["document_id"])
+        NormativeClauseBilingualResponse.model_validate(compare)
+        self.assertEqual(compare["clause_count"], 4)
+        self.assertEqual(compare["bilingual_clause_count"], 4)
+        self.assertEqual(compare["display_mode"], "bilingual")
+        self.assertEqual(
+            [item["clause_ref"] for item in compare["items"]],
+            ["Article 1", "Article 2(1)", "Article 4(1)", "Annex II"],
+        )
+        self.assertEqual(
+            compare["translation_status_counts"],
+            {
+                "official_chinese": 0,
+                "human_verified": 0,
+                "machine_reference": 4,
+            },
+        )
+        restriction = compare["items"][2]
+        self.assertEqual(restriction["translation_status"], "machine_reference")
+        self.assertIn("Annex II", restriction["original_text"])
+        self.assertIn("附件二", restriction["chinese_text"])
+        self.assertIn("待人工核对", restriction["provenance_note"])
+        self.assertTrue(compare["boundary"]["machine_reference_is_unconfirmed"])
+        self.assertFalse(compare["boundary"]["applicability_confirmed"])
+
+        lvd = service.normative_clause_bilingual_texts("cwstd_eu_lvd_2014_35")
+        self.assertEqual(lvd["clause_count"], 5)
+        self.assertEqual(lvd["bilingual_clause_count"], 5)
+        self.assertEqual(lvd["selected_version"]["version_id"], "cwstdv_eu_lvd_2026_05_30")
+
+        emc = service.normative_clause_bilingual_texts("cwstd_eu_emc_2014_30")
+        self.assertEqual(emc["bilingual_clause_count"], 0)
+        self.assertEqual(emc["items"], [])
+        emc_listing = service.list_normative_documents(query="EMC")
+        self.assertEqual(emc_listing["items"][0]["bilingual_clause_count"], 0)
+
+        with self.assertRaises(KeyError):
+            service.normative_clause_bilingual_texts("cwstd_does_not_exist")
+
+    def test_record_normative_clause_text_upserts_and_guards_official_chinese(self) -> None:
+        service = ComplianceWatchService(self.paths)
+        with self.assertRaises(KeyError):
+            service.record_normative_clause_text(
+                "cwclause_missing",
+                original_language="en",
+                original_text="text",
+                chinese_text="文本",
+                translation_status="machine_reference",
+                source_url="https://eur-lex.europa.eu/eli/dir/2011/65/oj/eng",
+                actor="tester",
+                reason="导入条款对照文本",
+            )
+        with self.assertRaisesRegex(ValueError, "译文状态"):
+            service.record_normative_clause_text(
+                "cwclause_rohs_article_1",
+                original_language="en",
+                original_text="text",
+                chinese_text="文本",
+                translation_status="unlabeled",
+                source_url="https://eur-lex.europa.eu/eli/dir/2011/65/oj/eng",
+                actor="tester",
+                reason="导入条款对照文本",
+            )
+        with self.assertRaisesRegex(ValueError, "官方中文"):
+            service.record_normative_clause_text(
+                "cwclause_rohs_article_1",
+                original_language="en",
+                original_text="English original",
+                chinese_text="中文文本",
+                translation_status="official_chinese",
+                source_url="https://eur-lex.europa.eu/eli/dir/2011/65/oj/eng",
+                actor="tester",
+                reason="导入条款对照文本",
+            )
+
+        existing = service.database.one(
+            "SELECT * FROM normative_clause_texts WHERE clause_id=?",
+            ("cwclause_rohs_article_1",),
+        )
+        confirmed = service.record_normative_clause_text(
+            "cwclause_rohs_article_1",
+            original_language="en",
+            original_text=existing["original_text"],
+            chinese_text=existing["chinese_text"],
+            translation_status="human_verified",
+            source_url=existing["source_url"],
+            provenance_note="责任人已对照 EUR-Lex 原文逐字核对。",
+            actor="tester",
+            reason="人工确认参考译文",
+        )
+        self.assertEqual(confirmed["status"], "updated")
+        self.assertEqual(confirmed["text_id"], existing["text_id"])
+        repeated = service.record_normative_clause_text(
+            "cwclause_rohs_article_1",
+            original_language="en",
+            original_text=existing["original_text"],
+            chinese_text=existing["chinese_text"],
+            translation_status="human_verified",
+            source_url=existing["source_url"],
+            provenance_note="责任人已对照 EUR-Lex 原文逐字核对。",
+            actor="tester",
+            reason="人工确认参考译文",
+        )
+        self.assertEqual(repeated["status"], "unchanged")
+        compare = service.normative_clause_bilingual_texts("cwstd_eu_rohs_2011_65")
+        self.assertEqual(
+            compare["translation_status_counts"]["human_verified"], 1
+        )
+
+        with service.database.transaction() as connection:
+            connection.execute(
+                """
+                INSERT INTO normative_clauses(
+                    clause_id,version_id,parent_clause_id,clause_ref,title,
+                    source_summary,clause_type,evidence_status,
+                    interpretation_status,sort_order,source_url,created_at
+                ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)
+                """,
+                (
+                    "cwclause_cnca_fixture",
+                    "cwstdv_cnca_c07_2024_rule",
+                    None,
+                    "FIXTURE-1",
+                    "官方中文条款测试夹具",
+                    "测试夹具：官方原文即中文时的单栏展示。",
+                    "other",
+                    "corroborated",
+                    "not_started",
+                    10,
+                    "https://www.cnca.gov.cn/zwxx/gg/2024/",
+                    "2026-07-22T00:00:00+08:00",
+                ),
+            )
+        chinese_original = service.record_normative_clause_text(
+            "cwclause_cnca_fixture",
+            original_language="zh-CN",
+            original_text="官方中文条款正文。",
+            chinese_text="官方中文条款正文。",
+            translation_status="official_chinese",
+            source_url="https://www.cnca.gov.cn/zwxx/gg/2024/",
+            provenance_note="官方原文即中文，无需译文。",
+            actor="tester",
+            reason="登记官方中文原文",
+        )
+        self.assertEqual(chinese_original["status"], "created")
+        cnca_compare = service.normative_clause_bilingual_texts(
+            "cwstd_cn_cnca_c07_01_2024"
+        )
+        NormativeClauseBilingualResponse.model_validate(cnca_compare)
+        self.assertEqual(cnca_compare["display_mode"], "chinese_only")
+        self.assertEqual(
+            cnca_compare["translation_status_counts"]["official_chinese"], 1
+        )
+
+        with self.assertRaisesRegex(sqlite3.IntegrityError, "official_chinese"):
+            with service.database.transaction() as connection:
+                connection.execute(
+                    """
+                    UPDATE normative_clause_texts
+                    SET chinese_text='被篡改的译文'
+                    WHERE clause_id='cwclause_cnca_fixture'
+                    """
+                )
+        with self.assertRaisesRegex(sqlite3.IntegrityError, "immutable"):
+            with service.database.transaction() as connection:
+                connection.execute(
+                    """
+                    UPDATE normative_clause_texts
+                    SET clause_id='cwclause_rohs_article_2_1'
+                    WHERE clause_id='cwclause_cnca_fixture'
+                    """
+                )
+
     def test_normative_original_assets_are_private_version_bound_and_readable(self) -> None:
         service = ComplianceWatchService(self.paths)
         detail = service.normative_document_detail(
@@ -6134,7 +6330,7 @@ class ComplianceWatchTests(unittest.TestCase):
             "normative_company_asset_file_invalid",
         )
 
-    def test_normative_existing_v41_database_upgrades_through_v47(self) -> None:
+    def test_normative_existing_v41_database_upgrades_through_v48(self) -> None:
         database = self._initialize_database_through(41)
         self.assertEqual(
             database.scalar("SELECT MAX(version) FROM schema_migrations"),
@@ -6161,7 +6357,7 @@ class ComplianceWatchTests(unittest.TestCase):
             [row["version"] for row in database.query(
                 "SELECT version FROM schema_migrations ORDER BY version"
             )],
-            list(range(1, 48)),
+            list(range(1, 49)),
         )
         self.assertEqual(
             {
@@ -6320,7 +6516,7 @@ class ComplianceWatchTests(unittest.TestCase):
 
         self.assertEqual(
             database.scalar("SELECT MAX(version) FROM schema_migrations"),
-            47,
+            48,
         )
         self.assertEqual(
             database.scalar(
@@ -6351,7 +6547,7 @@ class ComplianceWatchTests(unittest.TestCase):
         )
         self.assertEqual(database.query("PRAGMA foreign_key_check"), [])
 
-    def test_normative_v47_initialize_is_idempotent(self) -> None:
+    def test_normative_v48_initialize_is_idempotent(self) -> None:
         database = Database(self.paths)
         database.initialize()
         normative_tables = (
@@ -6359,6 +6555,7 @@ class ComplianceWatchTests(unittest.TestCase):
             "normative_document_versions",
             "normative_document_aliases",
             "normative_clauses",
+            "normative_clause_texts",
             "normative_evidence_refs",
             "normative_document_relations",
             "normative_original_assets",
@@ -6392,7 +6589,7 @@ class ComplianceWatchTests(unittest.TestCase):
         self.assertEqual(after, before)
         self.assertEqual(
             database.scalar("SELECT MAX(version) FROM schema_migrations"),
-            47,
+            48,
         )
         self.assertEqual(database.query("PRAGMA foreign_key_check"), [])
 
@@ -6401,10 +6598,11 @@ class ComplianceWatchTests(unittest.TestCase):
         database.initialize()
         with database.transaction() as connection:
             connection.execute(
-                "DELETE FROM schema_migrations WHERE version IN (43,44,45,46,47)"
+                "DELETE FROM schema_migrations WHERE version IN (43,44,45,46,47,48)"
             )
             connection.execute("DROP TABLE normative_original_assets")
             connection.execute("DROP TABLE normative_manual_query_review_receipts")
+            connection.execute("DROP TABLE normative_clause_texts")
             for trigger in (
                 "normative_versions_current_state_guard_update",
                 "normative_versions_id_no_update",

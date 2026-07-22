@@ -9,6 +9,7 @@ import {
   FileText,
   Gavel,
   History,
+  Languages,
   Link2,
   ListChecks,
   ShieldAlert,
@@ -852,6 +853,125 @@ export function ClauseDetailPage() {
           <div className="normative-readonly-receipt"><CalendarDays size={17} /><span><strong>检查时点：{resolvedAsOf}</strong>{resource.data.as_of_is_future ? "按当前已知资料推演；未来仍需重新核验。" : `法规对象最近核对：${dateOnly(document.verified_at)}。`} 当前页面仅供查阅。</span></div>
         </aside>
       </div>
+    </Page>
+  );
+}
+
+const translationStatusLabels: Record<string, string> = {
+  official_chinese: "官方中文",
+  human_verified: "人工确认译文",
+  machine_reference: "机器参考译文 · 未经确认",
+};
+
+const translationStatusTone: Record<string, string> = {
+  official_chinese: "badge--success",
+  human_verified: "badge--neutral",
+  machine_reference: "badge--warning",
+};
+
+function originalLanguageLabel(code: string) {
+  const labels: Record<string, string> = {
+    en: "英文原文",
+    de: "德文原文",
+    fr: "法文原文",
+    ja: "日文原文",
+    ko: "韩文原文",
+  };
+  if (code.startsWith("zh")) return "官方中文原文";
+  return labels[code] ?? `原文（${code}）`;
+}
+
+export function StandardClauseTextsPage() {
+  const { documentId = "" } = useParams();
+  const [params] = useSearchParams();
+  const versionId = params.get("version") ?? "";
+  const asOf = params.get("as_of") ?? "";
+  const resource = useResource(
+    () => api.standardClauseTexts(documentId, versionId, asOf),
+    [asOf, documentId, versionId],
+  );
+
+  if (resource.loading) return <Page><LoadingState label="正在读取条款级原文与中文对照…" /></Page>;
+  if (resource.error || !resource.data) return <Page><ErrorState error={friendlyStandardsError()} onRetry={resource.refresh} /></Page>;
+
+  const data = resource.data;
+  const { document, selected_version: selectedVersion, items } = data;
+  const chineseOnly = data.display_mode === "chinese_only";
+  const machineCount = data.translation_status_counts.machine_reference;
+  return (
+    <Page className="page--wide clause-texts-page">
+      <Link className="back-link" to={appendAsOf(`/compliance-watch/standards/${encodeURIComponent(documentId)}`, asOf)}>
+        <ArrowLeft size={15} />返回 {document.identifier} 详情
+      </Link>
+      <PageHeader
+        eyebrow={`${document.jurisdiction} · ${label(document.document_type)} · ${document.identifier}`}
+        title="原文与中文逐条对照"
+        description={`${document.short_title || document.title} · ${selectedVersion.version_label}。逐条对照仅供阅读理解；正式引用以官方来源文本为准。`}
+        action={
+          <a className="button button--secondary" href={selectedVersion.source_url} target="_blank" rel="noreferrer">
+            打开本版本官方来源 <ArrowUpRight size={15} />
+          </a>
+        }
+      />
+      <BoundaryNotice compact />
+      <div className="clause-texts-summary" aria-label="对照文本摘要">
+        <span><Languages size={16} />已登记对照条款<strong>{data.bilingual_clause_count}</strong>/{data.clause_count}</span>
+        <span>官方中文<strong>{data.translation_status_counts.official_chinese}</strong></span>
+        <span>人工确认译文<strong>{data.translation_status_counts.human_verified}</strong></span>
+        <span className={machineCount ? "is-warning" : ""}>机器参考译文<strong>{machineCount}</strong></span>
+        <span>检查时点<strong>{data.resolved_as_of_date}</strong></span>
+      </div>
+      {machineCount ? (
+        <div className="clause-texts-caution">
+          <CircleAlert size={16} />
+          <span>标注“机器参考译文”的中文仅为阅读参考，未经人工确认，不得作为官方中文版本或正式认证依据；请以官方来源原文为准。</span>
+        </div>
+      ) : null}
+      {chineseOnly ? (
+        <div className="clause-texts-caution clause-texts-caution--info">
+          <Languages size={16} />
+          <span>该法规的官方原文即中文，以下按单栏展示官方中文条款，无需译文。</span>
+        </div>
+      ) : null}
+      {items.length ? (
+        <section className="clause-texts-list" aria-label="条款级原文与中文对照">
+          {items.map((item) => (
+            <article className="clause-texts-item" key={item.clause_id}>
+              <header>
+                <div>
+                  <span className="clause-texts-item__ref">{item.clause_ref}</span>
+                  <strong>{item.title}</strong>
+                </div>
+                <div>
+                  <span className={`badge ${translationStatusTone[item.translation_status] ?? "badge--neutral"}`}>
+                    {translationStatusLabels[item.translation_status] ?? item.translation_status}
+                  </span>
+                  <a href={item.source_url} target="_blank" rel="noreferrer">来源 <ArrowUpRight size={13} /></a>
+                </div>
+              </header>
+              <div className={`clause-texts-item__columns ${chineseOnly ? "clause-texts-item__columns--single" : ""}`}>
+                {chineseOnly ? null : (
+                  <div className="clause-texts-item__column">
+                    <span>{originalLanguageLabel(item.original_language)}</span>
+                    <p lang={item.original_language}>{item.original_text}</p>
+                  </div>
+                )}
+                <div className="clause-texts-item__column">
+                  <span>{chineseOnly ? "官方中文" : "中文对照"}</span>
+                  <p lang="zh-CN">{item.chinese_text}</p>
+                </div>
+              </div>
+              {item.provenance_note ? <footer><CircleAlert size={13} />{item.provenance_note}</footer> : null}
+            </article>
+          ))}
+        </section>
+      ) : (
+        <EmptyState
+          title="此法规尚未登记条款级对照文本"
+          body="条款索引与官方来源仍然可用；对照文本需经导入通道逐条登记，不会用生成内容补齐。"
+          action={<a className="button button--secondary" href={selectedVersion.source_url} target="_blank" rel="noreferrer">查看官方来源</a>}
+        />
+      )}
     </Page>
   );
 }

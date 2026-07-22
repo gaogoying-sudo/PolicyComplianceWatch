@@ -591,6 +591,7 @@ def decode_normative_document(
         "clause_count",
         "interpretation_count",
         "evidence_count",
+        "bilingual_clause_count",
     ):
         result[field] = int(result.get(field) or 0)
     return result
@@ -15651,6 +15652,12 @@ class ComplianceWatchService:
                       AND clauses.evidence_status IN ('corroborated','confirmed')
                       AND interpretations.review_status IN ('draft','reviewed'))
                        AS interpretation_count,
+                   (SELECT COUNT(*) FROM normative_clause_texts texts
+                    JOIN normative_clauses text_clauses
+                      ON text_clauses.clause_id=texts.clause_id
+                    WHERE text_clauses.version_id=v.version_id
+                      AND text_clauses.evidence_status IN ('corroborated','confirmed'))
+                       AS bilingual_clause_count,
                    (SELECT COUNT(*) FROM normative_evidence_refs evidence
                     WHERE evidence.document_id=d.document_id
                       AND evidence.evidence_status IN ('corroborated','confirmed'))
@@ -16225,6 +16232,243 @@ class ComplianceWatchService:
             "gap_codes": gap_codes,
             "resolved_as_of_date": detail["resolved_as_of_date"],
             "as_of_is_future": detail["as_of_is_future"],
+        }
+
+    def normative_clause_bilingual_texts(
+        self,
+        document_id: str,
+        *,
+        version_id: Optional[str] = None,
+        as_of_date: Optional[date] = None,
+    ) -> dict[str, Any]:
+        """Return the clause-aligned original/Chinese comparison for one document."""
+
+        detail = self.normative_document_detail(
+            document_id,
+            version_id=version_id,
+            as_of_date=as_of_date,
+        )
+        clauses = detail["clauses"]
+        texts_by_clause: dict[str, dict[str, Any]] = {}
+        if clauses:
+            placeholders = ",".join("?" for _ in clauses)
+            rows = self.database.query(
+                f"""
+                SELECT * FROM normative_clause_texts
+                WHERE clause_id IN ({placeholders})
+                """,
+                tuple(clause["clause_id"] for clause in clauses),
+            )
+            texts_by_clause = {row["clause_id"]: row for row in rows}
+        items: list[dict[str, Any]] = []
+        status_counts = {
+            "official_chinese": 0,
+            "human_verified": 0,
+            "machine_reference": 0,
+        }
+        for clause in clauses:
+            text = texts_by_clause.get(clause["clause_id"])
+            if not text:
+                continue
+            status_counts[text["translation_status"]] += 1
+            items.append(
+                {
+                    "clause_id": clause["clause_id"],
+                    "clause_ref": clause["clause_ref"],
+                    "title": clause["title"],
+                    "clause_type": clause["clause_type"],
+                    "sort_order": int(clause["sort_order"]),
+                    "original_language": text["original_language"],
+                    "original_text": text["original_text"],
+                    "chinese_text": text["chinese_text"],
+                    "translation_status": text["translation_status"],
+                    "source_url": text["source_url"],
+                    "provenance_note": text["provenance_note"],
+                    "updated_at": text["updated_at"],
+                }
+            )
+        display_mode = (
+            "chinese_only"
+            if items
+            and all(
+                item["translation_status"] == "official_chinese" for item in items
+            )
+            else "bilingual"
+        )
+        return {
+            "document": detail["document"],
+            "selected_version": detail["selected_version"],
+            "items": items,
+            "clause_count": len(clauses),
+            "bilingual_clause_count": len(items),
+            "translation_status_counts": status_counts,
+            "display_mode": display_mode,
+            "resolved_as_of_date": detail["resolved_as_of_date"],
+            "as_of_is_future": detail["as_of_is_future"],
+            "boundary": {
+                "machine_reference_is_unconfirmed": True,
+                "official_source_remains_authoritative": True,
+                "applicability_confirmed": False,
+                "upstream_write": False,
+            },
+        }
+
+    def record_normative_clause_text(
+        self,
+        clause_id: str,
+        *,
+        original_language: str,
+        original_text: str,
+        chinese_text: str,
+        translation_status: str,
+        source_url: str,
+        provenance_note: str = "",
+        actor: str,
+        reason: str,
+    ) -> dict[str, Any]:
+        """Insert or update one clause-level bilingual text with full audit."""
+
+        actor, reason = clean_control_actor(actor, reason)
+        clause = self.database.one(
+            """
+            SELECT clauses.clause_id,clauses.clause_ref,clauses.version_id
+            FROM normative_clauses clauses
+            JOIN normative_document_versions versions
+              ON versions.version_id=clauses.version_id
+            JOIN normative_documents documents
+              ON documents.document_id=versions.document_id
+            WHERE clauses.clause_id=?
+              AND clauses.evidence_status IN ('corroborated','confirmed')
+              AND versions.evidence_status IN ('corroborated','confirmed')
+              AND documents.evidence_status IN ('corroborated','confirmed')
+            """,
+            (clause_id,),
+        )
+        if not clause:
+            raise KeyError("normative_clause_not_found")
+        if translation_status not in {
+            "official_chinese",
+            "human_verified",
+            "machine_reference",
+        }:
+            raise ValueError("译文状态必须是官方中文、人工确认或机器参考之一")
+        language = str(original_language or "").strip()
+        if not 2 <= len(language) <= 20:
+            raise ValueError("原文语言标识长度必须在 2-20 字符之间")
+        original = str(original_text or "").strip()
+        chinese = str(chinese_text or "").strip()
+        if not original or len(original) > 20000:
+            raise ValueError("原文文本必须为 1-20000 字符")
+        if not chinese or len(chinese) > 20000:
+            raise ValueError("中文文本必须为 1-20000 字符")
+        if translation_status == "official_chinese" and (
+            not language.startswith("zh") or chinese != original
+        ):
+            raise ValueError(
+                "官方中文状态要求原文语言为中文且中文列与原文完全一致"
+            )
+        canonical_url = canonical_https_url(source_url)
+        note = safe_excerpt(provenance_note, 2000)
+        text_id = stable_id("cwclausetext", clause_id)
+        timestamp = now_iso()
+        payload = {
+            "original_language": language,
+            "original_text": original,
+            "chinese_text": chinese,
+            "translation_status": translation_status,
+            "source_url": canonical_url,
+            "provenance_note": note,
+        }
+        with self.database.transaction() as connection:
+            existing = connection.execute(
+                "SELECT * FROM normative_clause_texts WHERE clause_id=?",
+                (clause_id,),
+            ).fetchone()
+            if existing:
+                before = {
+                    field: existing[field] for field in payload
+                }
+                if before == payload:
+                    return {
+                        "text_id": existing["text_id"],
+                        "clause_id": clause_id,
+                        "status": "unchanged",
+                        **payload,
+                    }
+                connection.execute(
+                    """
+                    UPDATE normative_clause_texts
+                    SET original_language=?,original_text=?,chinese_text=?,
+                        translation_status=?,source_url=?,provenance_note=?,
+                        updated_at=?
+                    WHERE clause_id=?
+                    """,
+                    (
+                        language,
+                        original,
+                        chinese,
+                        translation_status,
+                        canonical_url,
+                        note,
+                        timestamp,
+                        clause_id,
+                    ),
+                )
+                result_status = "updated"
+                result_text_id = existing["text_id"]
+                audit_before = {
+                    "translation_status": before["translation_status"],
+                    "content_hash": hashlib.sha256(
+                        json_dump(before).encode("utf-8")
+                    ).hexdigest(),
+                }
+            else:
+                connection.execute(
+                    """
+                    INSERT INTO normative_clause_texts(
+                        text_id,clause_id,original_language,original_text,
+                        chinese_text,translation_status,source_url,
+                        provenance_note,created_at,updated_at
+                    ) VALUES(?,?,?,?,?,?,?,?,?,?)
+                    """,
+                    (
+                        text_id,
+                        clause_id,
+                        language,
+                        original,
+                        chinese,
+                        translation_status,
+                        canonical_url,
+                        note,
+                        timestamp,
+                        timestamp,
+                    ),
+                )
+                result_status = "created"
+                result_text_id = text_id
+                audit_before = {}
+            self.database.audit(
+                stable_id("cwaudit", "normative_clause_text", clause_id, timestamp),
+                "normative_clause_text_recorded",
+                actor,
+                "normative_clause",
+                clause_id,
+                audit_before,
+                {
+                    "text_id": result_text_id,
+                    "translation_status": translation_status,
+                    "content_hash": hashlib.sha256(
+                        json_dump(payload).encode("utf-8")
+                    ).hexdigest(),
+                },
+                {"reason": reason},
+                connection=connection,
+            )
+        return {
+            "text_id": result_text_id,
+            "clause_id": clause_id,
+            "status": result_status,
+            **payload,
         }
 
     def test_fetch(self, target_id: str, run_id: str) -> dict[str, Any]:

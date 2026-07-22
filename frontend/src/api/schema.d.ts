@@ -1523,6 +1523,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/normative-documents/{document_id}/clause-texts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Normative Clause Bilingual Texts */
+        get: operations["normative_clause_bilingual_texts_api_v1_normative_documents__document_id__clause_texts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/normative-original-assets/{asset_id}/content": {
         parameters: {
             query?: never;
@@ -7146,6 +7163,93 @@ export interface components {
             document_types: string[];
             company_sources: components["schemas"]["NormativeCompanySourceSummaryResponse"];
         };
+        /** NormativeClauseBilingualBoundaryResponse */
+        NormativeClauseBilingualBoundaryResponse: {
+            /**
+             * Machine Reference Is Unconfirmed
+             * @constant
+             */
+            machine_reference_is_unconfirmed: true;
+            /**
+             * Official Source Remains Authoritative
+             * @constant
+             */
+            official_source_remains_authoritative: true;
+            /**
+             * Applicability Confirmed
+             * @constant
+             */
+            applicability_confirmed: false;
+            /**
+             * Upstream Write
+             * @constant
+             */
+            upstream_write: false;
+        };
+        /** NormativeClauseBilingualItemResponse */
+        NormativeClauseBilingualItemResponse: {
+            /** Clause Id */
+            clause_id: string;
+            /** Clause Ref */
+            clause_ref: string;
+            /** Title */
+            title: string;
+            /** Clause Type */
+            clause_type: string;
+            /** Sort Order */
+            sort_order: number;
+            /** Original Language */
+            original_language: string;
+            /** Original Text */
+            original_text: string;
+            /** Chinese Text */
+            chinese_text: string;
+            /**
+             * Translation Status
+             * @enum {string}
+             */
+            translation_status: "official_chinese" | "human_verified" | "machine_reference";
+            /**
+             * Source Url
+             * Format: uri
+             */
+            source_url: string;
+            /** Provenance Note */
+            provenance_note: string;
+            /** Updated At */
+            updated_at: string;
+        };
+        /** NormativeClauseBilingualResponse */
+        NormativeClauseBilingualResponse: {
+            document: components["schemas"]["NormativeDocumentResponse"];
+            selected_version: components["schemas"]["NormativeVersionResponse"];
+            /** Items */
+            items: components["schemas"]["NormativeClauseBilingualItemResponse"][];
+            /** Clause Count */
+            clause_count: number;
+            /** Bilingual Clause Count */
+            bilingual_clause_count: number;
+            translation_status_counts: components["schemas"]["NormativeClauseBilingualStatusCountsResponse"];
+            /**
+             * Display Mode
+             * @enum {string}
+             */
+            display_mode: "bilingual" | "chinese_only";
+            /** Resolved As Of Date */
+            resolved_as_of_date: string;
+            /** As Of Is Future */
+            as_of_is_future: boolean;
+            boundary: components["schemas"]["NormativeClauseBilingualBoundaryResponse"];
+        };
+        /** NormativeClauseBilingualStatusCountsResponse */
+        NormativeClauseBilingualStatusCountsResponse: {
+            /** Official Chinese */
+            official_chinese: number;
+            /** Human Verified */
+            human_verified: number;
+            /** Machine Reference */
+            machine_reference: number;
+        };
         /** NormativeClauseDetailResponse */
         NormativeClauseDetailResponse: {
             document: components["schemas"]["NormativeDocumentResponse"];
@@ -7460,6 +7564,11 @@ export interface components {
              * @default 0
              */
             evidence_count: number;
+            /**
+             * Bilingual Clause Count
+             * @default 0
+             */
+            bilingual_clause_count: number;
             /** Aliases */
             aliases?: string[];
             /** Matched Aliases */
@@ -13103,6 +13212,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NormativeDocumentDetailResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    normative_clause_bilingual_texts_api_v1_normative_documents__document_id__clause_texts_get: {
+        parameters: {
+            query?: {
+                version_id?: string | null;
+                as_of?: string | null;
+            };
+            header?: never;
+            path: {
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NormativeClauseBilingualResponse"];
                 };
             };
             /** @description Validation Error */

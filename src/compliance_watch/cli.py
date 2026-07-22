@@ -64,6 +64,23 @@ def parser() -> argparse.ArgumentParser:
         "normative-monitoring-coverage",
         help="只读列出已核验法规路径、官方入口 ID、策略和当前监控状态",
     )
+    import_clause_texts = commands.add_parser(
+        "import-normative-clause-texts",
+        help="按固定 JSON 文件导入条款级原文/中文对照文本，逐条写审计",
+    )
+    import_clause_texts.add_argument(
+        "--file",
+        required=True,
+        type=Path,
+        help="JSON 文件，内容为 {items:[{clause_id,original_language,...}]}",
+    )
+    import_clause_texts.add_argument("--actor", required=True)
+    import_clause_texts.add_argument("--reason", required=True)
+    import_clause_texts.add_argument(
+        "--confirm-reference-translation-labeling",
+        action="store_true",
+        help="确认机器参考译文已如实标注，不会冒充官方中文版本",
+    )
     enable_normative = commands.add_parser(
         "enable-normative-monitor",
         help="按已核验目录一次启用一个官方入口；启用后需另行测试抓取",
@@ -182,6 +199,52 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         return 0 if result["status"] in {"success", "partial"} else 1
     if args.command == "normative-monitoring-coverage":
         _print(orchestrator.service.normative_monitoring_coverage())
+        return 0
+    if args.command == "import-normative-clause-texts":
+        if not args.confirm_reference_translation_labeling:
+            _print(
+                {
+                    "status": "blocked",
+                    "reason": "missing_reference_translation_labeling_confirmation",
+                }
+            )
+            return 1
+        source = args.file.expanduser().resolve()
+        if paths.root.resolve() not in source.parents:
+            raise ValueError("条款文本文件只能位于项目目录内")
+        payload = json.loads(source.read_text(encoding="utf-8"))
+        items = payload["items"] if isinstance(payload, dict) else payload
+        results = []
+        for item in items:
+            results.append(
+                orchestrator.service.record_normative_clause_text(
+                    item["clause_id"],
+                    original_language=item["original_language"],
+                    original_text=item["original_text"],
+                    chinese_text=item["chinese_text"],
+                    translation_status=item["translation_status"],
+                    source_url=item["source_url"],
+                    provenance_note=item.get("provenance_note", ""),
+                    actor=args.actor,
+                    reason=args.reason,
+                )
+            )
+        _print(
+            {
+                "status": "success",
+                "imported": len(results),
+                "results": [
+                    {
+                        "clause_id": result["clause_id"],
+                        "text_id": result["text_id"],
+                        "status": result["status"],
+                        "translation_status": result["translation_status"],
+                    }
+                    for result in results
+                ],
+                "external_write": False,
+            }
+        )
         return 0
     if args.command == "enable-normative-monitor":
         result = orchestrator.enable_normative_monitor(

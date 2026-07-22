@@ -5288,6 +5288,85 @@
         }
       }
     },
+    "/api/v1/normative-documents/{document_id}/clause-texts": {
+      "get": {
+        "tags": [
+          "standards"
+        ],
+        "summary": "Normative Clause Bilingual Texts",
+        "operationId": "normative_clause_bilingual_texts_api_v1_normative_documents__document_id__clause_texts_get",
+        "parameters": [
+          {
+            "name": "document_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160,
+              "pattern": "^[A-Za-z0-9_.:-]+$",
+              "title": "Document Id"
+            }
+          },
+          {
+            "name": "version_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 160
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Version Id"
+            }
+          },
+          {
+            "name": "as_of",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "As Of"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NormativeClauseBilingualResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/normative-original-assets/{asset_id}/content": {
       "get": {
         "tags": [
@@ -20222,6 +20301,206 @@
         ],
         "title": "NormativeCatalogSummaryResponse"
       },
+      "NormativeClauseBilingualBoundaryResponse": {
+        "properties": {
+          "machine_reference_is_unconfirmed": {
+            "type": "boolean",
+            "const": true,
+            "title": "Machine Reference Is Unconfirmed"
+          },
+          "official_source_remains_authoritative": {
+            "type": "boolean",
+            "const": true,
+            "title": "Official Source Remains Authoritative"
+          },
+          "applicability_confirmed": {
+            "type": "boolean",
+            "const": false,
+            "title": "Applicability Confirmed"
+          },
+          "upstream_write": {
+            "type": "boolean",
+            "const": false,
+            "title": "Upstream Write"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "machine_reference_is_unconfirmed",
+          "official_source_remains_authoritative",
+          "applicability_confirmed",
+          "upstream_write"
+        ],
+        "title": "NormativeClauseBilingualBoundaryResponse"
+      },
+      "NormativeClauseBilingualItemResponse": {
+        "properties": {
+          "clause_id": {
+            "type": "string",
+            "title": "Clause Id"
+          },
+          "clause_ref": {
+            "type": "string",
+            "title": "Clause Ref"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "clause_type": {
+            "type": "string",
+            "title": "Clause Type"
+          },
+          "sort_order": {
+            "type": "integer",
+            "title": "Sort Order"
+          },
+          "original_language": {
+            "type": "string",
+            "title": "Original Language"
+          },
+          "original_text": {
+            "type": "string",
+            "title": "Original Text"
+          },
+          "chinese_text": {
+            "type": "string",
+            "title": "Chinese Text"
+          },
+          "translation_status": {
+            "type": "string",
+            "enum": [
+              "official_chinese",
+              "human_verified",
+              "machine_reference"
+            ],
+            "title": "Translation Status"
+          },
+          "source_url": {
+            "type": "string",
+            "maxLength": 2083,
+            "minLength": 1,
+            "format": "uri",
+            "title": "Source Url"
+          },
+          "provenance_note": {
+            "type": "string",
+            "title": "Provenance Note"
+          },
+          "updated_at": {
+            "type": "string",
+            "title": "Updated At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "clause_id",
+          "clause_ref",
+          "title",
+          "clause_type",
+          "sort_order",
+          "original_language",
+          "original_text",
+          "chinese_text",
+          "translation_status",
+          "source_url",
+          "provenance_note",
+          "updated_at"
+        ],
+        "title": "NormativeClauseBilingualItemResponse"
+      },
+      "NormativeClauseBilingualResponse": {
+        "properties": {
+          "document": {
+            "$ref": "#/components/schemas/NormativeDocumentResponse"
+          },
+          "selected_version": {
+            "$ref": "#/components/schemas/NormativeVersionResponse"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/NormativeClauseBilingualItemResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "clause_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Clause Count"
+          },
+          "bilingual_clause_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Bilingual Clause Count"
+          },
+          "translation_status_counts": {
+            "$ref": "#/components/schemas/NormativeClauseBilingualStatusCountsResponse"
+          },
+          "display_mode": {
+            "type": "string",
+            "enum": [
+              "bilingual",
+              "chinese_only"
+            ],
+            "title": "Display Mode"
+          },
+          "resolved_as_of_date": {
+            "type": "string",
+            "title": "Resolved As Of Date"
+          },
+          "as_of_is_future": {
+            "type": "boolean",
+            "title": "As Of Is Future"
+          },
+          "boundary": {
+            "$ref": "#/components/schemas/NormativeClauseBilingualBoundaryResponse"
+          }
+        },
+        "type": "object",
+        "required": [
+          "document",
+          "selected_version",
+          "items",
+          "clause_count",
+          "bilingual_clause_count",
+          "translation_status_counts",
+          "display_mode",
+          "resolved_as_of_date",
+          "as_of_is_future",
+          "boundary"
+        ],
+        "title": "NormativeClauseBilingualResponse"
+      },
+      "NormativeClauseBilingualStatusCountsResponse": {
+        "properties": {
+          "official_chinese": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Official Chinese"
+          },
+          "human_verified": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Human Verified"
+          },
+          "machine_reference": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Machine Reference"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "official_chinese",
+          "human_verified",
+          "machine_reference"
+        ],
+        "title": "NormativeClauseBilingualStatusCountsResponse"
+      },
       "NormativeClauseDetailResponse": {
         "properties": {
           "document": {
@@ -21055,6 +21334,12 @@
           "evidence_count": {
             "type": "integer",
             "title": "Evidence Count",
+            "default": 0
+          },
+          "bilingual_clause_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Bilingual Clause Count",
             "default": 0
           },
           "aliases": {

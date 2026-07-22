@@ -4394,6 +4394,7 @@ class NormativeDocumentResponse(BaseModel):
     clause_count: int = 0
     interpretation_count: int = 0
     evidence_count: int = 0
+    bilingual_clause_count: int = Field(default=0, ge=0)
     aliases: list[str] = Field(default_factory=list, max_length=4)
     matched_aliases: list[str] = Field(default_factory=list, max_length=8)
     current_version: Optional[NormativeVersionResponse] = None
@@ -4820,6 +4821,55 @@ class NormativeClauseDetailResponse(BaseModel):
     ]
     resolved_as_of_date: str
     as_of_is_future: bool
+
+
+class NormativeClauseBilingualItemResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    clause_id: str
+    clause_ref: str
+    title: str
+    clause_type: str
+    sort_order: int
+    original_language: str
+    original_text: str
+    chinese_text: str
+    translation_status: Literal[
+        "official_chinese", "human_verified", "machine_reference"
+    ]
+    source_url: HttpsUrl
+    provenance_note: str
+    updated_at: str
+
+
+class NormativeClauseBilingualStatusCountsResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    official_chinese: int = Field(ge=0)
+    human_verified: int = Field(ge=0)
+    machine_reference: int = Field(ge=0)
+
+
+class NormativeClauseBilingualBoundaryResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    machine_reference_is_unconfirmed: Literal[True]
+    official_source_remains_authoritative: Literal[True]
+    applicability_confirmed: Literal[False]
+    upstream_write: Literal[False]
+
+
+class NormativeClauseBilingualResponse(BaseModel):
+    document: NormativeDocumentResponse
+    selected_version: NormativeVersionResponse
+    items: list[NormativeClauseBilingualItemResponse]
+    clause_count: int = Field(ge=0)
+    bilingual_clause_count: int = Field(ge=0)
+    translation_status_counts: NormativeClauseBilingualStatusCountsResponse
+    display_mode: Literal["bilingual", "chinese_only"]
+    resolved_as_of_date: str
+    as_of_is_future: bool
+    boundary: NormativeClauseBilingualBoundaryResponse
 
 
 def _raise(error: Exception) -> None:
@@ -6554,6 +6604,29 @@ def create_app(paths: Optional[RuntimePaths] = None, include_frontend: bool = Tr
     ):
         try:
             return service.normative_document_detail(
+                document_id,
+                version_id=version_id,
+                as_of_date=as_of,
+            )
+        except Exception as error:
+            _raise(error)
+
+    @app.get(
+        "/api/v1/normative-documents/{document_id}/clause-texts",
+        tags=["standards"],
+        response_model=NormativeClauseBilingualResponse,
+    )
+    def normative_clause_bilingual_texts(
+        document_id: str = ApiPath(
+            min_length=1,
+            max_length=160,
+            pattern=r"^[A-Za-z0-9_.:-]+$",
+        ),
+        version_id: Optional[str] = Query(default=None, max_length=160),
+        as_of: Optional[date] = Query(default=None),
+    ):
+        try:
+            return service.normative_clause_bilingual_texts(
                 document_id,
                 version_id=version_id,
                 as_of_date=as_of,

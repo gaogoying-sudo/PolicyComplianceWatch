@@ -11,6 +11,7 @@ import {
   Filter,
   FolderKanban,
   History,
+  Languages,
   ListChecks,
   MoreHorizontal,
   PanelRightOpen,
@@ -432,8 +433,12 @@ function ResultsToolbar({
 function RowActions({ row, asOf, onOpen, onWorkflow, onFavorite, favorite }: { row: RegulationRow; asOf: string; onOpen: () => void; onWorkflow: (action: Exclude<WorkflowAction, null>) => void; onFavorite: () => void; favorite: boolean }) {
   const detailHref = row.kind === "catalog" ? `/compliance-watch/standards/${encodeURIComponent(row.document.document_id)}${asOf ? `?as_of=${encodeURIComponent(asOf)}` : ""}` : null;
   const officialUrl = row.kind === "catalog" ? row.document.official_url : row.source.original_content_url;
+  const clauseTextsHref = row.kind === "catalog" && row.document.bilingual_clause_count > 0
+    ? `/compliance-watch/standards/${encodeURIComponent(row.document.document_id)}/clause-texts${asOf ? `?as_of=${encodeURIComponent(asOf)}` : ""}`
+    : null;
   return (
     <div className="regulation-row-actions">
+      {clauseTextsHref ? <Link className="button button--secondary" to={clauseTextsHref}><Languages size={14} />查看原文对照</Link> : null}
       <button className="button button--secondary" type="button" onClick={onOpen}>查看详情</button>
       <details>
         <summary aria-label="更多操作"><MoreHorizontal size={17} /></summary>
@@ -604,6 +609,7 @@ function RegulationDetailDrawer({ document, asOf, initialAction = null, onClose 
           </header>
           <div className="regulation-detail-drawer__actions">
             <a className="button button--primary" href={document.official_url} target="_blank" rel="noreferrer"><ExternalLink size={14} />打开官方来源</a>
+            {document.bilingual_clause_count > 0 ? <Link className="button button--secondary" to={`/compliance-watch/standards/${encodeURIComponent(document.document_id)}/clause-texts${asOf ? `?as_of=${encodeURIComponent(asOf)}` : ""}`}><Languages size={14} />查看原文对照</Link> : null}
             <button className="button button--secondary" type="button" onClick={() => setAction("checklist")}><ListChecks size={14} />加入 Checklist</button>
             <button className="button button--secondary" type="button" onClick={() => setAction("project")}><FolderKanban size={14} />关联项目</button>
           </div>

@@ -33,6 +33,7 @@ const RunDetailPage = lazy(() => corePages().then(({ RunDetailPage }) => ({ defa
 const NotFoundPage = lazy(() => corePages().then(({ NotFoundPage }) => ({ default: NotFoundPage })));
 const StandardsPage = lazy(() => standardPages().then(({ StandardsPage }) => ({ default: StandardsPage })));
 const StandardComparisonPage = lazy(() => standardPages().then(({ StandardComparisonPage }) => ({ default: StandardComparisonPage })));
+const StandardClauseTextsPage = lazy(() => standardPages().then(({ StandardClauseTextsPage }) => ({ default: StandardClauseTextsPage })));
 const StandardDetailPage = lazy(() => standardPages().then(({ StandardDetailPage }) => ({ default: StandardDetailPage })));
 const ClauseDetailPage = lazy(() => standardPages().then(({ ClauseDetailPage }) => ({ default: ClauseDetailPage })));
 const StructuredSourcesPage = lazy(() => registryPages().then(({ StructuredSourcesPage }) => ({ default: StructuredSourcesPage })));
@@ -84,6 +85,7 @@ export function App() {
           <Route path="/compliance-watch/digests/weekly" element={<WeeklyDigestPage />} />
           <Route path="/compliance-watch/standards" element={<StandardsPage />} />
           <Route path="/compliance-watch/standards/:documentId/compare" element={<StandardComparisonPage />} />
+          <Route path="/compliance-watch/standards/:documentId/clause-texts" element={<StandardClauseTextsPage />} />
           <Route path="/compliance-watch/standards/:documentId" element={<StandardDetailPage />} />
           <Route path="/compliance-watch/standards/:documentId/clauses/:clauseId" element={<ClauseDetailPage />} />
           <Route path="/compliance-watch/knowledge" element={<KnowledgeSearchPage />} />
