@@ -182,3 +182,5 @@ python3 -m unittest discover -s tests -v
 2026-07-17 00:55 的 P0 基线新增完整备份 `cwbackup_a58da8c3fa517e779df3`：9 个文件、4,902,849 字节、schema v29、`complete`、2/2 固定可选组件存在、0 个缺失引用；独立校验和隔离恢复演练均成功，`restored_to_live=false`、上游写入与外部写入均为 0。该时点共有 11 份备份，策略仍未配置，因此 11 份全部保护、0 删除候选。该时点代码的 68 个 Python 回归、生产构建和 26 个 Playwright smoke 全部通过；私有目录/文件复核为 `0700/0600`。
 
 2026-07-26 13:05 为当前 schema v49 新建 owner-only v2 完整备份：169 个文件、60,512,118 字节、3/3 固定可选组件存在、0 个缺失引用，数据库完整。创建后的独立校验与隔离恢复演练均成功，169 个文件全部恢复复核，`restored_to_live=false`、`live_database_receipt_persisted=false`，隔离临时目录已清理；live 库随后复核仍为 schema v49、`quick_check=ok`、外键异常 0。该时点共有 45 份备份、640,846,550 字节，策略未配置，因此全部保护、删除候选 0、异常备份 0；没有执行真实恢复或清理，上游写入和外部写入均为 0。为避免在公共文档复制私有恢复定位信息，本段不记录具体备份 ID；准确 ID 仅保存在 owner-only receipt 和保留计划中。
+
+2026-07-26 14:18 在 schema v50 权利状态迁移前再次创建 schema v49 owner-only v2 完整恢复点：169 个文件、60,512,118 字节、3/3 固定可选组件存在、0 个缺失引用，数据库完整。独立校验与隔离恢复演练均成功，169 个文件全部恢复复核，`restored_to_live=false`、`live_database_receipt_persisted=false`；随后 live 库迁移到 schema v50 并通过 `quick_check` 和外键检查。此时共有 46 份备份、701,358,668 字节，策略仍未配置，因此 46 份全部保护、删除候选 0、异常备份 0；没有执行真实恢复或清理，上游写入和外部写入均为 0。具体备份 ID 仍只保存在 owner-only receipt 和保留计划中。

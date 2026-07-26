@@ -66,7 +66,7 @@ python3 scripts/run_certification_refresh.py compliance-watch serve --host 127.0
 
 `run --no-send` 会只读抓取当前启用的法规监控目标并写入本机私有运行 receipt；当前实现固定为本地通知预览，不提供外部 dispatch。每个成功目标的规范化 last-good 可从法规监控卡片或来源详情以纯文本在本机打开；页面不会执行抓取到的 HTML，公开 PDF 监控只展示文件元数据与哈希，完整正文仍使用已登记原文或公司授权副本。
 
-`sync-normative-originals` 只从固定官方域名下载公开法规原文；`register-normative-company-originals` 只校验公司已经持有并下载到 owner-only 私有目录的授权副本。后者不会绕过付费墙，也不会把公司文件上传、外发或写回飞书。`backup` 生成的 owner-only v2 完整包会按数据库引用保存已登记可用原文与公司甄别清单，并可通过 `verify-backup`、`restore-drill` 和显式离线恢复复核；完整边界见 [ADR-037](docs/decisions/ADR-037-owner-only-normative-original-backup-and-restore.md)。
+`sync-normative-originals` 只从固定官方域名下载公开法规原文；官方单项页明确因采标版权不提供文本阅读服务的资产只登记为 `license_required`，不会尝试下载或缓存。`register-normative-company-originals` 只校验公司已经持有并下载到 owner-only 私有目录的授权副本，不绕过付费墙，也不把公司文件上传、外发或写回飞书。`backup` 生成的 owner-only v2 完整包会按数据库引用保存已登记可用原文与公司甄别清单，并可通过 `verify-backup`、`restore-drill` 和显式离线恢复复核；完整边界见 [ADR-037](docs/decisions/ADR-037-owner-only-normative-original-backup-and-restore.md)。
 
 法规监控仍保留按站点逐项启用入口，用于后续增量核验：先从只读覆盖清单取得固定 `source_id`，核对站点、策略、频率与版权/访问边界后，一次启用一个入口，再单独建立 last-good。当前已核验全范围也可在一次显式范围确认后通过 `bootstrap-normative-monitoring` 幂等铺开；它只给新目标或缺少 last-good 的目标抓取基线，重复运行不会再次访问已有基线的官网。
 

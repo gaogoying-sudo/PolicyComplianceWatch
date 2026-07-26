@@ -151,7 +151,7 @@ class ComplianceWatchTests(unittest.TestCase):
     def test_private_database_migrates_owner_only(self) -> None:
         database = Database(self.paths)
         database.initialize()
-        self.assertEqual(database.scalar("SELECT MAX(version) FROM schema_migrations"), 49)
+        self.assertEqual(database.scalar("SELECT MAX(version) FROM schema_migrations"), 50)
         indexes = {
             row["name"] for row in database.query("PRAGMA index_list('fetch_runs')")
         }
@@ -6464,7 +6464,7 @@ class ComplianceWatchTests(unittest.TestCase):
             "normative_company_asset_file_invalid",
         )
 
-    def test_normative_existing_v41_database_upgrades_through_v49(self) -> None:
+    def test_normative_existing_v41_database_upgrades_through_v50(self) -> None:
         database = self._initialize_database_through(41)
         self.assertEqual(
             database.scalar("SELECT MAX(version) FROM schema_migrations"),
@@ -6491,7 +6491,7 @@ class ComplianceWatchTests(unittest.TestCase):
             [row["version"] for row in database.query(
                 "SELECT version FROM schema_migrations ORDER BY version"
             )],
-            list(range(1, 50)),
+            list(range(1, 51)),
         )
         self.assertEqual(
             {
@@ -6566,6 +6566,151 @@ class ComplianceWatchTests(unittest.TestCase):
             )
         }
         self.assertTrue(required_triggers.issubset(actual_triggers))
+        self.assertEqual(database.query("PRAGMA foreign_key_check"), [])
+
+    def test_normative_v50_resolves_adopted_standard_rights_without_caching(
+        self,
+    ) -> None:
+        database = self._initialize_database_through(49)
+        asset_ids = (
+            "cworig_cn_gb4706_2005",
+            "cworig_cn_gbt4706_2024",
+        )
+        self.assertEqual(
+            database.scalar(
+                """
+                SELECT COUNT(*) FROM normative_original_assets
+                WHERE asset_id IN (?,?)
+                  AND availability_status='source_review_required'
+                """,
+                asset_ids,
+            ),
+            2,
+        )
+
+        database.initialize()
+
+        assets = database.query(
+            """
+            SELECT asset_id,availability_status,local_relative_path,sha256,
+                   byte_size,rights_note,failure_reason_code,retrieved_at,
+                   verified_at,source_url
+            FROM normative_original_assets
+            WHERE asset_id IN (?,?)
+            ORDER BY asset_id
+            """,
+            asset_ids,
+        )
+        self.assertEqual(len(assets), 2)
+        for asset in assets:
+            self.assertEqual(asset["availability_status"], "license_required")
+            self.assertEqual(asset["local_relative_path"], "")
+            self.assertEqual(asset["sha256"], "")
+            self.assertEqual(asset["byte_size"], 0)
+            self.assertEqual(asset["failure_reason_code"], "")
+            self.assertIsNone(asset["retrieved_at"])
+            self.assertEqual(asset["verified_at"], "2026-07-26T14:15:00+08:00")
+            self.assertIn("版权保护不提供文本阅读服务", asset["rights_note"])
+            self.assertTrue(asset["source_url"].startswith("https://std.samr.gov.cn/"))
+
+        service = ComplianceWatchService(self.paths)
+        for version_id, asset_id in (
+            ("cwstdv_cn_gb4706_2005", "cworig_cn_gb4706_2005"),
+            ("cwstdv_cn_gbt4706_2024", "cworig_cn_gbt4706_2024"),
+        ):
+            detail = service.normative_document_detail(
+                "cwstd_cn_gb_4706_1",
+                version_id=version_id,
+                as_of_date=date(2026, 7, 26),
+            )
+            original = next(
+                item for item in detail["original_assets"]
+                if item["asset_id"] == asset_id
+            )
+            self.assertEqual(original["availability_status"], "license_required")
+            self.assertIsNone(original["content_url"])
+            self.assertEqual(
+                detail["document"]["applicability_status"],
+                "unassessed",
+            )
+            NormativeDocumentDetailResponse.model_validate(detail)
+
+    def test_normative_v50_precondition_failure_rolls_back_and_retries(
+        self,
+    ) -> None:
+        database = self._initialize_database_through(49)
+        original_note = (
+            "The official platform exposes preview or download UI, but the stable "
+            "download contract and reuse terms require review before caching."
+        )
+        with database.transaction() as connection:
+            connection.execute(
+                """
+                UPDATE normative_original_assets
+                SET rights_note='manually changed before migration'
+                WHERE asset_id='cworig_cn_gb4706_2005'
+                """
+            )
+
+        with self.assertRaisesRegex(sqlite3.IntegrityError, "invalid_count"):
+            database.initialize()
+
+        self.assertEqual(
+            database.scalar("SELECT MAX(version) FROM schema_migrations"),
+            49,
+        )
+        self.assertEqual(
+            database.scalar(
+                """
+                SELECT COUNT(*) FROM sqlite_master
+                WHERE type='table'
+                  AND name='migration_050_gb4706_rights_guard'
+                """
+            ),
+            0,
+        )
+        self.assertEqual(
+            database.scalar(
+                """
+                SELECT COUNT(*) FROM normative_original_assets
+                WHERE asset_id IN (
+                    'cworig_cn_gb4706_2005',
+                    'cworig_cn_gbt4706_2024'
+                )
+                  AND availability_status='source_review_required'
+                """
+            ),
+            2,
+        )
+
+        with database.transaction() as connection:
+            connection.execute(
+                """
+                UPDATE normative_original_assets
+                SET rights_note=?
+                WHERE asset_id='cworig_cn_gb4706_2005'
+                """,
+                (original_note,),
+            )
+        database.initialize()
+
+        self.assertEqual(
+            database.scalar("SELECT MAX(version) FROM schema_migrations"),
+            50,
+        )
+        self.assertEqual(
+            database.scalar(
+                """
+                SELECT COUNT(*) FROM normative_original_assets
+                WHERE asset_id IN (
+                    'cworig_cn_gb4706_2005',
+                    'cworig_cn_gbt4706_2024'
+                )
+                  AND availability_status='license_required'
+                """
+            ),
+            2,
+        )
         self.assertEqual(database.query("PRAGMA foreign_key_check"), [])
 
     def test_normative_v42_precondition_failure_rolls_back_and_retries(self) -> None:
@@ -6650,7 +6795,7 @@ class ComplianceWatchTests(unittest.TestCase):
 
         self.assertEqual(
             database.scalar("SELECT MAX(version) FROM schema_migrations"),
-            49,
+            50,
         )
         self.assertEqual(
             database.scalar(
@@ -6681,7 +6826,7 @@ class ComplianceWatchTests(unittest.TestCase):
         )
         self.assertEqual(database.query("PRAGMA foreign_key_check"), [])
 
-    def test_normative_v49_initialize_is_idempotent(self) -> None:
+    def test_normative_v50_initialize_is_idempotent(self) -> None:
         database = Database(self.paths)
         database.initialize()
         normative_tables = (
@@ -6723,7 +6868,7 @@ class ComplianceWatchTests(unittest.TestCase):
         self.assertEqual(after, before)
         self.assertEqual(
             database.scalar("SELECT MAX(version) FROM schema_migrations"),
-            49,
+            50,
         )
         self.assertEqual(database.query("PRAGMA foreign_key_check"), [])
 
@@ -6732,7 +6877,7 @@ class ComplianceWatchTests(unittest.TestCase):
         database.initialize()
         with database.transaction() as connection:
             connection.execute(
-                "DELETE FROM schema_migrations WHERE version IN (43,44,45,46,47,48,49)"
+                "DELETE FROM schema_migrations WHERE version IN (43,44,45,46,47,48,49,50)"
             )
             connection.execute("DROP TABLE normative_original_assets")
             connection.execute("DROP TABLE normative_manual_query_review_receipts")
