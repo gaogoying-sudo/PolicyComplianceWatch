@@ -200,6 +200,20 @@ _OFFICIAL_ACQUISITION_PROFILES: dict[str, dict[str, Any]] = {
         "sanitize_embedded_images": False,
     },
     canonical_https_url(
+        "https://webstore.ansi.org/standards/nsf/nsfansi2024"
+    ): {
+        "acquisition_mode": "official_page",
+        "acquisition_url": (
+            "https://standards.nsf.org/discussion/"
+            "nsfansi-4-2025-commercial-cooking-rethermalization-and-"
+            "powered-hot-food-holding-and-transportation-equipment-uploaded"
+        ),
+        "acquisition_domain": "standards.nsf.org",
+        "profile_id": "nsf_ansi_4_successor_publication_v1",
+        "max_response_bytes": 8 * 1024 * 1024,
+        "sanitize_embedded_images": False,
+    },
+    canonical_https_url(
         "https://www.nhc.gov.cn/sps/c100088/201611/"
         "6f792a23fc294c1a90bebbbac1edf288.shtml"
     ): {

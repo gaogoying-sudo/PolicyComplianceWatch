@@ -20,13 +20,14 @@ REFERENCE_RELATIVE_PATH = Path(
     "docs/reference/2026-07-19-公司涉及认证法规官方来源链接表.md"
 )
 REFERENCE_SCHEMA = "compliance-watch-normative-monitoring-coverage/v1"
-EXPECTED_PATH_COUNT = 42
-EXPECTED_SOURCE_COUNT = 68
+EXPECTED_PATH_COUNT = 43
+EXPECTED_SOURCE_COUNT = 70
 
 _ROW = re.compile(r"^\|\s*(\d+)\s*\|")
 _LINK = re.compile(r"\[([^\]]+)\]\((https://[^)]+)\)")
 _METADATA_HOSTS = {
     "std.samr.gov.cn",
+    "webstore.ansi.org",
     "webstore.iec.ch",
     "www.din.de",
     "www.dinmedia.de",
@@ -207,7 +208,7 @@ def load_normative_monitoring_coverage(root: Path) -> dict[str, Any]:
         raise ValueError("normative_monitoring_reference_count_invalid")
     return {
         "schema": REFERENCE_SCHEMA,
-        "verified_at": "2026-07-20",
+        "verified_at": "2026-07-26",
         "reference_path": REFERENCE_RELATIVE_PATH.as_posix(),
         "items": items,
     }

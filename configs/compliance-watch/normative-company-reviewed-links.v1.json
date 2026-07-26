@@ -17,6 +17,13 @@
       ]
     },
     {
+      "item_id": "cwcompany_normative_0011",
+      "item_fingerprint": "7f58608811ce68e35d41052a1a6d101049374fd06c191b248d31739ff3f1bc9a",
+      "official_urls": [
+        "https://webstore.ansi.org/standards/nsf/nsfansi2024"
+      ]
+    },
+    {
       "item_id": "cwcompany_normative_0013",
       "item_fingerprint": "90523e97eaf68acd9a89d878d96cb83ade785eb90c9a9c345507c715d0a0512c",
       "official_urls": [
@@ -28,6 +35,13 @@
       "item_fingerprint": "d585812940c45f93b029dd331319399698dc18fd5868d664be3e8dea1dcbc5f2",
       "official_urls": [
         "https://ised-isde.canada.ca/site/spectrum-management-telecommunications/en/licences-and-certificates/category-ii-equipment-standards-list/ices-001-industrial-scientific-and-medical-ism-equipment"
+      ]
+    },
+    {
+      "item_id": "cwcompany_normative_0023",
+      "item_fingerprint": "f1544132bf38db5d4eb2a64dedd381d3eaa9d2653cd286ed0cb44b756fdd4e41",
+      "official_urls": [
+        "https://std.samr.gov.cn/gb/search/gbDetailed?id=71F772D7E121D3A7E05397BE0A0AB82A"
       ]
     },
     {
