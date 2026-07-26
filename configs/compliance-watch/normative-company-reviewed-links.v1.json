@@ -3,6 +3,13 @@
   "reviewed_at": "2026-07-26",
   "items": [
     {
+      "item_id": "cwcompany_normative_0002",
+      "item_fingerprint": "8285bec902323fecbb978949efee079bf051b9dfd140960ba0dd0908f4dc2537",
+      "official_urls": [
+        "https://www.shopulstandards.com/ProductDetail.aspx?UniqueKey=37415"
+      ]
+    },
+    {
       "item_id": "cwcompany_normative_0003",
       "item_fingerprint": "337cb621d23a8bf2fdf3efcf16f1ba4d310a0811714e2f1a408e155151c3c4da",
       "official_urls": [
@@ -136,6 +143,13 @@
       "item_fingerprint": "31edeab18474452055a0b37434c20c82b38c471cb6765aed12b97a43147ac6ba",
       "official_urls": [
         "https://std.samr.gov.cn/gb/search/gbDetailed?id=3B49408EC36C0811E06397BE0A0A2D54"
+      ]
+    },
+    {
+      "item_id": "cwcompany_normative_0076",
+      "item_fingerprint": "3f88452fde71333c3cadc58ecaffef8720e7ec27768050bde891f0a6cef508d1",
+      "official_urls": [
+        "https://std.samr.gov.cn/gb/search/gbDetailed?id=71F772D809BBD3A7E05397BE0A0AB82A"
       ]
     },
     {

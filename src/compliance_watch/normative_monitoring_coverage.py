@@ -20,8 +20,8 @@ REFERENCE_RELATIVE_PATH = Path(
     "docs/reference/2026-07-19-公司涉及认证法规官方来源链接表.md"
 )
 REFERENCE_SCHEMA = "compliance-watch-normative-monitoring-coverage/v1"
-EXPECTED_PATH_COUNT = 43
-EXPECTED_SOURCE_COUNT = 70
+EXPECTED_PATH_COUNT = 45
+EXPECTED_SOURCE_COUNT = 72
 
 _ROW = re.compile(r"^\|\s*(\d+)\s*\|")
 _LINK = re.compile(r"\[([^\]]+)\]\((https://[^)]+)\)")
@@ -29,6 +29,7 @@ _METADATA_HOSTS = {
     "std.samr.gov.cn",
     "webstore.ansi.org",
     "webstore.iec.ch",
+    "www.shopulstandards.com",
     "www.din.de",
     "www.dinmedia.de",
     "www.nsf.org",
