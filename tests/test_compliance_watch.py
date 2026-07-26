@@ -4214,12 +4214,12 @@ class ComplianceWatchTests(unittest.TestCase):
     def test_normative_monitoring_coverage_maps_all_verified_paths_without_auto_activation(self) -> None:
         service = ComplianceWatchService(self.paths)
         coverage = service.normative_monitoring_coverage()
-        self.assertEqual(coverage["summary"]["path_count"], 45)
-        self.assertEqual(coverage["summary"]["official_source_count"], 72)
-        self.assertEqual(coverage["summary"]["strategy_defined_source_count"], 72)
+        self.assertEqual(coverage["summary"]["path_count"], 49)
+        self.assertEqual(coverage["summary"]["official_source_count"], 78)
+        self.assertEqual(coverage["summary"]["strategy_defined_source_count"], 78)
         self.assertEqual(coverage["summary"]["manual_query_source_count"], 2)
         self.assertEqual(coverage["summary"]["automatic_monitoring_source_count"], 0)
-        self.assertEqual(coverage["summary"]["automatic_unconfigured_source_count"], 70)
+        self.assertEqual(coverage["summary"]["automatic_unconfigured_source_count"], 76)
         self.assertEqual(coverage["catalog_reuse"]["source_count"], 19)
         self.assertEqual(coverage["catalog_reuse"]["covered_source_count"], 9)
         self.assertEqual(coverage["catalog_reuse"]["uncovered_source_count"], 10)
@@ -4242,7 +4242,7 @@ class ComplianceWatchTests(unittest.TestCase):
             all(item["applicability_status"] == "unassessed" for item in coverage["items"])
         )
         sources = [source for item in coverage["items"] for source in item["sources"]]
-        self.assertEqual(len({source["source_id"] for source in sources}), 72)
+        self.assertEqual(len({source["source_id"] for source in sources}), 78)
         self.assertIn(
             "https://wap.miit.gov.cn/zwgk/zcwj/wjfb/tz/art/2021/art_e4ae71252eab42928daf0ea620976e4e.html",
             {source["url"] for source in sources},
@@ -4299,6 +4299,36 @@ class ComplianceWatchTests(unittest.TestCase):
         self.assertEqual(
             ul_197["rights_boundary"],
             "只保存官方公开元数据、版本信息和哈希，不抓取受版权保护正文",
+        )
+        samr_machinery_urls = {
+            "https://std.samr.gov.cn/gb/search/gbDetailed"
+            "?id=71F772D76AC6D3A7E05397BE0A0AB82A",
+            "https://std.samr.gov.cn/gb/search/gbDetailed"
+            "?id=71F772D7F4E5D3A7E05397BE0A0AB82A",
+            "https://std.samr.gov.cn/gb/search/gbDetailed"
+            "?id=EE483FB1F0EAB74EE05397BE0A0A2BD3",
+            "https://std.samr.gov.cn/gb/search/gbDetailed"
+            "?id=C3386C490CF88B79E05397BE0A0AC288",
+            "https://std.samr.gov.cn/gb/search/gbDetailed"
+            "?id=71F772D75BCED3A7E05397BE0A0AB82A",
+            "https://std.samr.gov.cn/gb/search/gbDetailed"
+            "?id=1E5A13A77F1DBC8DE06397BE0A0A87E8",
+        }
+        samr_machinery_sources = [
+            source for source in sources if source["url"] in samr_machinery_urls
+        ]
+        self.assertEqual(
+            {source["url"] for source in samr_machinery_sources},
+            samr_machinery_urls,
+        )
+        self.assertTrue(
+            all(
+                source["capture_mode"] == "official_metadata"
+                and source["storage_policy"] == "owner_only_metadata_and_diff"
+                and source["rights_boundary"]
+                == "只保存官方公开元数据、版本信息和哈希，不抓取受版权保护正文"
+                for source in samr_machinery_sources
+            )
         )
         certificate_search = next(
             source for source in sources if source["url"] == "https://certificates.iecee.org/"
@@ -4587,7 +4617,7 @@ class ComplianceWatchTests(unittest.TestCase):
     def test_company_normative_reviewed_links_are_content_bound_and_public_only(self) -> None:
         reviewed = load_company_normative_reviewed_links(PROJECT_ROOT)
         self.assertEqual(reviewed["reviewed_at"], "2026-07-26")
-        self.assertEqual(len(reviewed["items"]), 22)
+        self.assertEqual(len(reviewed["items"]), 26)
         manifest = json.loads(
             (
                 PROJECT_ROOT
@@ -4636,6 +4666,38 @@ class ComplianceWatchTests(unittest.TestCase):
             [
                 "https://std.samr.gov.cn/gb/search/gbDetailed"
                 "?id=71F772D7E121D3A7E05397BE0A0AB82A"
+            ],
+        )
+        self.assertEqual(
+            reviewed_by_id["cwcompany_normative_0044"]["official_urls"],
+            [
+                "https://std.samr.gov.cn/gb/search/gbDetailed"
+                "?id=C3386C490CF88B79E05397BE0A0AC288"
+            ],
+        )
+        self.assertEqual(
+            reviewed_by_id["cwcompany_normative_0046"]["official_urls"],
+            [
+                "https://std.samr.gov.cn/gb/search/gbDetailed"
+                "?id=71F772D7F4E5D3A7E05397BE0A0AB82A",
+                "https://std.samr.gov.cn/gb/search/gbDetailed"
+                "?id=EE483FB1F0EAB74EE05397BE0A0A2BD3",
+            ],
+        )
+        self.assertEqual(
+            reviewed_by_id["cwcompany_normative_0048"]["official_urls"],
+            [
+                "https://std.samr.gov.cn/gb/search/gbDetailed"
+                "?id=71F772D76AC6D3A7E05397BE0A0AB82A"
+            ],
+        )
+        self.assertEqual(
+            reviewed_by_id["cwcompany_normative_0056"]["official_urls"],
+            [
+                "https://std.samr.gov.cn/gb/search/gbDetailed"
+                "?id=71F772D75BCED3A7E05397BE0A0AB82A",
+                "https://std.samr.gov.cn/gb/search/gbDetailed"
+                "?id=1E5A13A77F1DBC8DE06397BE0A0A87E8",
             ],
         )
         self.assertEqual(
@@ -4912,10 +4974,10 @@ class ComplianceWatchTests(unittest.TestCase):
     def test_normative_monitoring_bootstrap_is_complete_bounded_and_idempotent(self) -> None:
         orchestrator = Orchestrator(self.paths)
         coverage = orchestrator.service.normative_monitoring_coverage()
-        self.assertEqual(coverage["summary"]["operational_source_count"], 82)
+        self.assertEqual(coverage["summary"]["operational_source_count"], 88)
         self.assertEqual(
             coverage["summary"]["operational_automatic_eligible_source_count"],
-            80,
+            86,
         )
         self.assertEqual(
             coverage["summary"]["operational_manual_query_source_count"], 2
@@ -4933,7 +4995,7 @@ class ComplianceWatchTests(unittest.TestCase):
                 dry_run=True,
             )
         self.assertEqual(preflight["status"], "success")
-        self.assertEqual(preflight["targets_planned"], 80)
+        self.assertEqual(preflight["targets_planned"], 86)
         self.assertEqual(preflight["manual_query_sources"], 2)
         self.assertEqual(preflight["catalog_reuse_sources"], 10)
         self.assertEqual(
@@ -4957,13 +5019,13 @@ class ComplianceWatchTests(unittest.TestCase):
                 dry_run=False,
             )
         self.assertEqual(first["status"], "success")
-        self.assertEqual(first["targets_created"], 80)
+        self.assertEqual(first["targets_created"], 86)
         self.assertEqual(first["targets_existing"], 0)
-        self.assertEqual(first["fetch_success"], 80)
+        self.assertEqual(first["fetch_success"], 86)
         self.assertEqual(first["fetch_failed"], 0)
-        self.assertEqual(first["coverage_after"]["automatic_monitoring_source_count"], 80)
+        self.assertEqual(first["coverage_after"]["automatic_monitoring_source_count"], 86)
         self.assertEqual(first["coverage_after"]["automatic_unconfigured_source_count"], 0)
-        self.assertEqual(fetch.call_count, 80)
+        self.assertEqual(fetch.call_count, 86)
 
         for target in orchestrator.database.query(
             "SELECT target_id FROM monitor_targets ORDER BY target_id"
@@ -4995,19 +5057,19 @@ class ComplianceWatchTests(unittest.TestCase):
             )
         self.assertEqual(repeated["status"], "success")
         self.assertEqual(repeated["targets_created"], 0)
-        self.assertEqual(repeated["targets_existing"], 80)
-        self.assertEqual(repeated["targets_baseline_reused"], 80)
+        self.assertEqual(repeated["targets_existing"], 86)
+        self.assertEqual(repeated["targets_baseline_reused"], 86)
         self.assertEqual(repeated["targets_checked"], 0)
         repeated_fetch.assert_not_called()
         self.assertEqual(
             orchestrator.database.scalar("SELECT COUNT(*) FROM monitor_targets"),
-            80,
+            86,
         )
         self.assertEqual(
             orchestrator.database.scalar(
                 "SELECT COUNT(*) FROM audit_log WHERE event_type='normative_source_enable'"
             ),
-            80,
+            86,
         )
 
     def test_normative_state_mutations_use_locked_orchestrator_receipts(self) -> None:

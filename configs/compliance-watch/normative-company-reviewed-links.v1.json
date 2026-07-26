@@ -60,6 +60,28 @@
       ]
     },
     {
+      "item_id": "cwcompany_normative_0044",
+      "item_fingerprint": "6ae2d0f3a2b8edf58587300b2804b1ec2f8bdf33788f066bdc8891a93c319ad5",
+      "official_urls": [
+        "https://std.samr.gov.cn/gb/search/gbDetailed?id=C3386C490CF88B79E05397BE0A0AC288"
+      ]
+    },
+    {
+      "item_id": "cwcompany_normative_0046",
+      "item_fingerprint": "342eba821fd0570dc3bfbab52f620c8df59972c83825c6d55954fc2cd13bdf79",
+      "official_urls": [
+        "https://std.samr.gov.cn/gb/search/gbDetailed?id=71F772D7F4E5D3A7E05397BE0A0AB82A",
+        "https://std.samr.gov.cn/gb/search/gbDetailed?id=EE483FB1F0EAB74EE05397BE0A0A2BD3"
+      ]
+    },
+    {
+      "item_id": "cwcompany_normative_0048",
+      "item_fingerprint": "0f396e8cb0aabdef8dd9c1320eb5d6ec0d07217be3e4f8221e5b0cc9a57c1bbf",
+      "official_urls": [
+        "https://std.samr.gov.cn/gb/search/gbDetailed?id=71F772D76AC6D3A7E05397BE0A0AB82A"
+      ]
+    },
+    {
       "item_id": "cwcompany_normative_0053",
       "item_fingerprint": "d759ab7c95a6adfcc91f0d1e0066c0b6308688e2ad587393513b30cae43a9767",
       "official_urls": [
@@ -71,6 +93,14 @@
       "item_fingerprint": "7a5c3ae0dfff9b914510d40062d4a2e57db44c5a6295b6f42e0d3e2b8c1b7095",
       "official_urls": [
         "https://eur-lex.europa.eu/eli/reg/2023/1230/oj/eng"
+      ]
+    },
+    {
+      "item_id": "cwcompany_normative_0056",
+      "item_fingerprint": "6df2d3aca6845156ba27f578e3de696eddb744f5336ed20321d2b628a65caa99",
+      "official_urls": [
+        "https://std.samr.gov.cn/gb/search/gbDetailed?id=71F772D75BCED3A7E05397BE0A0AB82A",
+        "https://std.samr.gov.cn/gb/search/gbDetailed?id=1E5A13A77F1DBC8DE06397BE0A0A87E8"
       ]
     },
     {
