@@ -13,6 +13,7 @@ import {
   FolderKanban,
   History,
   Layers3,
+  ListFilter,
   MessagesSquare,
   Search,
   Save,
@@ -313,6 +314,7 @@ export function CertificationIntakePage() {
   const signal = params.get("signal_strength") ?? "";
   const rawDocumentCoverage = params.get("document_coverage") ?? "";
   const documentCoverage = Object.hasOwn(documentCoverageLabels, rawDocumentCoverage) ? rawDocumentCoverage : "";
+  const pilotReviewScopeActive = signal === "high" && documentCoverage === "specific_documents";
   const rawOffset = Number.parseInt(params.get("offset") ?? "0", 10);
   const offset = Number.isFinite(rawOffset) && rawOffset > 0 ? rawOffset : 0;
   const comparedIds = normalizedComparisonIds(params.get("compare"));
@@ -405,6 +407,33 @@ export function CertificationIntakePage() {
           <div><dt>已核验资料入口</dt><dd>{data.source_registry.api_verified}</dd></div>
           <div><dt>历史整理记录</dt><dd>{data.source_registry.mapping_versions}</dd></div>
         </dl>
+      </section>
+
+      <section
+        className={`intake-review-scope${pilotReviewScopeActive ? " intake-review-scope--active" : ""}`}
+        aria-label="首批人工核对范围"
+      >
+        <span className="intake-review-scope__icon"><ListFilter /></span>
+        <div>
+          <strong>从 {data.summary.candidate_groups} 个候选中先缩小人工核对范围</strong>
+          <p>固定条件：高信号 + 有候选特异文档。高信号只表示规则命中强度；这里不评分、不推荐，也不判断项目适用性。</p>
+          <div className="intake-review-scope__criteria" aria-label="首批人工核对条件">
+            <span className="badge badge--neutral">条件 1 · 高信号</span>
+            <span className="badge badge--neutral">条件 2 · 有候选特异文档</span>
+            {pilotReviewScopeActive ? <span className="badge badge--warning">当前范围 {data.total} 个</span> : null}
+          </div>
+        </div>
+        <button
+          className={`button ${pilotReviewScopeActive ? "button--secondary" : "button--primary"}`}
+          type="button"
+          aria-pressed={pilotReviewScopeActive}
+          onClick={() => updateParams({
+            signal_strength: pilotReviewScopeActive ? "" : "high",
+            document_coverage: pilotReviewScopeActive ? "" : "specific_documents",
+          })}
+        >
+          {pilotReviewScopeActive ? "撤销这组条件" : "查看首批人工核对范围"}
+        </button>
       </section>
 
       {comparedIds.length > 0 ? (

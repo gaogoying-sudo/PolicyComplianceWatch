@@ -1385,6 +1385,16 @@ td strong { display: block; color: #15263c; font-size: 12px; }
 .intake-readiness dl > div { min-width: 0; padding: 8px 11px; background: white; text-align: right; }
 .intake-readiness dt { color: var(--ink-faint); font-size: 8px; }
 .intake-readiness dd { margin: 3px 0 0; color: #173b5f; font-size: 13px; font-weight: 800; }
+.intake-review-scope { display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 14px; margin-bottom: 18px; padding: 15px 17px; border: 1px solid #cad8e4; border-left: 3px solid var(--blue-600); border-radius: 6px; background: #f5f9fc; box-shadow: var(--shadow-sm); }
+.intake-review-scope--active { border-color: #93b5d0; background: #eef6fc; }
+.intake-review-scope__icon { display: grid; width: 42px; height: 42px; place-items: center; border-radius: 5px; background: white; color: var(--blue-700); box-shadow: inset 0 0 0 1px #ccdae6; }
+.intake-review-scope__icon svg { width: 20px; }
+.intake-review-scope > div { min-width: 0; }
+.intake-review-scope strong { color: #102f4d; font-size: 12px; }
+.intake-review-scope p { margin: 4px 0 0; color: var(--ink-soft); font-size: 10px; line-height: 1.55; }
+.intake-review-scope__criteria { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+.intake-review-scope__criteria .badge { text-transform: none; }
+.intake-review-scope > .button { justify-self: end; white-space: nowrap; }
 .intake-compare-panel { margin-bottom: 18px; }
 .intake-compare-panel__header h2 { display: flex; align-items: center; gap: 8px; }
 .intake-compare-panel__header h2 svg { color: var(--blue-700); }
@@ -2671,6 +2681,8 @@ td strong { display: block; color: #15263c; font-size: 12px; }
   .intake-summary { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .intake-readiness { grid-template-columns: auto minmax(0,1fr); }
   .intake-readiness dl { grid-column: 1 / -1; width: 100%; }
+  .intake-review-scope { grid-template-columns: auto minmax(0,1fr); }
+  .intake-review-scope > .button { grid-column: 1 / -1; width: 100%; justify-content: center; }
   .intake-compare-panel__header { align-items: flex-start; flex-direction: column; }
   .intake-filter { min-width: 0; }
   .intake-table-panel .table-wrap { overflow-x: visible; }

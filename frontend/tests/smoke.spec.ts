@@ -2581,6 +2581,45 @@ test("certification intake narrows pilot review by candidate-specific document c
   expect(new URL(page.url()).searchParams.get("document_coverage")).toBe("message_only");
 });
 
+test("certification intake exposes a transparent reversible first review scope", async ({ page }) => {
+  await openProductRoute(page, "/compliance-watch/certification-intake");
+  const scope = page.getByLabel("首批人工核对范围");
+  await expect(scope.getByText("固定条件：高信号 + 有候选特异文档。高信号只表示规则命中强度；这里不评分、不推荐，也不判断项目适用性。")).toBeVisible();
+
+  const scopedResponse = page.waitForResponse((response) =>
+    response.url().includes("/api/v1/certification-intake?")
+      && response.url().includes("signal_strength=high")
+      && response.url().includes("document_coverage=specific_documents"),
+  );
+  const scopeButton = page.getByRole("button", { name: "查看首批人工核对范围" });
+  await scopeButton.click();
+  const scopedPayload = (await (await scopedResponse).json()) as {
+    total?: number;
+    items?: Array<{ signal_strength?: string; specific_document_count?: number }>;
+  };
+  expect(scopedPayload.items?.length).toBeGreaterThan(0);
+  expect(scopedPayload.items?.every((item) =>
+    item.signal_strength === "high" && (item.specific_document_count ?? 0) > 0,
+  )).toBe(true);
+  await expect(page.getByRole("button", { name: "撤销这组条件" })).toHaveAttribute("aria-pressed", "true");
+  await expect(scope.getByText(`当前范围 ${scopedPayload.total} 个`)).toBeVisible();
+  await expect(page.getByLabel("按信号强度筛选")).toHaveValue("high");
+  await expect(page.getByLabel("按证据覆盖筛选")).toHaveValue("specific_documents");
+  expect(new URL(page.url()).searchParams.get("signal_strength")).toBe("high");
+  expect(new URL(page.url()).searchParams.get("document_coverage")).toBe("specific_documents");
+
+  const resetResponse = page.waitForResponse((response) => {
+    if (!response.url().includes("/api/v1/certification-intake?")) return false;
+    const search = new URL(response.url()).searchParams;
+    return !search.has("signal_strength") && !search.has("document_coverage");
+  });
+  await page.getByRole("button", { name: "撤销这组条件" }).click();
+  expect((await resetResponse).ok()).toBeTruthy();
+  await expect(page.getByRole("button", { name: "查看首批人工核对范围" })).toHaveAttribute("aria-pressed", "false");
+  expect(new URL(page.url()).searchParams.get("signal_strength")).toBeNull();
+  expect(new URL(page.url()).searchParams.get("document_coverage")).toBeNull();
+});
+
 test("certification intake compares only explicitly selected candidate evidence", async ({ page }) => {
   await openProductRoute(
     page,
