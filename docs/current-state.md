@@ -22,11 +22,12 @@
 - 13:05 已为当前 schema v49 创建新的 owner-only `compliance-watch-backup/v2` 完整备份并完成独立校验、隔离恢复演练：169 个文件、60,512,118 字节、3 个固定可选组件齐全、缺失引用 0、数据库完整，169 个文件全部恢复复核；隔离区已清理，`restored_to_live=false`、上游写入和外部写入均为 0。live 库复核仍为 schema v49、`quick_check=ok`、外键异常 0，核对记录和正式项目均为 0。
 - 14:18 依据国家标准全文公开系统的 [GB 4706.1-2005](https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=EBFC09A41682AC72F3F5216DBA619A40) 与 [GB/T 4706.1-2024](https://openstd.samr.gov.cn/bzgk/std/newGbInfo?hcno=599CF7EBF5F1D87E8C40C84FFDFE8D98) 单项页面完成 schema v50 权利边界收敛：两者均为采标标准，官方明确因版权保护不提供文本阅读服务，因此两条原文资产从 `source_review_required` 收敛为 `license_required`。迁移不生成本机文件，路径、SHA-256、字节数和抓取时间保持空值，API `content_url=null`；两个版本的产品适用性仍为 `unassessed`，不会因权利状态变化自动适用。
 - 14:29 在不改写公司候选来源的前提下，使用内容指纹把公司清单中的 `GB 4706.1-2005` 第三方线索逐条绑定到已核验并已有 last-good 的全国标准信息公共服务平台官方题录入口。公司 87 条候选的确定性监控覆盖由 35 条增至 36 条，待核验官方来源由 44 条降至 43 条，另有 4 条待发现实际来源、4 条待获取或购买资料；该关系不把第三方线索升格为正式法规对象，也不确认产品适用性。
-- 14:30 内容指纹/公共 URL 定向回归与 109 项 Python 完整回归均通过；实时 API 保持 87/87 计数守恒，目标线索为 `third_party_lead / automatic_last_good`，且 `source_reference_exposed=false`、`private_locator_exposed=false`、`product_applicability_confirmed=false`、`upstream_write=false`。本切片没有新增抓取、数据库迁移、上游写入或外部发送。
+- 14:34 同样逐条核对 `GB 4706.52-2008` 的标准号、名称、现行状态及 `GB/T 4706.52-2024` 自 2026-08-01 全部替代关系，并把内容指纹仍一致的公司候选 `cwcompany_normative_0067` 连接到已存在的精确官方题录监控入口。确定性监控覆盖继续增至 37 条，待核验官方来源降至 42 条，待发现和待获取/购买仍为 4 / 4；没有新建抓取目标、确认产品适用性或改变外部状态。
+- 14:35 两条内容指纹/公共 URL 定向回归与 109 项 Python 完整回归均通过；实时 API 保持 87/87 计数守恒，两条目标线索均为 `third_party_lead / automatic_last_good`，且 `source_reference_exposed=false`、`private_locator_exposed=false`、`product_applicability_confirmed=false`、`upstream_write=false`。本切片没有新增抓取、数据库迁移、上游写入或外部发送。
 - v50 应用前先通过唯一入口创建 schema v49 owner-only 完整恢复点，并完成独立校验与隔离恢复演练：169 个文件、60,512,118 字节、3 个固定可选组件齐全、缺失引用 0、数据库完整，169 个文件全部恢复复核；`restored_to_live=false`，上游和外部写入均为 0。随后 live 库成功迁移到 schema v50，`quick_check=ok`、外键异常 0。
 - 当前共有 46 份本机备份、701,358,668 字节；保留策略尚未配置，因此 46 份全部保护，删除候选 0、异常备份 0、未受管目录 0。本轮没有执行真实恢复或备份清理，也不替责任人决定保留周期。
 - 交付路线图已把“能力状态 / 完成时证据快照 / 实时运营状态”分层：路线图保留技术切片的验收历史，所有当前对象数、运行结果和真实业务计数只在本文件维护；旧的目标数、调度未开始和周度范围描述不再冒充当前事实。
-- 本检查点提交后 Git 工作树保持干净；分支 `feat/regulation-bilingual-compare` 相对远端同名分支 ahead 9，整个功能分支尚未推送或合入 `main`。不得把本地文件或功能分支存在等同于正式发布验收。
+- 本检查点提交后 Git 工作树保持干净；分支 `feat/regulation-bilingual-compare` 相对远端同名分支 ahead 10，整个功能分支尚未推送或合入 `main`。不得把本地文件或功能分支存在等同于正式发布验收。
 
 ## 当前持续执行目标
 

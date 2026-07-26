@@ -4551,7 +4551,7 @@ class ComplianceWatchTests(unittest.TestCase):
     def test_company_normative_reviewed_links_are_content_bound_and_public_only(self) -> None:
         reviewed = load_company_normative_reviewed_links(PROJECT_ROOT)
         self.assertEqual(reviewed["reviewed_at"], "2026-07-26")
-        self.assertEqual(len(reviewed["items"]), 17)
+        self.assertEqual(len(reviewed["items"]), 18)
         manifest = json.loads(
             (
                 PROJECT_ROOT
@@ -4575,6 +4575,13 @@ class ComplianceWatchTests(unittest.TestCase):
             [
                 "https://std.samr.gov.cn/gb/search/gbDetailed"
                 "?id=71F772D77C99D3A7E05397BE0A0AB82A"
+            ],
+        )
+        self.assertEqual(
+            reviewed_by_id["cwcompany_normative_0067"]["official_urls"],
+            [
+                "https://std.samr.gov.cn/gb/search/gbDetailed"
+                "?id=71F772D7C520D3A7E05397BE0A0AB82A"
             ],
         )
         raw = (
