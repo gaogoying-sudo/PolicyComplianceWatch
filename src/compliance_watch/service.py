@@ -1064,6 +1064,22 @@ def certification_candidate_tombstone(
     }
 
 
+def _certification_tombstone_from_review_row(
+    row: dict[str, Any],
+) -> dict[str, Any]:
+    current_payload = json_load(row.get("current_payload_json"), {})
+    context = (
+        current_payload.get("_candidate_context", {})
+        if isinstance(current_payload, dict)
+        else {}
+    )
+    return certification_candidate_tombstone(
+        row["candidate_id"],
+        row,
+        context if isinstance(context, dict) else {},
+    )
+
+
 NOTIFICATION_TARGET_ID = re.compile(r"^[a-z][a-z0-9_-]{1,63}$")
 NOTIFICATION_TARGET_CHANNELS = {"local_markdown", "feishu", "email"}
 
@@ -1517,20 +1533,7 @@ class ComplianceWatchService:
                 }
                 historical_candidates = []
                 for row in ordered_missing_rows:
-                    current_payload = json_load(
-                        row.get("current_payload_json"),
-                        {},
-                    )
-                    context = (
-                        current_payload.get("_candidate_context", {})
-                        if isinstance(current_payload, dict)
-                        else {}
-                    )
-                    tombstone = certification_candidate_tombstone(
-                        row["candidate_id"],
-                        row,
-                        context if isinstance(context, dict) else {},
-                    )
+                    tombstone = _certification_tombstone_from_review_row(row)
                     historical_candidates.append(tombstone["candidate"])
                 historical_result = list_certification_intake(
                     self.paths,
@@ -1592,17 +1595,7 @@ class ComplianceWatchService:
             if not review or not row:
                 raise
             candidate_available = False
-            current_payload = json_load(row.get("current_payload_json"), {})
-            context = (
-                current_payload.get("_candidate_context", {})
-                if isinstance(current_payload, dict)
-                else {}
-            )
-            detail = certification_candidate_tombstone(
-                candidate_id,
-                review,
-                context if isinstance(context, dict) else {},
-            )
+            detail = _certification_tombstone_from_review_row(row)
             detail["coverage"]["live_connector"] = (
                 self._certification_live_connector_health()
             )
