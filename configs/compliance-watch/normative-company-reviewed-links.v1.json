@@ -52,6 +52,22 @@
       ]
     },
     {
+      "item_id": "cwcompany_normative_0028",
+      "item_fingerprint": "c17a5028787d6ba2e03273302f932a3ccb16c1c994c4eb9d56973e56621a7c6b",
+      "official_urls": [
+        "https://www.etsi.org/deliver/etsi_en/300300_300399/300328/02.02.02_60/en_300328v020202p.pdf",
+        "https://portal.etsi.org/webapp/WorkProgram/Report_WorkItem.asp?WKI_ID=73699"
+      ]
+    },
+    {
+      "item_id": "cwcompany_normative_0029",
+      "item_fingerprint": "a16a223c6ba8bedb437d34fc20683b858c019740b91f8e052ff3b401922894b0",
+      "official_urls": [
+        "https://www.etsi.org/deliver/etsi_en/301800_301899/301893/02.01.01_60/en_301893v020101p.pdf",
+        "https://www.etsi.org/deliver/etsi_en/301800_301899/301893/02.02.01_60/en_301893v020201p.pdf"
+      ]
+    },
+    {
       "item_id": "cwcompany_normative_0034",
       "item_fingerprint": "cefa03e531dab8a0cb740ba97afc59d454a5737f3b69b81fb39ffaaa6f36799d",
       "official_urls": [

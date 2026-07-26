@@ -131,6 +131,21 @@ SAMR_MACHINERY_REVIEWED_LINKS = {
     ),
 }
 
+ETSI_RF_REVIEWED_LINKS = {
+    "cwcompany_normative_0028": (
+        "https://www.etsi.org/deliver/etsi_en/300300_300399/300328/"
+        "02.02.02_60/en_300328v020202p.pdf",
+        "https://portal.etsi.org/webapp/WorkProgram/"
+        "Report_WorkItem.asp?WKI_ID=73699",
+    ),
+    "cwcompany_normative_0029": (
+        "https://www.etsi.org/deliver/etsi_en/301800_301899/301893/"
+        "02.01.01_60/en_301893v020101p.pdf",
+        "https://www.etsi.org/deliver/etsi_en/301800_301899/301893/"
+        "02.02.01_60/en_301893v020201p.pdf",
+    ),
+}
+
 
 class ComplianceWatchTests(unittest.TestCase):
     def setUp(self) -> None:
@@ -4238,8 +4253,8 @@ class ComplianceWatchTests(unittest.TestCase):
     def test_normative_monitoring_coverage_maps_all_verified_paths_without_auto_activation(self) -> None:
         service = ComplianceWatchService(self.paths)
         coverage = service.normative_monitoring_coverage()
-        expected_path_count = 49
-        expected_source_count = 78
+        expected_path_count = 51
+        expected_source_count = 82
         expected_manual_query_count = 2
         expected_automatic_count = (
             expected_source_count - expected_manual_query_count
@@ -4363,6 +4378,31 @@ class ComplianceWatchTests(unittest.TestCase):
                 and source["rights_boundary"]
                 == "只保存官方公开元数据、版本信息和哈希，不抓取受版权保护正文"
                 for source in samr_machinery_sources
+            )
+        )
+        etsi_sources = {
+            source["url"]: source
+            for source in sources
+            if source["url"]
+            in {
+                url
+                for official_urls in ETSI_RF_REVIEWED_LINKS.values()
+                for url in official_urls
+            }
+        }
+        self.assertEqual(len(etsi_sources), 4)
+        self.assertEqual(
+            etsi_sources[
+                ETSI_RF_REVIEWED_LINKS["cwcompany_normative_0028"][1]
+            ]["capture_mode"],
+            "public_page",
+        )
+        self.assertTrue(
+            all(
+                source["capture_mode"] == "public_document"
+                and source["storage_policy"] == "owner_only_snapshot_and_diff"
+                for url, source in etsi_sources.items()
+                if url.endswith(".pdf")
             )
         )
         certificate_search = next(
@@ -4652,7 +4692,7 @@ class ComplianceWatchTests(unittest.TestCase):
     def test_company_normative_reviewed_links_are_content_bound_and_public_only(self) -> None:
         reviewed = load_company_normative_reviewed_links(PROJECT_ROOT)
         self.assertEqual(reviewed["reviewed_at"], "2026-07-26")
-        self.assertEqual(len(reviewed["items"]), 26)
+        self.assertEqual(len(reviewed["items"]), 28)
         manifest = json.loads(
             (
                 PROJECT_ROOT
@@ -4703,6 +4743,11 @@ class ComplianceWatchTests(unittest.TestCase):
                 "?id=71F772D7E121D3A7E05397BE0A0AB82A"
             ],
         )
+        for item_id, official_urls in ETSI_RF_REVIEWED_LINKS.items():
+            self.assertEqual(
+                reviewed_by_id[item_id]["official_urls"],
+                list(official_urls),
+            )
         for item_id, official_urls in SAMR_MACHINERY_REVIEWED_LINKS.items():
             self.assertEqual(
                 reviewed_by_id[item_id]["official_urls"],
@@ -4982,7 +5027,7 @@ class ComplianceWatchTests(unittest.TestCase):
     def test_normative_monitoring_bootstrap_is_complete_bounded_and_idempotent(self) -> None:
         orchestrator = Orchestrator(self.paths)
         coverage = orchestrator.service.normative_monitoring_coverage()
-        expected_source_count = 88
+        expected_source_count = 92
         expected_manual_query_count = 2
         expected_automatic_count = (
             expected_source_count - expected_manual_query_count
