@@ -21,6 +21,7 @@ from pydantic import (
     model_validator,
 )
 
+from .certification_intake import CertificationReviewStatus
 from .config import RuntimePaths
 from .orchestration import Orchestrator
 from .security import safe_excerpt
@@ -49,13 +50,6 @@ CertificationCategory = Literal[
 ]
 CertificationSignalStrength = Literal["high", "medium", "low"]
 CertificationDocumentCoverage = Literal["specific_documents", "message_only"]
-CertificationReviewStatus = Literal[
-    "not_started",
-    "draft",
-    "ready_for_confirmation",
-    "stale",
-    "established",
-]
 
 
 class ReviewAction(BaseModel):
@@ -426,6 +420,7 @@ class CertificationIntakeCandidateResponse(BaseModel):
 
 
 class CertificationIntakeListItemResponse(CertificationIntakeCandidateResponse):
+    candidate_available: bool
     review_status: CertificationReviewStatus
     review_version: Optional[int] = Field(ge=1)
     review_updated_at: Optional[str]
@@ -564,7 +559,7 @@ class CertificationIntakeReviewVersionResponse(BaseModel):
 class CertificationSelectionGateResponse(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    status: Literal["not_started", "draft", "ready_for_confirmation", "stale", "established"]
+    status: CertificationReviewStatus
     ready_for_confirmation: bool
     missing_fields: list[str]
     formal_promotion_eligible: Literal[False]

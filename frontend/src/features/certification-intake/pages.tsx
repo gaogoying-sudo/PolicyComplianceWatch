@@ -58,13 +58,17 @@ const documentCoverageLabels: Record<string, string> = {
   message_only: "仅消息线索",
 };
 
-const selectionStatusLabels: Record<string, string> = {
+type Candidate = CertificationIntakeListResponse["items"][number];
+type Coverage = CertificationIntakeListResponse["coverage"];
+type ReviewStatus = Candidate["review_status"];
+
+const selectionStatusLabels = {
   not_started: "未开始",
   draft: "草稿",
   ready_for_confirmation: "待人工确认",
   stale: "证据已变化",
   established: "已建立项目",
-};
+} satisfies Record<ReviewStatus, string>;
 
 const availabilityLabels: Record<string, string> = {
   healthy: "资料可用",
@@ -92,9 +96,6 @@ const fieldLabels: Record<string, string> = {
   evidence_scope: "已核对的证据范围",
 };
 
-type Candidate = CertificationIntakeListResponse["items"][number];
-type Coverage = CertificationIntakeListResponse["coverage"];
-
 function normalizedComparisonIds(value: string | null) {
   const result: string[] = [];
   for (const candidateId of (value ?? "").split(",")) {
@@ -111,6 +112,18 @@ function normalizedComparisonIds(value: string | null) {
 
 function Page({ children, className = "" }: { children: ReactNode; className?: string }) {
   return <div className={`page ${className}`.trim()}>{children}</div>;
+}
+
+function isReviewStatus(value: string): value is ReviewStatus {
+  return Object.hasOwn(selectionStatusLabels, value);
+}
+
+function candidateDestination(candidate: Candidate) {
+  if (candidate.project_id) {
+    return `/compliance-watch/projects/${encodeURIComponent(candidate.project_id)}`;
+  }
+  const candidatePath = `/compliance-watch/certification-intake/${encodeURIComponent(candidate.candidate_id)}`;
+  return candidate.candidate_available ? candidatePath : `${candidatePath}/review`;
 }
 
 function dateOnly(value?: string | null) {
@@ -173,13 +186,22 @@ function IntakeBoundary({ coverage }: { coverage: Coverage }) {
 }
 
 function CandidateTitle({ candidate }: { candidate: Candidate }) {
-  const detailPath = `/compliance-watch/certification-intake/${encodeURIComponent(candidate.candidate_id)}`;
+  const detailPath = candidateDestination(candidate);
+  const actionLabel = candidate.project_id
+    ? "进入认证项目"
+    : candidate.candidate_available
+      ? "核对证据"
+      : "回放核对记录";
   return (
     <div className="intake-candidate-title">
       <span><MessagesSquare size={17} /></span>
       <div>
         <Link className="intake-candidate-title__link" to={detailPath}>{candidate.title}</Link>
-        <small>候选证据 · {candidate.sample_count} 条样本 · 特异文档 {candidate.ready_specific_document_count}/{candidate.specific_document_count} 份可读</small>
+        <small>
+          {candidate.candidate_available
+            ? `候选证据 · ${candidate.sample_count} 条样本 · 特异文档 ${candidate.ready_specific_document_count}/${candidate.specific_document_count} 份可读`
+            : "当前候选已从接管清单消失 · 仅回放已保存的核对记录"}
+        </small>
         <span className="intake-candidate-title__mobile-meta">
           <CategoryBadge value={candidate.dominant_category} />
           <SignalBadge value={candidate.signal_strength} />
@@ -188,10 +210,10 @@ function CandidateTitle({ candidate }: { candidate: Candidate }) {
         </span>
         <Link
           className="intake-candidate-title__mobile-action"
-          aria-label={`核对证据 ${candidate.title}`}
+          aria-label={`${actionLabel} ${candidate.title}`}
           to={detailPath}
         >
-          核对证据 <ArrowUpRight size={14} />
+          {actionLabel} <ArrowUpRight size={14} />
         </Link>
       </div>
     </div>
@@ -211,6 +233,7 @@ function CandidateComparison({
   const [details, setDetails] = useState<CertificationIntakeDetailResponse[]>([]);
   const [error, setError] = useState<Error | null>(null);
   const [loading, setLoading] = useState(true);
+  const [unavailableIds, setUnavailableIds] = useState<string[]>([]);
   const [reloadToken, setReloadToken] = useState(0);
 
   useEffect(() => {
@@ -218,10 +241,23 @@ function CandidateComparison({
     const ids = comparisonKey.split(",").filter(Boolean);
     setLoading(true);
     setError(null);
-    Promise.all(ids.map((candidateId) => api.certificationIntakeCandidate(candidateId)))
-      .then((items) => {
+    setUnavailableIds([]);
+    Promise.allSettled(ids.map((candidateId) => api.certificationIntakeCandidate(candidateId)))
+      .then((results) => {
         if (!active) return;
+        const items = results.flatMap((result) =>
+          result.status === "fulfilled" ? [result.value] : []
+        );
+        const unavailable = results.flatMap((result, index) =>
+          result.status === "rejected" ? [ids[index]] : []
+        );
         setDetails(items);
+        setUnavailableIds(unavailable);
+        setError(
+          items.length === 0 && unavailable.length > 0
+            ? new Error("所选候选已无法从当前接管清单读取，请清空比较并从核对记录回放。")
+            : null,
+        );
         setLoading(false);
       })
       .catch((reason: unknown) => {
@@ -255,7 +291,13 @@ function CandidateComparison({
           <button className="button button--secondary" type="button" onClick={() => setReloadToken((value) => value + 1)}>重试</button>
         </div>
       ) : (
-        <div className={`intake-compare-grid intake-compare-grid--${details.length}`}>
+        <>
+          {unavailableIds.length ? (
+            <div className="intake-compare-status" role="status">
+              {unavailableIds.length} 个所选候选已无法从当前清单读取；其余候选仍可比较，历史项请从核对记录回放。
+            </div>
+          ) : null}
+          <div className={`intake-compare-grid intake-compare-grid--${details.length}`}>
           {details.map((detail, index) => {
             const candidate = detail.candidate;
             const activeCategories = Object.entries(candidate.category_counts)
@@ -336,7 +378,8 @@ function CandidateComparison({
               </article>
             );
           })}
-        </div>
+          </div>
+        </>
       )}
     </section>
   );
@@ -350,7 +393,7 @@ export function CertificationIntakePage() {
   const rawDocumentCoverage = params.get("document_coverage") ?? "";
   const documentCoverage = Object.hasOwn(documentCoverageLabels, rawDocumentCoverage) ? rawDocumentCoverage : "";
   const rawReviewStatus = params.get("review_status") ?? "";
-  const reviewStatus = Object.hasOwn(selectionStatusLabels, rawReviewStatus) ? rawReviewStatus : "";
+  const reviewStatus = isReviewStatus(rawReviewStatus) ? rawReviewStatus : "";
   const pilotReviewScopeActive = signal === "high" && documentCoverage === "specific_documents";
   const rawOffset = Number.parseInt(params.get("offset") ?? "0", 10);
   const offset = Number.isFinite(rawOffset) && rawOffset > 0 ? rawOffset : 0;
@@ -409,6 +452,7 @@ export function CertificationIntakePage() {
 
   const data = resource.data;
   const liveConnector = data.coverage.live_connector;
+  const hasFormalProjects = data.summary.formal_projects > 0;
   const first = data.total ? offset + 1 : 0;
   const last = Math.min(offset + data.items.length, data.total);
   return (
@@ -425,7 +469,14 @@ export function CertificationIntakePage() {
         <article className="intake-summary--attention"><ShieldAlert /><span>高信号工作簇<strong>{data.summary.high_signal_groups}</strong><small>优先人工归并</small></span></article>
         <article><MessagesSquare /><span>候选消息<strong>{data.summary.candidate_messages}</strong><small>{data.summary.recent_groups} 个簇近 30 天有线索</small></span></article>
         <article><FileCheck2 /><span>候选文档<strong>{data.summary.ready_documents}/{data.summary.document_candidates}</strong><small>正文可读 / 全部候选</small></span></article>
-        <article className="intake-summary--gate"><CircleSlash2 /><span>正式项目<strong>{data.summary.formal_projects}</strong><small>人工确认前保持 0</small></span></article>
+        <article className="intake-summary--gate">
+          {hasFormalProjects ? <ShieldCheck /> : <CircleSlash2 />}
+          <span>
+            正式项目
+            <strong>{data.summary.formal_projects}</strong>
+            <small>{hasFormalProjects ? "已由人工确认建档" : "人工确认前保持 0"}</small>
+          </span>
+        </article>
       </section>
 
       <section className="intake-readiness" aria-label="试点准备状态">
@@ -433,7 +484,11 @@ export function CertificationIntakePage() {
           {data.coverage.upstream_health === "healthy" ? <ShieldCheck /> : <ShieldAlert />}
         </span>
         <div>
-          <strong>还需要选择并确认首个真实项目</strong>
+          <strong>
+            {hasFormalProjects
+              ? `已建立 ${data.summary.formal_projects} 个正式项目，继续核对剩余候选`
+              : "还需要选择并确认首个真实项目"}
+          </strong>
           <p>
             线索资料：<b>{availabilityLabels[data.coverage.upstream_health] ?? statusLabel(data.coverage.upstream_health)}</b>（{observedAt(data.coverage.upstream_health_observed_at)}）；
             当前可读范围：<b>{availabilityLabels[liveConnector?.coverage_status ?? "missing"] ?? statusLabel(liveConnector?.coverage_status)}</b>
@@ -537,7 +592,15 @@ export function CertificationIntakePage() {
               <tbody>
                 {data.items.map((candidate) => {
                   const selected = comparedSet.has(candidate.candidate_id);
-                  const selectionBlocked = !selected && comparedIds.length >= MAX_COMPARED_CANDIDATES;
+                  const comparisonUnavailable = !candidate.candidate_available;
+                  const selectionBlocked = comparisonUnavailable
+                    || (!selected && comparedIds.length >= MAX_COMPARED_CANDIDATES);
+                  const actionPath = candidateDestination(candidate);
+                  const actionLabel = candidate.project_id
+                    ? "进入认证项目"
+                    : comparisonUnavailable
+                      ? "回放核对记录"
+                      : "审阅";
                   return (
                     <tr className={selected ? "intake-table__row--selected" : ""} key={candidate.candidate_id}>
                       <td>
@@ -546,7 +609,9 @@ export function CertificationIntakePage() {
                             type="checkbox"
                             checked={selected}
                             disabled={selectionBlocked}
-                            aria-label={`加入比较 ${candidate.title}`}
+                            aria-label={comparisonUnavailable
+                              ? `历史候选不可比较 ${candidate.title}`
+                              : `加入比较 ${candidate.title}`}
                             onChange={(event) => toggleComparison(candidate.candidate_id, event.target.checked)}
                           />
                           <span aria-hidden="true" />
@@ -560,7 +625,7 @@ export function CertificationIntakePage() {
                       </td>
                       <td><strong>{dateOnly(candidate.latest_hit)}</strong><span className="cell-subtitle">{candidate.evidence_status === "candidate" ? "候选线索，待人工确认" : statusLabel(candidate.evidence_status)}</span></td>
                       <td><ReviewProgress candidate={candidate} /></td>
-                      <td><Link className="row-action" aria-label={`审阅 ${candidate.title}`} to={`/compliance-watch/certification-intake/${encodeURIComponent(candidate.candidate_id)}`}><ArrowUpRight size={15} /></Link></td>
+                      <td><Link className="row-action" aria-label={`${actionLabel} ${candidate.title}`} to={actionPath}><ArrowUpRight size={15} /></Link></td>
                     </tr>
                   );
                 })}

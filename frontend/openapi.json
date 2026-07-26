@@ -6856,6 +6856,10 @@
             "const": "blocked",
             "title": "Promotion Status"
           },
+          "candidate_available": {
+            "type": "boolean",
+            "title": "Candidate Available"
+          },
           "review_status": {
             "type": "string",
             "enum": [
@@ -6928,6 +6932,7 @@
           "category_counts",
           "matched_terms",
           "promotion_status",
+          "candidate_available",
           "review_status",
           "review_version",
           "review_updated_at",

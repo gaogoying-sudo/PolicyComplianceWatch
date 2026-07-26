@@ -83,6 +83,9 @@ class CertificationReviewProgress(TypedDict):
     candidate_snapshot_hash: str
 
 
+CertificationIntakeProjection = tuple[dict[str, Any], list[dict[str, Any]]]
+
+
 def certification_review_status(
     *,
     review_exists: bool,
@@ -285,6 +288,13 @@ def _groups(payload: dict[str, Any]) -> list[dict[str, Any]]:
     )
 
 
+def prepare_intake_projection(paths: RuntimePaths) -> CertificationIntakeProjection:
+    """Read and normalize the owner-only intake projection once per request."""
+
+    payload = _load(paths)
+    return payload, _groups(payload)
+
+
 def _coverage(payload: dict[str, Any]) -> dict[str, Any]:
     source = payload.get("source") if isinstance(payload.get("source"), dict) else {}
     checks = (
@@ -451,16 +461,29 @@ def list_intake(
     category: Optional[str] = None,
     signal_strength: Optional[str] = None,
     document_coverage: Optional[str] = None,
-    review_status: Optional[str] = None,
+    review_status: Optional[CertificationReviewStatus] = None,
     limit: int = 50,
     offset: int = 0,
     source_registry: Optional[dict[str, int]] = None,
     review_progress: Optional[dict[str, CertificationReviewProgress]] = None,
+    historical_candidates: Optional[list[dict[str, Any]]] = None,
+    projection: Optional[CertificationIntakeProjection] = None,
 ) -> dict[str, Any]:
-    payload = _load(paths)
+    payload, all_rows = projection or prepare_intake_projection(paths)
     coverage = _coverage(payload)
-    all_rows = _groups(payload)
-    rows = all_rows
+    current_ids = {row["candidate_id"] for row in all_rows}
+    historical_rows = []
+    for value in historical_candidates or []:
+        if not isinstance(value, dict):
+            continue
+        candidate_id = value.get("candidate_id")
+        if not isinstance(candidate_id, str) or candidate_id in current_ids:
+            continue
+        row = dict(value)
+        row["_samples"] = []
+        row["_missing_from_current_intake"] = True
+        historical_rows.append(row)
+    rows = [*all_rows, *historical_rows]
     if review_status and review_status not in REVIEW_STATUSES:
         raise ValueError("未知候选核对状态")
     cleaned_query = safe_excerpt(query, 120).casefold() if query else ""
@@ -482,31 +505,102 @@ def list_intake(
     if document_coverage and document_coverage not in DOCUMENT_COVERAGES:
         raise ValueError("未知候选文档覆盖筛选")
     progress_by_candidate = review_progress or {}
-    enriched_rows = []
-    for row in rows:
-        related_documents = _related_documents(payload, row)
-        samples = _candidate_samples(row)
-        item = dict(row)
-        progress = progress_by_candidate.get(row["candidate_id"], {})
+    related_documents_by_candidate: dict[str, list[dict[str, Any]]] = {}
+    samples_by_candidate: dict[str, list[dict[str, Any]]] = {}
+    status_by_candidate: dict[str, CertificationReviewStatus] = {}
+
+    def progress_for(row: dict[str, Any]) -> dict[str, Any]:
+        return progress_by_candidate.get(row["candidate_id"], {})
+
+    def related_documents_for(row: dict[str, Any]) -> list[dict[str, Any]]:
+        candidate_id = row["candidate_id"]
+        if candidate_id not in related_documents_by_candidate:
+            related_documents_by_candidate[candidate_id] = (
+                []
+                if row.get("_missing_from_current_intake")
+                else _related_documents(payload, row)
+            )
+        return related_documents_by_candidate[candidate_id]
+
+    def samples_for(row: dict[str, Any]) -> list[dict[str, Any]]:
+        candidate_id = row["candidate_id"]
+        if candidate_id not in samples_by_candidate:
+            samples_by_candidate[candidate_id] = (
+                []
+                if row.get("_missing_from_current_intake")
+                else _candidate_samples(row)
+            )
+        return samples_by_candidate[candidate_id]
+
+    def status_for(row: dict[str, Any]) -> CertificationReviewStatus:
+        candidate_id = row["candidate_id"]
+        if candidate_id in status_by_candidate:
+            return status_by_candidate[candidate_id]
+        progress = progress_for(row)
         saved_review_status = progress.get("saved_status")
         stale = bool(
             progress
             and not progress.get("project_id")
-            and progress.get("candidate_snapshot_hash")
-            and progress["candidate_snapshot_hash"]
-            != _candidate_snapshot_hash(
-                row,
-                samples,
-                related_documents,
-                coverage,
+            and (
+                row.get("_missing_from_current_intake")
+                or (
+                    progress.get("candidate_snapshot_hash")
+                    and progress["candidate_snapshot_hash"]
+                    != _candidate_snapshot_hash(
+                        row,
+                        samples_for(row),
+                        related_documents_for(row),
+                        coverage,
+                    )
+                )
             )
         )
-        item["review_status"] = certification_review_status(
+        status = certification_review_status(
             review_exists=bool(progress),
             ready_for_confirmation=saved_review_status == "ready_for_confirmation",
             stale=stale,
             project_established=bool(progress.get("project_id")),
         )
+        status_by_candidate[candidate_id] = status
+        return status
+
+    if review_status == "not_started":
+        rows = [row for row in rows if not progress_for(row)]
+    elif review_status == "established":
+        rows = [row for row in rows if progress_for(row).get("project_id")]
+    elif review_status in {"draft", "ready_for_confirmation", "stale"}:
+        rows = [
+            row
+            for row in rows
+            if progress_for(row) and not progress_for(row).get("project_id")
+        ]
+
+    if document_coverage:
+        rows = [
+            row
+            for row in rows
+            if not row.get("_missing_from_current_intake")
+            and (
+                bool(related_documents_for(row))
+                if document_coverage == "specific_documents"
+                else not related_documents_for(row)
+            )
+        ]
+    if review_status:
+        rows = [row for row in rows if status_for(row) == review_status]
+
+    total = len(rows)
+    visible = []
+    for row in rows[offset : offset + limit]:
+        related_documents = related_documents_for(row)
+        samples = samples_for(row)
+        item = dict(row)
+        progress = progress_for(row)
+        candidate_available = not bool(row.get("_missing_from_current_intake"))
+        item.pop("_samples", None)
+        item.pop("_missing_from_current_intake", None)
+        item["candidate_available"] = candidate_available
+        item["review_status"] = status_for(row)
         item["review_version"] = progress.get("version")
         item["review_updated_at"] = progress.get("updated_at")
         item["project_id"] = progress.get("project_id")
@@ -515,24 +609,6 @@ def list_intake(
         item["ready_specific_document_count"] = sum(
             document["body_status"] == "ready" for document in related_documents
         )
-        enriched_rows.append(item)
-    if document_coverage == "specific_documents":
-        enriched_rows = [
-            row for row in enriched_rows if row["specific_document_count"] > 0
-        ]
-    elif document_coverage == "message_only":
-        enriched_rows = [
-            row for row in enriched_rows if row["specific_document_count"] == 0
-        ]
-    if review_status:
-        enriched_rows = [
-            row for row in enriched_rows if row["review_status"] == review_status
-        ]
-    total = len(enriched_rows)
-    visible = []
-    for row in enriched_rows[offset : offset + limit]:
-        item = dict(row)
-        item.pop("_samples", None)
         visible.append(item)
     return {
         "schema_version": SCHEMA_VERSION,

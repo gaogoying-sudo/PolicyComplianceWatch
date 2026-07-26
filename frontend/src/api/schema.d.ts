@@ -2104,6 +2104,8 @@ export interface components {
              * @constant
              */
             promotion_status: "blocked";
+            /** Candidate Available */
+            candidate_available: boolean;
             /**
              * Review Status
              * @enum {string}

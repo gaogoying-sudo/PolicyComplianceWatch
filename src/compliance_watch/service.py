@@ -18,9 +18,11 @@ from urllib.parse import parse_qs, urlsplit
 from urllib.request import Request, urlopen
 
 from .backups import retention_plan
+from .certification_intake import CertificationReviewStatus
 from .certification_intake import certification_review_status
 from .certification_intake import detail as certification_intake_detail
 from .certification_intake import list_intake as list_certification_intake
+from .certification_intake import prepare_intake_projection
 from .config import RuntimePaths, load_yaml
 from .connectors import WorkManagementConnector, resolve_knowledge_references
 from .connectors import search_knowledge as search_knowledge_federation
@@ -1326,6 +1328,116 @@ class ComplianceWatchService:
             "checked_at": checked_at,
         }
 
+    def _certification_review_rows_for_candidates(
+        self,
+        candidate_ids: set[str],
+        *,
+        include_context: bool = False,
+    ) -> list[dict[str, Any]]:
+        rows: list[dict[str, Any]] = []
+        ordered_ids = sorted(candidate_ids)
+        for start in range(0, len(ordered_ids), 500):
+            batch = ordered_ids[start : start + 500]
+            placeholders = ",".join("?" for _ in batch)
+            context_column = (
+                ",version.payload_json AS current_payload_json"
+                if include_context
+                else ""
+            )
+            context_join = (
+                """
+                LEFT JOIN certification_intake_review_versions AS version
+                  ON version.candidate_id=review.candidate_id
+                 AND version.version_no=review.current_version
+                """
+                if include_context
+                else ""
+            )
+            rows.extend(
+                self.database.query(
+                    f"""
+                    SELECT review.candidate_id,review.candidate_snapshot_hash,
+                           review.status,review.current_version,review.updated_at,
+                           project.project_id{context_column}
+                    FROM certification_intake_reviews AS review
+                    LEFT JOIN certification_projects AS project
+                      ON project.source_candidate_id=review.candidate_id
+                    {context_join}
+                    WHERE review.candidate_id IN ({placeholders})
+                    """,
+                    tuple(batch),
+                )
+            )
+        return rows
+
+    def _certification_missing_stale_review_metadata(
+        self,
+        current_ids: set[str],
+        *,
+        query: Optional[str],
+        category: Optional[str],
+        signal_strength: Optional[str],
+    ) -> list[dict[str, Any]]:
+        # Keep the list scan compact: extract only fields needed for filtering
+        # and load the full redacted review context for the visible page later.
+        rows = self.database.query(
+            """
+            SELECT review.candidate_id,review.updated_at,project.project_id,
+                   json_extract(
+                       version.payload_json,
+                       '$._candidate_context.candidate.title'
+                   ) AS candidate_title,
+                   json_extract(
+                       version.payload_json,
+                       '$._candidate_context.candidate.signal_strength'
+                   ) AS candidate_signal_strength,
+                   json_extract(
+                       version.payload_json,
+                       '$._candidate_context.candidate.category_counts'
+                   ) AS category_counts_json,
+                   json_extract(
+                       version.payload_json,
+                       '$._candidate_context.candidate.matched_terms'
+                   ) AS matched_terms_json
+            FROM certification_intake_reviews AS review
+            LEFT JOIN certification_intake_review_versions AS version
+              ON version.candidate_id=review.candidate_id
+             AND version.version_no=review.current_version
+            LEFT JOIN certification_projects AS project
+              ON project.source_candidate_id=review.candidate_id
+            """
+        )
+        cleaned_query = safe_excerpt(query, 120).casefold() if query else ""
+        filtered = []
+        for row in rows:
+            if row["candidate_id"] in current_ids or row.get("project_id"):
+                continue
+            title = safe_excerpt(row.get("candidate_title"), 240)
+            matched_terms = json_load(row.get("matched_terms_json"), [])
+            category_counts = json_load(row.get("category_counts_json"), {})
+            if cleaned_query and (
+                cleaned_query not in title.casefold()
+                and not any(
+                    cleaned_query in safe_excerpt(term, 120).casefold()
+                    for term in matched_terms
+                    if isinstance(term, str)
+                )
+            ):
+                continue
+            if category and (
+                not isinstance(category_counts, dict)
+                or int(category_counts.get(category) or 0) <= 0
+            ):
+                continue
+            if signal_strength and row.get("candidate_signal_strength") != signal_strength:
+                continue
+            filtered.append(row)
+        return sorted(
+            filtered,
+            key=lambda row: (row.get("updated_at") or "", row["candidate_id"]),
+            reverse=True,
+        )
+
     def certification_intake(
         self,
         *,
@@ -1333,19 +1445,14 @@ class ComplianceWatchService:
         category: Optional[str] = None,
         signal_strength: Optional[str] = None,
         document_coverage: Optional[str] = None,
-        review_status: Optional[str] = None,
+        review_status: Optional[CertificationReviewStatus] = None,
         limit: int = 50,
         offset: int = 0,
     ) -> dict[str, Any]:
-        review_rows = self.database.query(
-            """
-            SELECT review.candidate_id,review.candidate_snapshot_hash,
-                   review.status,review.current_version,review.updated_at,
-                   project.project_id
-            FROM certification_intake_reviews AS review
-            LEFT JOIN certification_projects AS project
-              ON project.source_candidate_id=review.candidate_id
-            """
+        projection = prepare_intake_projection(self.paths)
+        current_ids = {row["candidate_id"] for row in projection[1]}
+        review_rows = self._certification_review_rows_for_candidates(
+            current_ids,
         )
         review_progress = {
             row["candidate_id"]: {
@@ -1368,9 +1475,79 @@ class ComplianceWatchService:
             offset=offset,
             source_registry=self._structured_source_readiness(),
             review_progress=review_progress,
+            projection=projection,
         )
-        result["summary"]["formal_projects"] = sum(
-            bool(row.get("project_id")) for row in review_rows
+        if review_status in {None, "stale"} and not document_coverage:
+            missing_metadata = self._certification_missing_stale_review_metadata(
+                current_ids,
+                query=query,
+                category=category,
+                signal_strength=signal_strength,
+            )
+            current_total = result["total"]
+            remaining = max(0, limit - len(result["items"]))
+            historical_offset = max(0, offset - current_total)
+            selected_metadata = missing_metadata[
+                historical_offset : historical_offset + remaining
+            ]
+            if selected_metadata:
+                missing_rows = self._certification_review_rows_for_candidates(
+                    {row["candidate_id"] for row in selected_metadata},
+                    include_context=True,
+                )
+                missing_rows_by_id = {
+                    row["candidate_id"]: row for row in missing_rows
+                }
+                ordered_missing_rows = [
+                    missing_rows_by_id[row["candidate_id"]]
+                    for row in selected_metadata
+                    if row["candidate_id"] in missing_rows_by_id
+                ]
+                missing_progress = {
+                    row["candidate_id"]: {
+                        "saved_status": row["status"],
+                        "version": int(row["current_version"]),
+                        "updated_at": row["updated_at"],
+                        "project_id": row.get("project_id"),
+                        "candidate_snapshot_hash": row[
+                            "candidate_snapshot_hash"
+                        ],
+                    }
+                    for row in ordered_missing_rows
+                }
+                historical_candidates = []
+                for row in ordered_missing_rows:
+                    current_payload = json_load(
+                        row.get("current_payload_json"),
+                        {},
+                    )
+                    context = (
+                        current_payload.get("_candidate_context", {})
+                        if isinstance(current_payload, dict)
+                        else {}
+                    )
+                    tombstone = certification_candidate_tombstone(
+                        row["candidate_id"],
+                        row,
+                        context if isinstance(context, dict) else {},
+                    )
+                    historical_candidates.append(tombstone["candidate"])
+                historical_result = list_certification_intake(
+                    self.paths,
+                    query=query,
+                    category=category,
+                    signal_strength=signal_strength,
+                    review_status="stale",
+                    limit=remaining,
+                    offset=0,
+                    review_progress=missing_progress,
+                    historical_candidates=historical_candidates,
+                    projection=(projection[0], []),
+                )
+                result["items"].extend(historical_result["items"])
+            result["total"] = current_total + len(missing_metadata)
+        result["summary"]["formal_projects"] = int(
+            self.database.scalar("SELECT COUNT(*) FROM certification_projects") or 0
         )
         result["coverage"]["live_connector"] = (
             self._certification_live_connector_health()

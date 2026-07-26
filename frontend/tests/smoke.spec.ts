@@ -2511,7 +2511,8 @@ test("certification intake exposes real candidate clusters without inventing for
     source_registry?: { total?: number; api_verified?: number };
   };
   expect(listing.total).toBeGreaterThan(0);
-  expect(listing.summary?.formal_projects).toBe(0);
+  const formalProjects = listing.summary?.formal_projects ?? 0;
+  expect(formalProjects).toBeGreaterThanOrEqual(0);
   expect(listing.summary?.high_signal_groups).toBeGreaterThan(0);
   expect(listing.coverage?.upstream_health).toBeTruthy();
   expect(listing.coverage?.upstream_health_observed_at).toBeTruthy();
@@ -2543,7 +2544,13 @@ test("certification intake exposes real candidate clusters without inventing for
     listing.source_registry?.total ?? 0,
   );
   await expect(page.getByText("候选工作簇不等于认证项目")).toBeVisible();
-  await expect(page.getByText("还需要选择并确认首个真实项目")).toBeVisible();
+  if (formalProjects > 0) {
+    await expect(
+      page.getByText(`已建立 ${formalProjects} 个正式项目，继续核对剩余候选`),
+    ).toBeVisible();
+  } else {
+    await expect(page.getByText("还需要选择并确认首个真实项目")).toBeVisible();
+  }
   const readiness = page.locator(".intake-readiness");
   const expectedUpstreamLabel = {
     ok: "资料健康",
@@ -2640,18 +2647,16 @@ test("certification intake narrows pilot review by candidate-specific document c
 });
 
 test("certification intake exposes and filters local review progress", async ({ page }) => {
+  const initialResponse = page.waitForResponse((response) =>
+    response.url().includes("/api/v1/certification-intake?")
+      && !response.url().includes("review_status=")
+  );
   await openProductRoute(
     page,
     "/compliance-watch/certification-intake?review_status=toString",
   );
   await expect(page.getByLabel("按核对进度筛选")).toHaveValue("");
-
-  const notStartedResponse = page.waitForResponse((response) =>
-    response.url().includes("/api/v1/certification-intake?")
-      && response.url().includes("review_status=not_started"),
-  );
-  await page.getByLabel("按核对进度筛选").selectOption("not_started");
-  const payload = (await (await notStartedResponse).json()) as {
+  const initialPayload = (await (await initialResponse).json()) as {
     total?: number;
     items?: Array<{
       review_status?: string;
@@ -2660,19 +2665,43 @@ test("certification intake exposes and filters local review progress", async ({ 
       project_id?: string | null;
     }>;
   };
-  expect(payload.items?.length).toBeGreaterThan(0);
-  expect(payload.items?.every((item) =>
-    item.review_status === "not_started"
-      && item.review_version === null
-      && item.review_updated_at === null
-      && item.project_id === null,
-  )).toBe(true);
   await expect(page.getByRole("columnheader", { name: "核对进度" })).toBeVisible();
-  await expect(page.locator(".intake-review-progress").first()).toContainText("未开始");
-  await expect(page.locator(".intake-review-progress").first()).toContainText(
-    "尚无本地核对记录",
-  );
-  expect(new URL(page.url()).searchParams.get("review_status")).toBe("not_started");
+  const selectedStatus = initialPayload.items?.[0]?.review_status;
+  const reviewStatusLabels: Record<string, string> = {
+    not_started: "未开始",
+    draft: "草稿",
+    ready_for_confirmation: "待人工确认",
+    stale: "证据已变化",
+    established: "已建立项目",
+  };
+  if (selectedStatus) {
+    expect(reviewStatusLabels[selectedStatus]).toBeTruthy();
+    const filteredResponse = page.waitForResponse((response) =>
+      response.url().includes("/api/v1/certification-intake?")
+        && response.url().includes(`review_status=${selectedStatus}`),
+    );
+    await page.getByLabel("按核对进度筛选").selectOption(selectedStatus);
+    const payload = (await (await filteredResponse).json()) as typeof initialPayload;
+    expect(payload.items?.length).toBeGreaterThan(0);
+    expect(payload.items?.every((item) => item.review_status === selectedStatus)).toBe(true);
+    if (selectedStatus === "not_started") {
+      expect(payload.items?.every((item) =>
+        item.review_version === null
+          && item.review_updated_at === null
+          && item.project_id === null,
+      )).toBe(true);
+    }
+    if (selectedStatus === "established") {
+      expect(payload.items?.every((item) => Boolean(item.project_id))).toBe(true);
+    }
+    await expect(page.locator(".intake-review-progress").first()).toContainText(
+      reviewStatusLabels[selectedStatus],
+    );
+    expect(new URL(page.url()).searchParams.get("review_status")).toBe(selectedStatus);
+  } else {
+    expect(initialPayload.total).toBe(0);
+    await expect(page.getByText("没有匹配的候选工作簇")).toBeVisible();
+  }
 
   await page.setViewportSize({ width: 1024, height: 900 });
   expect(
@@ -2694,14 +2723,100 @@ test("certification intake exposes and filters local review progress", async ({ 
   ).toBe(0);
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(
-    page.locator(".intake-candidate-title__mobile-meta .intake-review-progress").first(),
-  ).toContainText("未开始");
+  if (selectedStatus) {
+    await expect(
+      page.locator(".intake-candidate-title__mobile-meta .intake-review-progress").first(),
+    ).toContainText(reviewStatusLabels[selectedStatus]);
+  }
   expect(
     await page.evaluate(() =>
       document.documentElement.scrollWidth - document.documentElement.clientWidth
     ),
   ).toBe(0);
+});
+
+test("certification intake opens disappeared candidates through historical review", async ({ page }) => {
+  let candidateId = "";
+  let candidateTitle = "";
+  await page.route("**/api/v1/certification-intake?**", async (route) => {
+    const response = await route.fetch();
+    const payload = (await response.json()) as {
+      items?: Array<{
+        candidate_id: string;
+        title: string;
+        candidate_available?: boolean;
+        review_status?: string;
+        review_version?: number | null;
+        review_updated_at?: string | null;
+        project_id?: string | null;
+      }>;
+    };
+    const candidate = payload.items?.[0];
+    if (!candidate) throw new Error("certification intake candidate missing");
+    candidateId = candidate.candidate_id;
+    candidateTitle = candidate.title;
+    candidate.candidate_available = false;
+    candidate.review_status = "stale";
+    candidate.review_version = 1;
+    candidate.review_updated_at = "2026-07-26T13:30:00+08:00";
+    candidate.project_id = null;
+    await route.fulfill({ response, json: payload });
+  });
+
+  await openProductRoute(page, "/compliance-watch/certification-intake");
+  expect(candidateId).toMatch(/^cwintake_[0-9a-f]{20}$/);
+  const titleLink = page.getByRole("link", { name: candidateTitle, exact: true }).first();
+  await expect(titleLink).toHaveAttribute(
+    "href",
+    `/compliance-watch/certification-intake/${candidateId}/review`,
+  );
+  await expect(
+    page.getByText(
+      "当前候选已从接管清单消失 · 仅回放已保存的核对记录",
+      { exact: true },
+    ),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("checkbox", { name: `历史候选不可比较 ${candidateTitle}` }),
+  ).toBeDisabled();
+  await expect(
+    page.getByRole("link", { name: `回放核对记录 ${candidateTitle}` }).first(),
+  ).toHaveAttribute(
+    "href",
+    `/compliance-watch/certification-intake/${candidateId}/review`,
+  );
+
+  const reviewResponse = page.waitForResponse((response) =>
+    response.url().endsWith(`/api/v1/certification-intake/${candidateId}/review`)
+      && response.request().method() === "GET"
+  );
+  await titleLink.click();
+  expect((await reviewResponse).ok()).toBeTruthy();
+  await expect(page).toHaveURL(
+    new RegExp(`/compliance-watch/certification-intake/${candidateId}/review$`),
+  );
+  await expect(page.getByRole("heading", { level: 1, name: "试点确认草稿" })).toBeVisible();
+});
+
+test("certification intake updates guidance after a formal project exists", async ({ page }) => {
+  await page.route("**/api/v1/certification-intake?**", async (route) => {
+    const response = await route.fetch();
+    const payload = (await response.json()) as {
+      summary?: { formal_projects?: number };
+    };
+    if (!payload.summary) throw new Error("certification intake summary missing");
+    payload.summary.formal_projects = 1;
+    await route.fulfill({ response, json: payload });
+  });
+
+  await openProductRoute(page, "/compliance-watch/certification-intake");
+  const projectSummary = page.locator(".intake-summary--gate");
+  await expect(projectSummary).toContainText("正式项目");
+  await expect(projectSummary).toContainText("1");
+  await expect(projectSummary).toContainText("已由人工确认建档");
+  await expect(page.getByText("已建立 1 个正式项目，继续核对剩余候选")).toBeVisible();
+  await expect(page.getByText("还需要选择并确认首个真实项目")).toHaveCount(0);
+  await expect(page.getByText("人工确认前保持 0")).toHaveCount(0);
 });
 
 test("certification intake exposes a transparent reversible first review scope", async ({ page }) => {
@@ -2760,6 +2875,8 @@ test("certification intake compares only explicitly selected candidate evidence"
   await checkboxes.nth(0).click();
   const firstDetail = await firstDetailResponse;
   expect(firstDetail.ok()).toBeTruthy();
+  const firstCandidateId = firstDetail.url().match(/(cwintake_[0-9a-f]{20})$/)?.[1];
+  expect(firstCandidateId).toBeTruthy();
   const firstDetailPayload = (await firstDetail.json()) as {
     related_documents?: Array<{ title?: string; updated_at?: string | null; source_url?: string | null }>;
   };
@@ -2783,18 +2900,31 @@ test("certification intake compares only explicitly selected candidate evidence"
       getComputedStyle(element).gridTemplateColumns.split(" ").length,
     ),
   ).toBe(1);
+  await page.route(
+    `**/api/v1/certification-intake/${firstCandidateId}`,
+    async (route) => route.fulfill({
+      status: 404,
+      contentType: "application/json",
+      body: JSON.stringify({ detail: "candidate no longer available" }),
+    }),
+  );
   await checkboxes.nth(1).click();
   await expect(page.getByRole("heading", { level: 2, name: "试点候选比较" })).toBeVisible();
-  await expect(page.locator(".intake-compare-card")).toHaveCount(2);
-  await expect(page.locator(".intake-compare-grid")).toHaveClass(/intake-compare-grid--2/);
+  await expect(page.locator(".intake-compare-card")).toHaveCount(1);
+  await expect(page.getByText(
+    "1 个所选候选已无法从当前清单读取；其余候选仍可比较，历史项请从核对记录回放。",
+    { exact: true },
+  )).toBeVisible();
+  await expect(page.locator(".intake-compare-grid")).toHaveClass(/intake-compare-grid--1/);
   expect(
     await page.locator(".intake-compare-grid").evaluate((element) =>
       getComputedStyle(element).gridTemplateColumns.split(" ").length,
     ),
-  ).toBe(2);
+  ).toBe(1);
   expect(new URL(page.url()).searchParams.get("compare")?.split(",")).toHaveLength(2);
   await expect(page.getByText("只比较候选证据覆盖与活跃度，不生成综合分、不自动推荐，也不改变任何业务状态。")).toBeVisible();
 
+  await page.unroute(`**/api/v1/certification-intake/${firstCandidateId}`);
   await checkboxes.nth(2).click();
   await expect(page.locator(".intake-compare-card")).toHaveCount(3);
   await expect(page.locator(".intake-compare-grid")).toHaveClass(/intake-compare-grid--3/);

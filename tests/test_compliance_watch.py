@@ -17,6 +17,7 @@ from unittest.mock import patch
 from urllib.error import HTTPError
 
 from src.compliance_watch import backups as backup_module
+from src.compliance_watch import certification_intake as certification_intake_module
 from src.compliance_watch.api import (
     BackupRetentionPolicyUpsert,
     CertificationEvidenceSnapshotResponse,
@@ -3370,6 +3371,7 @@ class ComplianceWatchTests(unittest.TestCase):
         service = ComplianceWatchService(self.paths)
         listing = service.certification_intake(category="emc", signal_strength="high")
         self.assertEqual(listing["total"], 1)
+        self.assertTrue(listing["items"][0]["candidate_available"])
         self.assertEqual(listing["summary"]["candidate_groups"], 2)
         self.assertEqual(listing["summary"]["formal_projects"], 0)
         self.assertEqual(listing["coverage"]["upstream_health"], "critical")
@@ -3391,6 +3393,19 @@ class ComplianceWatchTests(unittest.TestCase):
             listing["coverage"]["live_connector"]["checked_at"],
             r"^2026-\d{2}-\d{2}T",
         )
+        with patch(
+            "src.compliance_watch.certification_intake._related_documents",
+            return_value=[],
+        ) as related_documents, patch.object(
+            certification_intake_module,
+            "_load",
+            wraps=certification_intake_module._load,
+        ) as load_intake:
+            paged_listing = service.certification_intake(limit=1)
+        self.assertEqual(paged_listing["total"], 2)
+        self.assertEqual(len(paged_listing["items"]), 1)
+        self.assertEqual(related_documents.call_count, 1)
+        self.assertEqual(load_intake.call_count, 1)
         candidate_readiness = service.overview()["certification_readiness"]
         self.assertEqual(candidate_readiness["status"], "candidate_only")
         self.assertEqual(candidate_readiness["counts"]["candidate_groups"], 2)
@@ -3500,10 +3515,15 @@ class ComplianceWatchTests(unittest.TestCase):
             draft["review"]["updated_at"],
         )
         self.assertIsNone(draft_listing["items"][0]["project_id"])
-        not_started_listing = service.certification_intake(
-            review_status="not_started"
-        )
+        with patch(
+            "src.compliance_watch.certification_intake._related_documents",
+            return_value=[],
+        ) as related_documents:
+            not_started_listing = service.certification_intake(
+                review_status="not_started"
+            )
         self.assertEqual(not_started_listing["total"], 1)
+        self.assertEqual(related_documents.call_count, 1)
         self.assertEqual(
             not_started_listing["items"][0]["title"],
             "Safety candidate workspace",
@@ -3663,8 +3683,8 @@ class ComplianceWatchTests(unittest.TestCase):
             snapshot_hash,
         )
 
-        changed_intake["messages"]["groups"] = []
-        changed_intake["messages"]["candidate_groups"] = 0
+        changed_intake["messages"]["groups"] = changed_intake["messages"]["groups"][1:]
+        changed_intake["messages"]["candidate_groups"] = 1
         intake.write_text(
             json.dumps(changed_intake, ensure_ascii=False),
             encoding="utf-8",
@@ -3681,6 +3701,35 @@ class ComplianceWatchTests(unittest.TestCase):
         }
         self.assertIn("candidate_missing_from_current_intake", archived_blockers)
         self.assertEqual(len(archived["versions"]), 3)
+        archived_listing = service.certification_intake(review_status="stale")
+        self.assertEqual(archived_listing["summary"]["candidate_groups"], 1)
+        self.assertEqual(archived_listing["total"], 1)
+        self.assertEqual(
+            archived_listing["items"][0]["candidate_id"],
+            candidate["candidate_id"],
+        )
+        self.assertEqual(archived_listing["items"][0]["review_status"], "stale")
+        self.assertFalse(archived_listing["items"][0]["candidate_available"])
+        self.assertEqual(archived_listing["items"][0]["review_version"], 3)
+        self.assertEqual(archived_listing["items"][0]["sample_count"], 0)
+        self.assertEqual(archived_listing["items"][0]["specific_document_count"], 0)
+        default_archived_listing = service.certification_intake()
+        self.assertEqual(default_archived_listing["total"], 2)
+        self.assertTrue(default_archived_listing["items"][0]["candidate_available"])
+        self.assertFalse(
+            default_archived_listing["items"][1]["candidate_available"]
+        )
+        paged_archived_listing = service.certification_intake(limit=1, offset=1)
+        self.assertEqual(paged_archived_listing["total"], 2)
+        self.assertEqual(len(paged_archived_listing["items"]), 1)
+        self.assertFalse(paged_archived_listing["items"][0]["candidate_available"])
+        self.assertEqual(
+            service.certification_intake(
+                review_status="stale",
+                document_coverage="message_only",
+            )["total"],
+            0,
+        )
         with self.assertRaisesRegex(sqlite3.IntegrityError, "immutable"):
             with service.database.transaction() as connection:
                 connection.execute(
