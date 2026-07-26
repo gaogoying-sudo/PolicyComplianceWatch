@@ -1,6 +1,6 @@
 {
   "schema": "compliance-watch-normative-company-reviewed-links/v1",
-  "reviewed_at": "2026-07-20",
+  "reviewed_at": "2026-07-26",
   "items": [
     {
       "item_id": "cwcompany_normative_0003",
@@ -58,6 +58,13 @@
       "official_urls": [
         "https://www.din.de/en/getting-involved/standards-committees/fnh/publications",
         "https://www.dinmedia.de/en/standard/din-18875/230772353"
+      ]
+    },
+    {
+      "item_id": "cwcompany_normative_0066",
+      "item_fingerprint": "1d7ba4daa00e1a22108df3a105b089e415b482d6c3377cdba79a6574479a59dd",
+      "official_urls": [
+        "https://std.samr.gov.cn/gb/search/gbDetailed?id=71F772D77C99D3A7E05397BE0A0AB82A"
       ]
     },
     {
