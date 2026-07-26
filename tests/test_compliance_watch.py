@@ -3426,6 +3426,8 @@ class ComplianceWatchTests(unittest.TestCase):
         self.assertEqual(message_only["items"][0]["specific_document_count"], 0)
         with self.assertRaisesRegex(ValueError, "未知候选文档覆盖筛选"):
             service.certification_intake(document_coverage="../../private")
+        with self.assertRaisesRegex(ValueError, "未知候选核对状态"):
+            service.certification_intake(review_status="../../private")
         serialized = json.dumps(listing, ensure_ascii=False)
         self.assertNotIn("private-chat-id-1", serialized)
         self.assertNotIn("/private/upstream.sqlite", serialized)
@@ -3485,6 +3487,27 @@ class ComplianceWatchTests(unittest.TestCase):
         self.assertFalse(draft["selection_gate"]["formal_promotion_eligible"])
         self.assertIn("[redacted]", draft["review"]["evidence_scope"])
         self.assertNotIn("review-secret", json.dumps(draft, ensure_ascii=False))
+        draft_listing = service.certification_intake(review_status="draft")
+        self.assertEqual(draft_listing["total"], 1)
+        self.assertEqual(
+            draft_listing["items"][0]["candidate_id"],
+            candidate["candidate_id"],
+        )
+        self.assertEqual(draft_listing["items"][0]["review_status"], "draft")
+        self.assertEqual(draft_listing["items"][0]["review_version"], 1)
+        self.assertEqual(
+            draft_listing["items"][0]["review_updated_at"],
+            draft["review"]["updated_at"],
+        )
+        self.assertIsNone(draft_listing["items"][0]["project_id"])
+        not_started_listing = service.certification_intake(
+            review_status="not_started"
+        )
+        self.assertEqual(not_started_listing["total"], 1)
+        self.assertEqual(
+            not_started_listing["items"][0]["title"],
+            "Safety candidate workspace",
+        )
 
         ready = service.save_certification_intake_review(
             candidate["candidate_id"],
@@ -3502,6 +3525,15 @@ class ComplianceWatchTests(unittest.TestCase):
         )
         self.assertTrue(ready["selection_gate"]["ready_for_confirmation"])
         self.assertFalse(ready["selection_gate"]["formal_promotion_eligible"])
+        ready_listing = service.certification_intake(
+            review_status="ready_for_confirmation"
+        )
+        self.assertEqual(ready_listing["total"], 1)
+        self.assertEqual(
+            ready_listing["items"][0]["review_status"],
+            "ready_for_confirmation",
+        )
+        self.assertEqual(ready_listing["items"][0]["review_version"], 2)
         review_readiness = service.overview()["certification_readiness"]
         self.assertEqual(review_readiness["status"], "review_ready_recorded")
         self.assertEqual(review_readiness["counts"]["review_records"], 1)
@@ -3577,6 +3609,13 @@ class ComplianceWatchTests(unittest.TestCase):
         self.assertNotEqual(changed_snapshot_hash, snapshot_hash)
         stale = service.certification_intake_review(candidate["candidate_id"])
         self.assertEqual(stale["selection_gate"]["status"], "stale")
+        stale_listing = service.certification_intake(review_status="stale")
+        self.assertEqual(stale_listing["total"], 1)
+        self.assertEqual(
+            stale_listing["items"][0]["candidate_id"],
+            candidate["candidate_id"],
+        )
+        self.assertEqual(stale_listing["items"][0]["review_status"], "stale")
         with self.assertRaisesRegex(ValueError, "显式确认已重新核对"):
             service.save_certification_intake_review(
                 candidate["candidate_id"],
@@ -3765,6 +3804,14 @@ class ComplianceWatchTests(unittest.TestCase):
         self.assertFalse(project["boundary"]["any_technical_signoff_completed"])
         self.assertFalse(project["boundary"]["external_write"])
         self.assertEqual(service.certification_intake()["summary"]["formal_projects"], 1)
+        established_listing = service.certification_intake(
+            review_status="established"
+        )
+        self.assertEqual(established_listing["total"], 1)
+        self.assertEqual(
+            established_listing["items"][0]["project_id"],
+            project["project"]["project_id"],
+        )
 
         repeated = service.establish_certification_project(
             candidate["candidate_id"],
@@ -14020,6 +14067,41 @@ class ComplianceWatchTests(unittest.TestCase):
         self.assertEqual(
             intake_parameters["document_coverage"]["schema"]["anyOf"][0]["enum"],
             ["specific_documents", "message_only"],
+        )
+        self.assertEqual(
+            intake_parameters["review_status"]["schema"]["anyOf"][0]["enum"],
+            [
+                "not_started",
+                "draft",
+                "ready_for_confirmation",
+                "stale",
+                "established",
+            ],
+        )
+        intake_list_item = openapi["components"]["schemas"][
+            "CertificationIntakeListItemResponse"
+        ]["properties"]
+        self.assertEqual(
+            intake_list_item["review_status"]["enum"],
+            [
+                "not_started",
+                "draft",
+                "ready_for_confirmation",
+                "stale",
+                "established",
+            ],
+        )
+        self.assertIn("review_version", intake_list_item)
+        self.assertIn("review_updated_at", intake_list_item)
+        self.assertIn("project_id", intake_list_item)
+        self.assertTrue(
+            {"review_version", "review_updated_at", "project_id"}.issubset(
+                set(
+                    openapi["components"]["schemas"][
+                        "CertificationIntakeListItemResponse"
+                    ]["required"]
+                )
+            )
         )
         execution_versions = openapi["components"]["schemas"][
             "CertificationProjectChecklistExecutionResponse"

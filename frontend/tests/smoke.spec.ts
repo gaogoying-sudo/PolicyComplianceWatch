@@ -78,7 +78,15 @@ test("workbench leads with human tasks and global search opens the experience li
   };
   const response = await healthResponse;
   expect(response.ok()).toBeTruthy();
-  const health = (await response.json()) as { schema?: string; external_delivery_enabled?: boolean };
+  const health = (await response.json()) as {
+    schema?: string;
+    external_delivery_enabled?: boolean;
+    connectors?: Array<{
+      label?: string;
+      status?: string;
+      coverage_status?: string;
+    }>;
+  };
   expect(health.schema).toBe("compliance-watch-health/v1");
   expect(health.external_delivery_enabled).toBe(false);
   await expect(page.getByText("当前资料", { exact: true })).toBeVisible();
@@ -87,7 +95,28 @@ test("workbench leads with human tasks and global search opens the experience li
   await expect(page.getByRole("link", { name: /查法规与标准/ })).toBeVisible();
   await expect(page.getByRole("link", { name: /看 Checklist 原件/ })).toHaveAttribute("href", "/compliance-watch/checklists");
   await expect(page.getByRole("heading", { level: 2, name: "当前工作进展" })).toBeVisible();
-  expect(await page.getByText("部分受限", { exact: true }).count()).toBeGreaterThan(0);
+  const connectorStatusLabels: Record<string, string> = {
+    healthy: "正常可用",
+    degraded: "部分受限",
+    unavailable: "暂不可用",
+    available: "可用",
+    partial: "部分可用",
+    missing: "尚缺资料",
+    unknown: "状态未知",
+  };
+  expect(health.connectors?.length).toBeGreaterThan(0);
+  for (const connector of health.connectors ?? []) {
+    const status = connectorStatusLabels[connector.status ?? ""];
+    const coverageStatus = connectorStatusLabels[connector.coverage_status ?? ""];
+    expect(status, `unmapped connector status: ${connector.status}`).toBeTruthy();
+    expect(
+      coverageStatus,
+      `unmapped connector coverage: ${connector.coverage_status}`,
+    ).toBeTruthy();
+    const row = page.locator(".connector-row").filter({ hasText: connector.label ?? "" });
+    await expect(row).toContainText(status);
+    await expect(row).toContainText(coverageStatus);
+  }
   expect(await page.getByText("误报", { exact: true }).count()).toBeGreaterThan(0);
   await expect(page.getByText("查看不会修改原始资料", { exact: true })).toBeVisible();
   await expect(page.getByText("未经授权不会发送消息", { exact: true })).toBeVisible();
@@ -2484,12 +2513,29 @@ test("certification intake exposes real candidate clusters without inventing for
   expect(listing.total).toBeGreaterThan(0);
   expect(listing.summary?.formal_projects).toBe(0);
   expect(listing.summary?.high_signal_groups).toBeGreaterThan(0);
-  expect(listing.coverage?.upstream_health).toBe("critical");
+  expect(listing.coverage?.upstream_health).toBeTruthy();
   expect(listing.coverage?.upstream_health_observed_at).toBeTruthy();
-  expect(listing.coverage?.live_connector?.status).toBe("degraded");
-  expect(listing.coverage?.live_connector?.coverage_status).toBe("partial");
-  expect(listing.coverage?.live_connector?.observed_upstream_status).toBe("critical");
-  expect(listing.coverage?.live_connector?.checked_at).toBeTruthy();
+  const liveConnector = listing.coverage?.live_connector;
+  const observedUpstreamStatus = liveConnector?.observed_upstream_status;
+  const expectedLiveStates = {
+    ok: { status: "healthy", coverageStatus: "available" },
+    warn: { status: "healthy", coverageStatus: "available" },
+    critical: { status: "degraded", coverageStatus: "partial" },
+    invalid: { status: "degraded", coverageStatus: "available" },
+    unknown: { status: "healthy", coverageStatus: "available" },
+    unavailable: { status: "unavailable", coverageStatus: "missing" },
+  } as const;
+  expect(Object.keys(expectedLiveStates)).toContain(observedUpstreamStatus);
+  const expectedLiveState = observedUpstreamStatus
+    ? expectedLiveStates[
+      observedUpstreamStatus as keyof typeof expectedLiveStates
+    ]
+    : undefined;
+  expect(expectedLiveState).toBeTruthy();
+  if (!expectedLiveState) throw new Error("live connector state is unmapped");
+  expect(liveConnector?.status).toBe(expectedLiveState.status);
+  expect(liveConnector?.coverage_status).toBe(expectedLiveState.coverageStatus);
+  expect(liveConnector?.checked_at).toBeTruthy();
   expect(listing.coverage?.external_write).toBe(false);
   expect(listing.source_registry?.total).toBeGreaterThanOrEqual(16);
   expect(listing.source_registry?.api_verified).toBeGreaterThanOrEqual(11);
@@ -2499,8 +2545,20 @@ test("certification intake exposes real candidate clusters without inventing for
   await expect(page.getByText("候选工作簇不等于认证项目")).toBeVisible();
   await expect(page.getByText("还需要选择并确认首个真实项目")).toBeVisible();
   const readiness = page.locator(".intake-readiness");
-  await expect(readiness).toContainText("线索资料：资料需要先复核");
-  await expect(readiness).toContainText("当前可读范围：资料可能不完整");
+  const expectedUpstreamLabel = {
+    ok: "资料健康",
+    warn: "资料有告警",
+    critical: "资料需要先复核",
+  }[listing.coverage?.upstream_health ?? ""];
+  const expectedCoverageLabel = {
+    available: "资料可用",
+    partial: "资料可能不完整",
+    missing: "尚缺资料",
+  }[liveConnector?.coverage_status ?? ""];
+  expect(expectedUpstreamLabel).toBeTruthy();
+  expect(expectedCoverageLabel).toBeTruthy();
+  await expect(readiness).toContainText(`线索资料：${expectedUpstreamLabel}`);
+  await expect(readiness).toContainText(`当前可读范围：${expectedCoverageLabel}`);
 
   const detailResponse = page.waitForResponse((item) =>
     /\/api\/v1\/certification-intake\/cwintake_[0-9a-f]{20}$/.test(item.url()),
@@ -2579,6 +2637,71 @@ test("certification intake narrows pilot review by candidate-specific document c
   expect(messageOnlyPayload.items?.every((item) => item.specific_document_count === 0)).toBe(true);
   await expect(page.getByText(/候选特异文档 0\/0 份可读/).first()).toBeVisible();
   expect(new URL(page.url()).searchParams.get("document_coverage")).toBe("message_only");
+});
+
+test("certification intake exposes and filters local review progress", async ({ page }) => {
+  await openProductRoute(
+    page,
+    "/compliance-watch/certification-intake?review_status=toString",
+  );
+  await expect(page.getByLabel("按核对进度筛选")).toHaveValue("");
+
+  const notStartedResponse = page.waitForResponse((response) =>
+    response.url().includes("/api/v1/certification-intake?")
+      && response.url().includes("review_status=not_started"),
+  );
+  await page.getByLabel("按核对进度筛选").selectOption("not_started");
+  const payload = (await (await notStartedResponse).json()) as {
+    total?: number;
+    items?: Array<{
+      review_status?: string;
+      review_version?: number | null;
+      review_updated_at?: string | null;
+      project_id?: string | null;
+    }>;
+  };
+  expect(payload.items?.length).toBeGreaterThan(0);
+  expect(payload.items?.every((item) =>
+    item.review_status === "not_started"
+      && item.review_version === null
+      && item.review_updated_at === null
+      && item.project_id === null,
+  )).toBe(true);
+  await expect(page.getByRole("columnheader", { name: "核对进度" })).toBeVisible();
+  await expect(page.locator(".intake-review-progress").first()).toContainText("未开始");
+  await expect(page.locator(".intake-review-progress").first()).toContainText(
+    "尚无本地核对记录",
+  );
+  expect(new URL(page.url()).searchParams.get("review_status")).toBe("not_started");
+
+  await page.setViewportSize({ width: 1024, height: 900 });
+  expect(
+    await page.locator(".intake-toolbar").evaluate((element) =>
+      getComputedStyle(element).gridTemplateColumns.split(" ").length
+    ),
+  ).toBe(2);
+
+  await page.setViewportSize({ width: 768, height: 900 });
+  expect(
+    await page.locator(".intake-toolbar").evaluate((element) =>
+      getComputedStyle(element).gridTemplateColumns.split(" ").length
+    ),
+  ).toBe(1);
+  expect(
+    await page.evaluate(() =>
+      document.documentElement.scrollWidth - document.documentElement.clientWidth
+    ),
+  ).toBe(0);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(
+    page.locator(".intake-candidate-title__mobile-meta .intake-review-progress").first(),
+  ).toContainText("未开始");
+  expect(
+    await page.evaluate(() =>
+      document.documentElement.scrollWidth - document.documentElement.clientWidth
+    ),
+  ).toBe(0);
 });
 
 test("certification intake exposes a transparent reversible first review scope", async ({ page }) => {

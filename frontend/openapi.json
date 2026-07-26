@@ -298,6 +298,29 @@
             }
           },
           {
+            "name": "review_status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "not_started",
+                    "draft",
+                    "ready_for_confirmation",
+                    "stale",
+                    "established"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Review Status"
+            }
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,
@@ -6833,6 +6856,52 @@
             "const": "blocked",
             "title": "Promotion Status"
           },
+          "review_status": {
+            "type": "string",
+            "enum": [
+              "not_started",
+              "draft",
+              "ready_for_confirmation",
+              "stale",
+              "established"
+            ],
+            "title": "Review Status"
+          },
+          "review_version": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Version"
+          },
+          "review_updated_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Updated At"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^cwproject_[0-9a-f]{20}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          },
           "sample_count": {
             "type": "integer",
             "title": "Sample Count"
@@ -6859,6 +6928,10 @@
           "category_counts",
           "matched_terms",
           "promotion_status",
+          "review_status",
+          "review_version",
+          "review_updated_at",
+          "project_id",
           "sample_count",
           "specific_document_count",
           "ready_specific_document_count"

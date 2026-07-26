@@ -8,7 +8,7 @@ import os
 import stat
 import unicodedata
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any, Literal, Optional, TypedDict
 from urllib.parse import urlsplit
 
 from .config import RuntimePaths
@@ -26,6 +26,20 @@ CATEGORIES = (
 )
 SIGNAL_STRENGTHS = ("high", "medium", "low")
 DOCUMENT_COVERAGES = ("specific_documents", "message_only")
+CertificationReviewStatus = Literal[
+    "not_started",
+    "draft",
+    "ready_for_confirmation",
+    "stale",
+    "established",
+]
+REVIEW_STATUSES: tuple[CertificationReviewStatus, ...] = (
+    "not_started",
+    "draft",
+    "ready_for_confirmation",
+    "stale",
+    "established",
+)
 SIGNAL_ORDER = {value: index for index, value in enumerate(SIGNAL_STRENGTHS)}
 GENERIC_RELATION_PHRASES = (
     "认证机构",
@@ -59,6 +73,32 @@ GENERIC_RELATION_TERMS = frozenset(
         "法规要求",
     }
 )
+
+
+class CertificationReviewProgress(TypedDict):
+    saved_status: Literal["draft", "ready_for_confirmation"]
+    version: int
+    updated_at: str
+    project_id: Optional[str]
+    candidate_snapshot_hash: str
+
+
+def certification_review_status(
+    *,
+    review_exists: bool,
+    ready_for_confirmation: bool,
+    stale: bool,
+    project_established: bool,
+) -> CertificationReviewStatus:
+    if project_established:
+        return "established"
+    if stale:
+        return "stale"
+    if ready_for_confirmation:
+        return "ready_for_confirmation"
+    if review_exists:
+        return "draft"
+    return "not_started"
 
 
 def intake_path(paths: RuntimePaths) -> Path:
@@ -379,6 +419,31 @@ def _related_documents(
     return related_documents
 
 
+def _candidate_snapshot_hash(
+    candidate: dict[str, Any],
+    samples: list[dict[str, Any]],
+    related_documents: list[dict[str, Any]],
+    coverage: dict[str, Any],
+) -> str:
+    public_candidate = dict(candidate)
+    public_candidate.pop("_samples", None)
+    snapshot_payload = {
+        "candidate": public_candidate,
+        "samples": samples,
+        "related_documents": related_documents[:12],
+        "generated_at": coverage["generated_at"],
+        "database_mtime": coverage["database_mtime"],
+    }
+    return hashlib.sha256(
+        json.dumps(
+            snapshot_payload,
+            ensure_ascii=False,
+            sort_keys=True,
+            separators=(",", ":"),
+        ).encode("utf-8")
+    ).hexdigest()
+
+
 def list_intake(
     paths: RuntimePaths,
     *,
@@ -386,13 +451,18 @@ def list_intake(
     category: Optional[str] = None,
     signal_strength: Optional[str] = None,
     document_coverage: Optional[str] = None,
+    review_status: Optional[str] = None,
     limit: int = 50,
     offset: int = 0,
     source_registry: Optional[dict[str, int]] = None,
+    review_progress: Optional[dict[str, CertificationReviewProgress]] = None,
 ) -> dict[str, Any]:
     payload = _load(paths)
+    coverage = _coverage(payload)
     all_rows = _groups(payload)
     rows = all_rows
+    if review_status and review_status not in REVIEW_STATUSES:
+        raise ValueError("未知候选核对状态")
     cleaned_query = safe_excerpt(query, 120).casefold() if query else ""
     if cleaned_query:
         rows = [
@@ -411,11 +481,36 @@ def list_intake(
         rows = [row for row in rows if row["signal_strength"] == signal_strength]
     if document_coverage and document_coverage not in DOCUMENT_COVERAGES:
         raise ValueError("未知候选文档覆盖筛选")
+    progress_by_candidate = review_progress or {}
     enriched_rows = []
     for row in rows:
         related_documents = _related_documents(payload, row)
+        samples = _candidate_samples(row)
         item = dict(row)
-        item["sample_count"] = len(_candidate_samples(row))
+        progress = progress_by_candidate.get(row["candidate_id"], {})
+        saved_review_status = progress.get("saved_status")
+        stale = bool(
+            progress
+            and not progress.get("project_id")
+            and progress.get("candidate_snapshot_hash")
+            and progress["candidate_snapshot_hash"]
+            != _candidate_snapshot_hash(
+                row,
+                samples,
+                related_documents,
+                coverage,
+            )
+        )
+        item["review_status"] = certification_review_status(
+            review_exists=bool(progress),
+            ready_for_confirmation=saved_review_status == "ready_for_confirmation",
+            stale=stale,
+            project_established=bool(progress.get("project_id")),
+        )
+        item["review_version"] = progress.get("version")
+        item["review_updated_at"] = progress.get("updated_at")
+        item["project_id"] = progress.get("project_id")
+        item["sample_count"] = len(samples)
         item["specific_document_count"] = len(related_documents)
         item["ready_specific_document_count"] = sum(
             document["body_status"] == "ready" for document in related_documents
@@ -429,6 +524,10 @@ def list_intake(
         enriched_rows = [
             row for row in enriched_rows if row["specific_document_count"] == 0
         ]
+    if review_status:
+        enriched_rows = [
+            row for row in enriched_rows if row["review_status"] == review_status
+        ]
     total = len(enriched_rows)
     visible = []
     for row in enriched_rows[offset : offset + limit]:
@@ -437,7 +536,7 @@ def list_intake(
         visible.append(item)
     return {
         "schema_version": SCHEMA_VERSION,
-        "coverage": _coverage(payload),
+        "coverage": coverage,
         "summary": _summary(payload, all_rows),
         "source_registry": source_registry
         or {
@@ -514,23 +613,14 @@ def detail(
     samples = _candidate_samples(candidate)
     candidate.pop("_samples", None)
     related_documents = _related_documents(payload, candidate)
-    snapshot_payload = {
-        "candidate": candidate,
-        "samples": samples,
-        "related_documents": related_documents[:12],
-        "generated_at": coverage["generated_at"],
-        "database_mtime": coverage["database_mtime"],
-    }
     return {
         "schema_version": SCHEMA_VERSION,
-        "candidate_snapshot_hash": hashlib.sha256(
-            json.dumps(
-                snapshot_payload,
-                ensure_ascii=False,
-                sort_keys=True,
-                separators=(",", ":"),
-            ).encode("utf-8")
-        ).hexdigest(),
+        "candidate_snapshot_hash": _candidate_snapshot_hash(
+            candidate,
+            samples,
+            related_documents,
+            coverage,
+        ),
         "coverage": coverage,
         "candidate": candidate,
         "samples": samples,

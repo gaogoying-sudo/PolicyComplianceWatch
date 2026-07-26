@@ -49,6 +49,13 @@ CertificationCategory = Literal[
 ]
 CertificationSignalStrength = Literal["high", "medium", "low"]
 CertificationDocumentCoverage = Literal["specific_documents", "message_only"]
+CertificationReviewStatus = Literal[
+    "not_started",
+    "draft",
+    "ready_for_confirmation",
+    "stale",
+    "established",
+]
 
 
 class ReviewAction(BaseModel):
@@ -419,6 +426,12 @@ class CertificationIntakeCandidateResponse(BaseModel):
 
 
 class CertificationIntakeListItemResponse(CertificationIntakeCandidateResponse):
+    review_status: CertificationReviewStatus
+    review_version: Optional[int] = Field(ge=1)
+    review_updated_at: Optional[str]
+    project_id: Optional[str] = Field(
+        pattern=r"^cwproject_[0-9a-f]{20}$",
+    )
     sample_count: int
     specific_document_count: int
     ready_specific_document_count: int
@@ -5021,6 +5034,7 @@ def create_app(paths: Optional[RuntimePaths] = None, include_frontend: bool = Tr
         category: Optional[CertificationCategory] = None,
         signal_strength: Optional[CertificationSignalStrength] = None,
         document_coverage: Optional[CertificationDocumentCoverage] = None,
+        review_status: Optional[CertificationReviewStatus] = None,
         limit: int = Query(default=50, ge=1, le=100),
         offset: int = Query(default=0, ge=0, le=100000),
     ):
@@ -5030,6 +5044,7 @@ def create_app(paths: Optional[RuntimePaths] = None, include_frontend: bool = Tr
                 category=category,
                 signal_strength=signal_strength,
                 document_coverage=document_coverage,
+                review_status=review_status,
                 limit=limit,
                 offset=offset,
             )

@@ -18,6 +18,7 @@ from urllib.parse import parse_qs, urlsplit
 from urllib.request import Request, urlopen
 
 from .backups import retention_plan
+from .certification_intake import certification_review_status
 from .certification_intake import detail as certification_intake_detail
 from .certification_intake import list_intake as list_certification_intake
 from .config import RuntimePaths, load_yaml
@@ -1200,16 +1201,11 @@ def certification_selection_gate(
             },
         )
     return {
-        "status": (
-            "established"
-            if project
-            else "stale"
-            if stale
-            else "ready_for_confirmation"
-            if ready
-            else "draft"
-            if review
-            else "not_started"
+        "status": certification_review_status(
+            review_exists=bool(review),
+            ready_for_confirmation=ready,
+            stale=stale,
+            project_established=bool(project),
         ),
         "ready_for_confirmation": ready,
         "missing_fields": missing_fields,
@@ -1337,21 +1333,44 @@ class ComplianceWatchService:
         category: Optional[str] = None,
         signal_strength: Optional[str] = None,
         document_coverage: Optional[str] = None,
+        review_status: Optional[str] = None,
         limit: int = 50,
         offset: int = 0,
     ) -> dict[str, Any]:
+        review_rows = self.database.query(
+            """
+            SELECT review.candidate_id,review.candidate_snapshot_hash,
+                   review.status,review.current_version,review.updated_at,
+                   project.project_id
+            FROM certification_intake_reviews AS review
+            LEFT JOIN certification_projects AS project
+              ON project.source_candidate_id=review.candidate_id
+            """
+        )
+        review_progress = {
+            row["candidate_id"]: {
+                "saved_status": row["status"],
+                "version": int(row["current_version"]),
+                "updated_at": row["updated_at"],
+                "project_id": row.get("project_id"),
+                "candidate_snapshot_hash": row["candidate_snapshot_hash"],
+            }
+            for row in review_rows
+        }
         result = list_certification_intake(
             self.paths,
             query=query,
             category=category,
             signal_strength=signal_strength,
             document_coverage=document_coverage,
+            review_status=review_status,
             limit=limit,
             offset=offset,
             source_registry=self._structured_source_readiness(),
+            review_progress=review_progress,
         )
-        result["summary"]["formal_projects"] = int(
-            self.database.scalar("SELECT COUNT(*) FROM certification_projects") or 0
+        result["summary"]["formal_projects"] = sum(
+            bool(row.get("project_id")) for row in review_rows
         )
         result["coverage"]["live_connector"] = (
             self._certification_live_connector_health()

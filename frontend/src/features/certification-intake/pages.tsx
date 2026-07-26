@@ -58,6 +58,14 @@ const documentCoverageLabels: Record<string, string> = {
   message_only: "仅消息线索",
 };
 
+const selectionStatusLabels: Record<string, string> = {
+  not_started: "未开始",
+  draft: "草稿",
+  ready_for_confirmation: "待人工确认",
+  stale: "证据已变化",
+  established: "已建立项目",
+};
+
 const availabilityLabels: Record<string, string> = {
   healthy: "资料可用",
   available: "资料可用",
@@ -66,6 +74,9 @@ const availabilityLabels: Record<string, string> = {
   missing: "尚缺资料",
   unavailable: "暂时无法读取",
   critical: "资料需要先复核",
+  warn: "资料有告警",
+  ok: "资料健康",
+  unknown: "资料状态待核对",
 };
 
 const fieldLabels: Record<string, string> = {
@@ -121,6 +132,29 @@ function CategoryBadge({ value }: { value: string }) {
   return <span className="badge badge--neutral">{categoryLabels[value] ?? value}</span>;
 }
 
+function ReviewProgress({ candidate }: { candidate: Candidate }) {
+  const tone = candidate.review_status === "established"
+    ? "success"
+    : candidate.review_status === "stale"
+      ? "critical"
+      : candidate.review_status === "not_started"
+        ? "neutral"
+        : "warning";
+  const detail = candidate.review_status === "not_started"
+    ? "尚无本地核对记录"
+    : candidate.review_status === "established"
+      ? "本地项目已建档"
+      : `版本 ${candidate.review_version ?? "待核对"} · ${dateOnly(candidate.review_updated_at)}`;
+  return (
+    <span className="intake-review-progress">
+      <span className={`badge badge--${tone}`}>
+        {selectionStatusLabels[candidate.review_status] ?? candidate.review_status}
+      </span>
+      <span className="cell-subtitle">{detail}</span>
+    </span>
+  );
+}
+
 function commaList(value: string) {
   return value.split(/[，,\n]/).map((item) => item.trim()).filter(Boolean);
 }
@@ -150,6 +184,7 @@ function CandidateTitle({ candidate }: { candidate: Candidate }) {
           <CategoryBadge value={candidate.dominant_category} />
           <SignalBadge value={candidate.signal_strength} />
           <time dateTime={candidate.latest_hit ?? undefined}>{dateOnly(candidate.latest_hit)}</time>
+          <ReviewProgress candidate={candidate} />
         </span>
         <Link
           className="intake-candidate-title__mobile-action"
@@ -314,6 +349,8 @@ export function CertificationIntakePage() {
   const signal = params.get("signal_strength") ?? "";
   const rawDocumentCoverage = params.get("document_coverage") ?? "";
   const documentCoverage = Object.hasOwn(documentCoverageLabels, rawDocumentCoverage) ? rawDocumentCoverage : "";
+  const rawReviewStatus = params.get("review_status") ?? "";
+  const reviewStatus = Object.hasOwn(selectionStatusLabels, rawReviewStatus) ? rawReviewStatus : "";
   const pilotReviewScopeActive = signal === "high" && documentCoverage === "specific_documents";
   const rawOffset = Number.parseInt(params.get("offset") ?? "0", 10);
   const offset = Number.isFinite(rawOffset) && rawOffset > 0 ? rawOffset : 0;
@@ -328,10 +365,11 @@ export function CertificationIntakePage() {
     if (category) next.set("category", category);
     if (signal) next.set("signal_strength", signal);
     if (documentCoverage) next.set("document_coverage", documentCoverage);
+    if (reviewStatus) next.set("review_status", reviewStatus);
     next.set("limit", String(PAGE_SIZE));
     next.set("offset", String(offset));
     return `?${next.toString()}`;
-  }, [category, documentCoverage, offset, query, signal]);
+  }, [category, documentCoverage, offset, query, reviewStatus, signal]);
   const resource = useResource(() => api.certificationIntake(requestSearch), [requestSearch]);
 
   function updateParams(changes: Record<string, string>) {
@@ -477,6 +515,13 @@ export function CertificationIntakePage() {
             {Object.entries(documentCoverageLabels).map(([value, label]) => <option value={value} key={value}>{label}</option>)}
           </select>
         </label>
+        <label className="intake-filter">
+          <span>核对进度</span>
+          <select aria-label="按核对进度筛选" value={reviewStatus} onChange={(event) => updateParams({ review_status: event.target.value })}>
+            <option value="">全部进度</option>
+            {Object.entries(selectionStatusLabels).map(([value, label]) => <option value={value} key={value}>{label}</option>)}
+          </select>
+        </label>
         <div className="toolbar__meta">{data.total ? `${first}-${last} / ${data.total}` : "0 个匹配工作簇"}</div>
       </form>
 
@@ -488,7 +533,7 @@ export function CertificationIntakePage() {
         {data.items.length ? (
           <div className="table-wrap">
             <table className="intake-table">
-              <thead><tr><th>比较</th><th>候选工作簇</th><th>主方向 / 信号</th><th>证据覆盖</th><th>最近线索</th><th>晋升门</th><th aria-label="操作" /></tr></thead>
+              <thead><tr><th>比较</th><th>候选工作簇</th><th>主方向 / 信号</th><th>证据覆盖</th><th>最近线索</th><th>核对进度</th><th aria-label="操作" /></tr></thead>
               <tbody>
                 {data.items.map((candidate) => {
                   const selected = comparedSet.has(candidate.candidate_id);
@@ -514,7 +559,7 @@ export function CertificationIntakePage() {
                         <span className="cell-subtitle">候选特异文档 {candidate.ready_specific_document_count}/{candidate.specific_document_count} 份可读</span>
                       </td>
                       <td><strong>{dateOnly(candidate.latest_hit)}</strong><span className="cell-subtitle">{candidate.evidence_status === "candidate" ? "候选线索，待人工确认" : statusLabel(candidate.evidence_status)}</span></td>
-                      <td><span className="badge badge--critical">阻断</span><span className="cell-subtitle">等待人工归并</span></td>
+                      <td><ReviewProgress candidate={candidate} /></td>
                       <td><Link className="row-action" aria-label={`审阅 ${candidate.title}`} to={`/compliance-watch/certification-intake/${encodeURIComponent(candidate.candidate_id)}`}><ArrowUpRight size={15} /></Link></td>
                     </tr>
                   );
@@ -523,7 +568,7 @@ export function CertificationIntakePage() {
             </table>
           </div>
         ) : (
-          <EmptyState title="没有匹配的候选工作簇" body="调整关键词、方向或信号强度；空结果不表示当前没有认证事项。" />
+          <EmptyState title="没有匹配的候选工作簇" body="调整关键词、方向、信号强度、证据覆盖或核对进度；空结果不表示当前没有认证事项。" />
         )}
         <footer className="intake-pagination">
           <button className="button button--secondary" type="button" disabled={offset === 0} onClick={() => updateParams({ offset: String(Math.max(0, offset - PAGE_SIZE)) })}><ChevronLeft size={15} />上一页</button>
@@ -662,14 +707,6 @@ const emptyReviewDraft: ReviewDraft = {
   project_owner: "",
   reviewer: "",
   reason: "",
-};
-
-const selectionStatusLabels: Record<string, string> = {
-  not_started: "未开始",
-  draft: "草稿",
-  ready_for_confirmation: "待人工确认",
-  stale: "证据已变化",
-  established: "已建立项目",
 };
 
 export function CertificationIntakeReviewPage() {

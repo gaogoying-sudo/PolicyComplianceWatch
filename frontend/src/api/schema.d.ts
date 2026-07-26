@@ -2104,6 +2104,17 @@ export interface components {
              * @constant
              */
             promotion_status: "blocked";
+            /**
+             * Review Status
+             * @enum {string}
+             */
+            review_status: "not_started" | "draft" | "ready_for_confirmation" | "stale" | "established";
+            /** Review Version */
+            review_version: number | null;
+            /** Review Updated At */
+            review_updated_at: string | null;
+            /** Project Id */
+            project_id: string | null;
             /** Sample Count */
             sample_count: number;
             /** Specific Document Count */
@@ -10213,6 +10224,7 @@ export interface operations {
                 category?: ("certification" | "emc" | "safety" | "factory_audit" | "change" | "chemical") | null;
                 signal_strength?: ("high" | "medium" | "low") | null;
                 document_coverage?: ("specific_documents" | "message_only") | null;
+                review_status?: ("not_started" | "draft" | "ready_for_confirmation" | "stale" | "established") | null;
                 limit?: number;
                 offset?: number;
             };

@@ -1445,6 +1445,7 @@ td strong { display: block; color: #15263c; font-size: 12px; }
 .intake-table { min-width: 1040px; }
 .intake-table__row--selected td { background: #f7fbff; }
 .intake-table__row--selected td:first-child { box-shadow: inset 3px 0 0 var(--blue-600); }
+.intake-review-progress { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 .intake-compare-checkbox { display: grid; width: 28px; height: 28px; place-items: center; cursor: pointer; }
 .intake-compare-checkbox input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .intake-compare-checkbox > span { display: grid; width: 16px; height: 16px; place-items: center; border: 1px solid #9eb3c6; border-radius: 3px; background: white; }
@@ -2508,6 +2509,8 @@ td strong { display: block; color: #15263c; font-size: 12px; }
   .knowledge-layout { grid-template-columns: 210px minmax(0,1fr); }
   .intake-summary { grid-template-columns: repeat(3,minmax(0,1fr)); }
   .intake-compare-grid { grid-template-columns: 1fr; }
+  .intake-toolbar { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: end; }
+  .intake-toolbar .toolbar-search, .intake-toolbar .toolbar__meta { grid-column: 1 / -1; width: 100%; }
 }
 
 @media (max-width: 900px) {
@@ -2550,6 +2553,7 @@ td strong { display: block; color: #15263c; font-size: 12px; }
   .intake-review-grid { grid-template-columns: 1fr; }
   .intake-review-side { position: static; grid-template-columns: repeat(2,minmax(0,1fr)); }
   .intake-review-history { grid-column: 1 / -1; }
+  .intake-toolbar { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 680px) {
